@@ -1,7 +1,7 @@
 {
   "name": "stock-flow-app",
   "private": true,
-  "version": "1.37.2",
+  "version": "1.37.5",
   "type": "module",
   "engines": {
     "node": "24.x"

@@ -685,6 +685,97 @@ const ReportGrandTotalTable = ({
   </View>
 );
 
+const MIN_CATEGORY_HEAD_ROWS = 2;
+const MIN_CATEGORY_TAIL_ROWS = 1;
+
+/**
+ * Group a category's rows into atomic pagination blocks directly inside `tableBody`:
+ * - Keep the category heading together with at least the first rows (or empty placeholder).
+ * - Keep the final row together with the category subtotal (and trailing warehouse subtotal).
+ */
+const renderCategoryTableBlocks = ({
+  category,
+  headingText,
+  countText,
+  emptyLabel,
+  columns,
+  subtotalLabelWidth,
+  subtotalLabel,
+  subtotalCells,
+  getRowKey,
+  trailingSubtotalRow = null,
+}) => {
+  const categoryHeaderEl = (
+    <View
+      key={`${category.key}-header`}
+      style={sharedReportStyles.categoryHeaderRow}
+      wrap={false}
+      minPresenceAhead={40}
+    >
+      <Text style={sharedReportStyles.categoryHeaderText}>{headingText}</Text>
+      <Text style={sharedReportStyles.categoryCountText}>{countText}</Text>
+    </View>
+  );
+
+  const categorySubtotalEl = (
+    <ReportSummaryRow
+      key={`${category.key}-subtotal`}
+      rowStyle={sharedReportStyles.categorySubtotalRow}
+      labelWidth={subtotalLabelWidth}
+      label={subtotalLabel}
+      labelStyle={sharedReportStyles.categorySubtotalLabel}
+      cells={subtotalCells}
+    />
+  );
+
+  if (category.items.length === 0) {
+    return [
+      <View key={`${category.key}-empty-group`} wrap={false}>
+        {categoryHeaderEl}
+        <View key={`${category.key}-empty`} style={sharedReportStyles.emptyRow} wrap={false}>
+          <Text style={sharedReportStyles.emptyRowText}>{emptyLabel}</Text>
+        </View>
+        {categorySubtotalEl}
+        {trailingSubtotalRow}
+      </View>,
+    ];
+  }
+
+  const itemRows = category.items.map((item, itemIdx) => (
+    <ReportTableRow
+      key={getRowKey(category, item, itemIdx)}
+      columns={columns}
+      item={item}
+      index={itemIdx}
+      isEven={itemIdx % 2 === 1}
+    />
+  ));
+
+  if (itemRows.length <= MIN_CATEGORY_HEAD_ROWS + MIN_CATEGORY_TAIL_ROWS) {
+    return [
+      <View key={`${category.key}-all-group`} wrap={false}>
+        {categoryHeaderEl}
+        {itemRows}
+        {categorySubtotalEl}
+        {trailingSubtotalRow}
+      </View>,
+    ];
+  }
+
+  return [
+    <View key={`${category.key}-head-group`} wrap={false}>
+      {categoryHeaderEl}
+      {itemRows.slice(0, MIN_CATEGORY_HEAD_ROWS)}
+    </View>,
+    ...itemRows.slice(MIN_CATEGORY_HEAD_ROWS, -MIN_CATEGORY_TAIL_ROWS),
+    <View key={`${category.key}-tail-group`} wrap={false}>
+      {itemRows.slice(-MIN_CATEGORY_TAIL_ROWS)}
+      {categorySubtotalEl}
+      {trailingSubtotalRow}
+    </View>,
+  ];
+};
+
 /**
  * Shared 5-Warehouse × 6-Category PDF Document builder.
  * Used by Report #1 (Goods Receipt), Report #2 (Goods Issue), and Report #3 (Inventory Balance).
@@ -749,58 +840,39 @@ export const WarehouseCategoryReportDocument = ({
 
           {/* All 6 Categories in Canonical Order */}
           <View style={sharedReportStyles.tableBody}>
-            {warehouse.categories.map((category) => (
-              <View key={category.key} wrap={category.items.length > 0}>
-                <View
-                  style={sharedReportStyles.categoryHeaderRow}
-                  wrap={false}
-                  minPresenceAhead={40}
-                >
-                  <Text style={sharedReportStyles.categoryHeaderText}>
-                    {warehouse.order}.{category.order} หมวดหมู่: {category.label}
-                  </Text>
-                  <Text style={sharedReportStyles.categoryCountText}>
-                    {category.items.length === 0
-                      ? emptyLabel
-                      : getCategoryCountText
-                        ? getCategoryCountText(category)
-                        : `${formatReportQuantity(category.subtotal.itemCount)} รายการ`}
-                  </Text>
-                </View>
-
-                {category.items.length === 0 ? (
-                  <View style={sharedReportStyles.emptyRow} wrap={false}>
-                    <Text style={sharedReportStyles.emptyRowText}>{emptyLabel}</Text>
-                  </View>
-                ) : (
-                  category.items.map((item, itemIdx) => (
-                    <ReportTableRow
-                      key={`${category.key}-${item.itemId || item.id || itemIdx}-${itemIdx}`}
-                      columns={columns}
-                      item={item}
-                      index={itemIdx}
-                      isEven={itemIdx % 2 === 1}
-                    />
-                  ))
-                )}
-
+            {warehouse.categories.flatMap((category, catIdx) => {
+              const isLastCategory = catIdx === warehouse.categories.length - 1;
+              const countText =
+                category.items.length === 0
+                  ? emptyLabel
+                  : getCategoryCountText
+                    ? getCategoryCountText(category)
+                    : `${formatReportQuantity(category.subtotal.itemCount)} รายการ`;
+              const trailingSubtotalRow = isLastCategory ? (
                 <ReportSummaryRow
-                  rowStyle={sharedReportStyles.categorySubtotalRow}
+                  key={`${warehouse.key}-subtotal`}
+                  rowStyle={sharedReportStyles.warehouseSubtotalRow}
                   labelWidth={subtotalLabelWidth}
-                  label={`รวมหมวดหมู่ ${category.label} (${formatReportQuantity(category.subtotal.itemCount)} รายการ)`}
-                  labelStyle={sharedReportStyles.categorySubtotalLabel}
-                  cells={getCategorySubtotalCells(category)}
+                  label={`รวมยอดคลัง ${warehouse.label} (${formatReportQuantity(warehouse.subtotal.itemCount)} รายการ)`}
+                  labelStyle={sharedReportStyles.warehouseSubtotalLabel}
+                  cells={getWarehouseSubtotalCells(warehouse)}
                 />
-              </View>
-            ))}
+              ) : null;
 
-            <ReportSummaryRow
-              rowStyle={sharedReportStyles.warehouseSubtotalRow}
-              labelWidth={subtotalLabelWidth}
-              label={`รวมยอดคลัง ${warehouse.label} (${formatReportQuantity(warehouse.subtotal.itemCount)} รายการ)`}
-              labelStyle={sharedReportStyles.warehouseSubtotalLabel}
-              cells={getWarehouseSubtotalCells(warehouse)}
-            />
+              return renderCategoryTableBlocks({
+                category,
+                headingText: `${warehouse.order}.${category.order} หมวดหมู่: ${category.label}`,
+                countText,
+                emptyLabel,
+                columns,
+                subtotalLabelWidth,
+                subtotalLabel: `รวมหมวดหมู่ ${category.label} (${formatReportQuantity(category.subtotal.itemCount)} รายการ)`,
+                subtotalCells: getCategorySubtotalCells(category),
+                getRowKey: (cat, item, itemIdx) =>
+                  `${cat.key}-${item.itemId || item.id || itemIdx}-${itemIdx}`,
+                trailingSubtotalRow,
+              });
+            })}
           </View>
 
           <ReportPageFooter />
@@ -885,50 +957,26 @@ export const CategoryGroupedReportDocument = ({
 
       {/* All 6 Canonical Categories in Fixed Order */}
       <View style={sharedReportStyles.tableBody}>
-        {categories.map((category) => (
-          <View key={category.key} wrap={category.items.length > 0}>
-            <View
-              style={sharedReportStyles.categoryHeaderRow}
-              wrap={false}
-              minPresenceAhead={40}
-            >
-              <Text style={sharedReportStyles.categoryHeaderText}>
-                หมวดที่ {category.order}/{categories.length}: {category.label}
-              </Text>
-              <Text style={sharedReportStyles.categoryCountText}>
-                {category.items.length === 0
-                  ? emptyLabel
-                  : getCategoryCountText
-                    ? getCategoryCountText(category)
-                    : `${formatReportQuantity(category.subtotal.itemCount)} รายการ`}
-              </Text>
-            </View>
+        {categories.flatMap((category) => {
+          const countText =
+            category.items.length === 0
+              ? emptyLabel
+              : getCategoryCountText
+                ? getCategoryCountText(category)
+                : `${formatReportQuantity(category.subtotal.itemCount)} รายการ`;
 
-            {category.items.length === 0 ? (
-              <View style={sharedReportStyles.emptyRow} wrap={false}>
-                <Text style={sharedReportStyles.emptyRowText}>{emptyLabel}</Text>
-              </View>
-            ) : (
-              category.items.map((item, itemIdx) => (
-                <ReportTableRow
-                  key={`${category.key}-${item.id || itemIdx}-${itemIdx}`}
-                  columns={columns}
-                  item={item}
-                  index={itemIdx}
-                  isEven={itemIdx % 2 === 1}
-                />
-              ))
-            )}
-
-            <ReportSummaryRow
-              rowStyle={sharedReportStyles.categorySubtotalRow}
-              labelWidth={subtotalLabelWidth}
-              label={`รวมหมวดหมู่ ${category.label} (${formatReportQuantity(category.subtotal.itemCount)} รายการ)`}
-              labelStyle={sharedReportStyles.categorySubtotalLabel}
-              cells={getCategorySubtotalCells(category)}
-            />
-          </View>
-        ))}
+          return renderCategoryTableBlocks({
+            category,
+            headingText: `หมวดที่ ${category.order}/${categories.length}: ${category.label}`,
+            countText,
+            emptyLabel,
+            columns,
+            subtotalLabelWidth,
+            subtotalLabel: `รวมหมวดหมู่ ${category.label} (${formatReportQuantity(category.subtotal.itemCount)} รายการ)`,
+            subtotalCells: getCategorySubtotalCells(category),
+            getRowKey: (cat, item, itemIdx) => `${cat.key}-${item.id || itemIdx}-${itemIdx}`,
+          });
+        })}
       </View>
 
       <ReportPageFooter />

@@ -85,8 +85,8 @@ const Login = () => {
           <div className="w-12 h-12 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center mb-1 mx-auto">
             <Package className="w-6 h-6 text-primary" />
           </div>
-          <CardTitle className="text-2xl font-bold text-center tracking-tight text-foreground">
-            <h1 className="text-2xl font-bold tracking-tight">Stock<span className="text-primary">Flow</span></h1>
+          <CardTitle asChild className="text-2xl font-bold text-center tracking-tight text-foreground">
+            <h1>Stock<span className="text-primary">Flow</span></h1>
           </CardTitle>
           <CardDescription className="text-center text-xs text-muted-foreground">
             {t('auth.welcomeBack')}

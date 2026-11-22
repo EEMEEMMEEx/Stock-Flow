@@ -190,6 +190,123 @@ function assertNoProjectColumnOrDuplicatedWarehouse(pageTexts, pages, label) {
   }
 }
 
+function collectPageFlowRows(page, colCount = 6, emptyLabel = 'ไม่มีสต็อก (No stock)') {
+  const rows = [];
+  const walk = (n) => {
+    if (!n || typeof n !== 'object') return;
+    if (n.type === 'VIEW' && Array.isArray(n.children)) {
+      if (
+        n.children.length === 2 &&
+        n.children.every((c) => c.type === 'TEXT') &&
+        /^[1-5]\.[1-6]\s*หมวดหมู่:/.test(extractNodeText(n.children[0]).trim())
+      ) {
+        rows.push({
+          kind: 'catHeader',
+          text: extractNodeText(n.children[0]).trim(),
+          meta: extractNodeText(n.children[1]).trim(),
+        });
+        return;
+      }
+      if (
+        n.children.length === 1 &&
+        n.children[0].type === 'TEXT' &&
+        extractNodeText(n.children[0]).trim() === emptyLabel
+      ) {
+        rows.push({ kind: 'empty', text: emptyLabel });
+        return;
+      }
+      if (
+        n.children.length === colCount &&
+        /^\d+$/.test(extractNodeText(n.children[0]).trim())
+      ) {
+        rows.push({ kind: 'data', text: extractNodeText(n).trim() });
+        return;
+      }
+      if (
+        n.children.length >= 2 &&
+        /^รวมหมวดหมู่/.test(extractNodeText(n.children[0]).trim())
+      ) {
+        rows.push({ kind: 'catSubtotal', text: extractNodeText(n.children[0]).trim() });
+        return;
+      }
+      if (
+        n.children.length >= 2 &&
+        /^รวมยอดคลัง/.test(extractNodeText(n.children[0]).trim())
+      ) {
+        rows.push({ kind: 'whSubtotal', text: extractNodeText(n.children[0]).trim() });
+        return;
+      }
+    }
+    if (Array.isArray(n.children)) {
+      for (const child of n.children) {
+        walk(child);
+      }
+    }
+  };
+  walk(page);
+  return rows;
+}
+
+function assertNoOrphanedHeadingsOrWidowedSubtotals(
+  pages,
+  pageTexts,
+  label,
+  { colCount = 6, emptyLabel = 'ไม่มีสต็อก (No stock)' } = {}
+) {
+  const totalPages = pages.length;
+  for (let i = 0; i < totalPages; i += 1) {
+    assert(
+      pageTexts[i].includes(`หน้า ${i + 1} จาก ${totalPages}`),
+      `${label} page ${i + 1} footer must display "หน้า ${i + 1} จาก ${totalPages}"`
+    );
+
+    if (i === totalPages - 1) continue;
+
+    const flowRows = collectPageFlowRows(pages[i], colCount, emptyLabel);
+    assert(
+      flowRows.length >= 1,
+      `${label} detail page ${i + 1} must contain table rows (warehouse header must not be orphaned)`
+    );
+
+    for (let r = 0; r < flowRows.length; r += 1) {
+      const row = flowRows[r];
+      if (row.kind === 'catHeader') {
+        const followingInCategory = [];
+        for (let k = r + 1; k < flowRows.length; k += 1) {
+          if (flowRows[k].kind === 'catHeader') break;
+          followingInCategory.push(flowRows[k]);
+        }
+        if (row.meta === emptyLabel) {
+          assert(
+            followingInCategory.some((x) => x.kind === 'empty') &&
+              followingInCategory.some((x) => x.kind === 'catSubtotal'),
+            `${label} page ${i + 1} empty category "${row.text}" must stay with empty row and subtotal`
+          );
+        } else {
+          const dataCount = followingInCategory.filter((x) => x.kind === 'data').length;
+          const hasSubtotal = followingInCategory.some((x) => x.kind === 'catSubtotal');
+          assert(
+            hasSubtotal ? dataCount >= 1 : dataCount >= 2,
+            `${label} page ${i + 1} category "${row.text}" must not be orphaned (dataCount=${dataCount}, hasSubtotal=${hasSubtotal})`
+          );
+        }
+      } else if (row.kind === 'catSubtotal') {
+        assert(
+          r >= 1 && (flowRows[r - 1].kind === 'data' || flowRows[r - 1].kind === 'empty'),
+          `${label} page ${i + 1} category subtotal "${row.text}" must not be widowed without preceding item/empty row`
+        );
+      } else if (row.kind === 'whSubtotal') {
+        assert(
+          r >= 2 &&
+            flowRows[r - 1].kind === 'catSubtotal' &&
+            (flowRows[r - 2].kind === 'data' || flowRows[r - 2].kind === 'empty'),
+          `${label} page ${i + 1} warehouse subtotal "${row.text}" must not be widowed`
+        );
+      }
+    }
+  }
+}
+
 async function main() {
   console.log('Running real @react-pdf/renderer verification for InventoryBalanceReportPDF...');
 
@@ -346,6 +463,7 @@ async function main() {
     const { pages: pages1Layout, pageTexts: pageTexts1 } = await inspectLayout(pdf, layoutFn, Font, el1);
     assert.equal(pageTexts1.length, 6, 'Scenario 1 layout must produce 6 pages');
     assertNoProjectColumnOrDuplicatedWarehouse(pageTexts1, pages1Layout, 'Scenario 1');
+    assertNoOrphanedHeadingsOrWidowedSubtotals(pages1Layout, pageTexts1, 'Scenario 1');
     assert(
       pageTexts1[0].includes('ขอบเขต: ทุกคลัง (5 คลัง) / ทุกหมวดหมู่ (6 หมวดหมู่)'),
       'Page 1 must preserve scope badge'
@@ -449,6 +567,7 @@ async function main() {
 
     const { pages: pages2Layout, pageTexts: pageTexts2 } = await inspectLayout(pdf, layoutFn, Font, el2);
     assertNoProjectColumnOrDuplicatedWarehouse(pageTexts2, pages2Layout, 'Scenario 2');
+    assertNoOrphanedHeadingsOrWidowedSubtotals(pages2Layout, pageTexts2, 'Scenario 2');
     // Every non-Grand-Total page must repeat a warehouse banner and the 6-column table header
     for (let p = 0; p < pageTexts2.length - 1; p += 1) {
       assert(
@@ -499,7 +618,60 @@ async function main() {
     assert.equal(pages3, 6, `Scenario 3 empty dataset must render exact 6 pages (5 warehouses + Grand Total, got ${pages3})`);
     const { pages: pages3Layout, pageTexts: pageTexts3 } = await inspectLayout(pdf, layoutFn, Font, el3);
     assertNoProjectColumnOrDuplicatedWarehouse(pageTexts3, pages3Layout, 'Scenario 3');
+    assertNoOrphanedHeadingsOrWidowedSubtotals(pages3Layout, pageTexts3, 'Scenario 3');
     console.log(`✓ PASS Scenario 3 (empty dataset): ${buf3.length} bytes, ${pages3} pages`);
+
+    // Scenario 4: Reproduce exact Page 3 -> Page 4 boundary in Warehouse 2 (2.1=1, 2.2=11, 2.3=0, 2.4=15, 2.5=12, 2.6=1)
+    const makeRows = (projIdx, catIdx, count, prefix) =>
+      Array.from({ length: count }, (_, idx) => ({
+        project_id: projects[projIdx].id,
+        item_id: `${prefix}-${idx + 1}`,
+        item_name: `${prefix} อุปกรณ์สื่อสารรายการที่ ${String(idx + 1).padStart(2, '0')}`,
+        project_name: 'DOPA-DTRS | USO-SHF',
+        unit: 'ชิ้น',
+        total_in: 10 + idx,
+        total_out: 2,
+        balance: 8 + idx,
+        items: { category_id: categories[catIdx].id, categories: categories[catIdx] },
+        projects: projects[projIdx],
+      }));
+    const scenario4Rows = [
+      ...makeRows(0, 0, 18, 'w1-mw'),
+      ...makeRows(0, 1, 10, 'w1-bs'),
+      ...makeRows(0, 2, 6, 'w1-agw'),
+      ...makeRows(0, 3, 7, 'w1-fr'),
+      ...makeRows(0, 5, 1, 'w1-oth'),
+      ...makeRows(1, 0, 1, 'w2-mw'),
+      ...makeRows(1, 1, 11, 'w2-bs'),
+      ...makeRows(1, 3, 15, 'w2-fr'),
+      ...makeRows(1, 4, 12, 'w2-eq'),
+      ...makeRows(1, 5, 1, 'w2-oth'),
+      ...makeRows(2, 0, 4, 'w3-mw'),
+      ...makeRows(3, 1, 7, 'w4-bs'),
+      ...makeRows(4, 3, 3, 'w5-fr'),
+    ];
+    const el4 = React.createElement(InventoryBalanceReportPDF, {
+      data: scenario4Rows,
+      projects,
+      categories,
+      logoSrc,
+    });
+    const buf4 = await renderToBuffer(el4);
+    assert(buf4.subarray(0, 5).toString('latin1') === '%PDF-', 'Scenario 4 must produce valid PDF header');
+    const { pages: pages4Layout, pageTexts: pageTexts4 } = await inspectLayout(pdf, layoutFn, Font, el4);
+    assertNoProjectColumnOrDuplicatedWarehouse(pageTexts4, pages4Layout, 'Scenario 4');
+    assertNoOrphanedHeadingsOrWidowedSubtotals(pages4Layout, pageTexts4, 'Scenario 4');
+    assert(
+      !pageTexts4[2].includes('2.5 หมวดหมู่: ชุดอุปกรณ์รวม (Combined Equipment Set)'),
+      'Scenario 4 Page 3 must NOT orphan category heading 2.5 at the bottom of the page'
+    );
+    assert(
+      pageTexts4[3].includes('คลังที่ 2/5: คลัง EMS') &&
+        pageTexts4[3].includes('2.5 หมวดหมู่: ชุดอุปกรณ์รวม (Combined Equipment Set)') &&
+        pageTexts4[3].includes('รวมหมวดหมู่ ชุดอุปกรณ์รวม (Combined Equipment Set) (12 รายการ)'),
+      'Scenario 4 Page 4 must carry repeating warehouse banner, category 2.5 heading, its 12 items, and subtotal together'
+    );
+    console.log(`✓ PASS Scenario 4 (Warehouse 2 page 3->4 boundary, no orphan 2.5): ${buf4.length} bytes, ${pages4Layout.length} pages`);
 
     console.log('\nAll InventoryBalanceReportPDF real render checks PASSED!');
   } finally {

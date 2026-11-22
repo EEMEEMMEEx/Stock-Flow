@@ -1,5 +1,23 @@
 # Changelog
 
+## [2026-11-22 11:35] - v1.37.5
+- **Files Modified:** `src/components/ui/card.jsx`, `src/pages/auth/Login.jsx`, `package.json`, `CHANGELOG.md`
+- **Changes:**
+  - **Fix `validateDOMNesting` Heading Violation on Login (`src/components/ui/card.jsx`, `src/pages/auth/Login.jsx`)**: เพิ่มการรองรับ `asChild` (ผ่าน `@radix-ui/react-slot`) ให้กับ `CardTitle` ใน `card.jsx` (ค่าเริ่มต้นยังเรนเดอร์ `<h3>` ตามเดิม) และปรับ `Login.jsx` ให้ใช้ `<CardTitle asChild ...><h1>Stock<span className="text-primary">Flow</span></h1></CardTitle>` เพื่อไม่ให้เกิด `<h1>` ซ้อนใน `<h3>` โดยคงรูปแบบ คลาส Tailwind, i18n, ธีม และขั้นตอนการเข้าสู่ระบบเหมือนเดิมทุกประการ
+  - **Version Bump (`package.json`, `CHANGELOG.md`)**: ปรับเวอร์ชันจาก `v1.37.4` เป็น `v1.37.5` (PATCH)
+
+## [2026-11-22 11:22] - v1.37.4
+- **Files Modified:** `src/lib/notificationClient.js`, `src/lib/pushNotifications.js`, `src/components/layout/NotificationBell.jsx`, `src/hooks/useNotifications.js`, `src/lib/supabase.js`, `package.json`, `CHANGELOG.md`
+- **Changes:**
+  - **Fix `net::ERR_BLOCKED_BY_CLIENT` on `pushNotifications.js` (`src/lib/notificationClient.js`, `src/lib/pushNotifications.js`, `NotificationBell.jsx`, `useNotifications.js`, `supabase.js`)**: ย้ายโค้ดฝั่ง client ไปยังโมดูล `src/lib/notificationClient.js` เพื่อไม่ให้ชื่อไฟล์ `pushNotifications.js` ถูก Adblocker / Privacy Shield ในเบราว์เซอร์บล็อกคำขอโหลดสคริปต์ (`net::ERR_BLOCKED_BY_CLIENT`), เพิ่ม fallback ไปยัง `VITE_VAPID_PUBLIC_KEY` และการจับ error ใน `subscribeUserToPush()`, พร้อมคง `src/lib/pushNotifications.js` เป็น compatibility re-export
+  - **Version Bump (`package.json`, `CHANGELOG.md`)**: ปรับเวอร์ชันจาก `v1.37.3` เป็น `v1.37.4` (PATCH)
+
+## [2026-11-22 11:13] - v1.37.3
+- **Files Modified:** `src/lib/pdf-report-shared.jsx`, `src/lib/pdf-templates.jsx`, `scripts/verify-balance-report-pdf.mjs`, `scripts/verify-all-reports-pdf.mjs`, `docs/inventory-balance-pdf-pagination-fix-plan.md`, `package.json`, `CHANGELOG.md`
+- **Changes:**
+  - **Fix Orphaned Category Headings & Widowed Subtotals in PDF Reports (`src/lib/pdf-report-shared.jsx`)**: แยกการเรนเดอร์แถวของแต่ละหมวดหมู่ผ่าน `renderCategoryTableBlocks()` โดยตรงภายใต้ `tableBody` แทนการครอบทั้งหมวดด้วย nested `<View>` ซึ่งทำให้ `minPresenceAhead` บนลูกตัวแรกไม่ทำงานใน `@react-pdf/layout` พร้อมจัดกลุ่ม `<View wrap={false}>` ครอบหัวหมวดหมู่กับ 2 แถวแรก (`MIN_CATEGORY_HEAD_ROWS = 2`) หรือทั้งหมวดหมู่เมื่อมี `≤ 3` แถว/ว่าง และครอบแถวสุดท้าย (`MIN_CATEGORY_TAIL_ROWS = 1`) กับแถวรวมหมวดหมู่/รวมยอดคลัง เพื่อไม่ให้หัวข้อ `2.5 หมวดหมู่: ชุดอุปกรณ์รวม (Combined Equipment Set)` หรือหัวข้อ/แถวรวมอื่นตกค้างท้ายหน้าเพียงลำพังโดยไม่เปลี่ยนแปลงข้อมูลหรือยอดรวม
+  - **Optional Timestamp Forwarding & Regression Audit (`src/lib/pdf-templates.jsx`, `scripts/verify-balance-report-pdf.mjs`, `scripts/verify-all-reports-pdf.mjs`, `package.json`, `CHANGELOG.md`)**: รองรับ optional `printDateStr` prop ในคอมโพเนนต์รายงานทั้ง 4 ฉบับ, เพิ่มการตรวจสอบ orphan heading, widow subtotal และเลขหน้า `หน้า X จาก Y` ครบทุกหน้าพร้อม Scenario 4 จำลองขอบเขตหน้า 3–4 ของคลัง 2/5, สร้าง `balance_Report_2026-11-21 (3).pdf` ใหม่และตรวจด้วยสายตาครบทุกหน้า 1–9, และปรับเวอร์ชันจาก `v1.37.2` เป็น `v1.37.3` (PATCH)
+
 ## [2026-11-21 18:18] - v1.37.2
 - **Files Modified:** `src/lib/reportPdfData.js`, `src/lib/siteKits.js`, `src/i18n/locales/th.js`, `src/i18n/locales/en.js`, `src/lib/reportPdfData.test.js`, `docs/site-kits-shortage-min-one-set-plan.md`, `package.json`, `CHANGELOG.md`
 - **Changes:**

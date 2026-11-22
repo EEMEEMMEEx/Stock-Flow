@@ -15,7 +15,7 @@ import {
   getPushSupportStatus,
   subscribeUserToPush,
   unsubscribeUserFromPush
-} from '@/lib/pushNotifications';
+} from '@/lib/notificationClient';
 import { useNotifications } from '@/hooks/useNotifications';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';

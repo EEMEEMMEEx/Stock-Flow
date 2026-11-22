@@ -5,7 +5,7 @@ import {
   showLocalServiceWorkerNotification,
   syncAppBadge,
   triggerPendingWebPushDispatch
-} from '@/lib/pushNotifications';
+} from '@/lib/notificationClient';
 
 const PAGE_SIZE = 15;
 

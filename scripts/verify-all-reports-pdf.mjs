@@ -74,6 +74,64 @@ async function inspectLayout(pdfFn, layoutFn, Font, element) {
   };
 }
 
+function collectPageFlowRows(page, colCount, emptyLabel) {
+  const rows = [];
+  const walk = (n) => {
+    if (!n || typeof n !== 'object') return;
+    if (n.type === 'VIEW' && Array.isArray(n.children)) {
+      if (
+        n.children.length === 2 &&
+        n.children.every((c) => c.type === 'TEXT') &&
+        (/^[1-5]\.[1-6]\s*หมวดหมู่:/.test(extractNodeText(n.children[0]).trim()) ||
+          /^หมวดที่\s*[1-6]\/6:/.test(extractNodeText(n.children[0]).trim()))
+      ) {
+        rows.push({
+          kind: 'catHeader',
+          text: extractNodeText(n.children[0]).trim(),
+          meta: extractNodeText(n.children[1]).trim(),
+        });
+        return;
+      }
+      if (
+        n.children.length === 1 &&
+        n.children[0].type === 'TEXT' &&
+        extractNodeText(n.children[0]).trim() === emptyLabel
+      ) {
+        rows.push({ kind: 'empty', text: emptyLabel });
+        return;
+      }
+      if (
+        n.children.length === colCount &&
+        /^\d+$/.test(extractNodeText(n.children[0]).trim())
+      ) {
+        rows.push({ kind: 'data', text: extractNodeText(n).trim() });
+        return;
+      }
+      if (
+        n.children.length >= 2 &&
+        /^รวมหมวดหมู่/.test(extractNodeText(n.children[0]).trim())
+      ) {
+        rows.push({ kind: 'catSubtotal', text: extractNodeText(n.children[0]).trim() });
+        return;
+      }
+      if (
+        n.children.length >= 2 &&
+        /^รวมยอดคลัง/.test(extractNodeText(n.children[0]).trim())
+      ) {
+        rows.push({ kind: 'whSubtotal', text: extractNodeText(n.children[0]).trim() });
+        return;
+      }
+    }
+    if (Array.isArray(n.children)) {
+      for (const child of n.children) {
+        walk(child);
+      }
+    }
+  };
+  walk(page);
+  return rows;
+}
+
 function assertReportLayoutConsistency({
   label,
   pages,
@@ -86,6 +144,10 @@ function assertReportLayoutConsistency({
 }) {
   for (let i = 0; i < pageTexts.length; i += 1) {
     const text = pageTexts[i];
+    assert(
+      text.includes(`หน้า ${i + 1} จาก ${pageTexts.length}`),
+      `${label} page ${i + 1} footer must display "หน้า ${i + 1} จาก ${pageTexts.length}"`
+    );
     assert(!text.includes('โครงการ'), `${label} page ${i + 1} must NOT contain "โครงการ" header`);
     assert(!text.includes('DOPA-DTRS'), `${label} page ${i + 1} must NOT contain project value "DOPA-DTRS"`);
     assert(!text.includes('USO-SHF'), `${label} page ${i + 1} must NOT contain project value "USO-SHF"`);
@@ -166,6 +228,48 @@ function assertReportLayoutConsistency({
           lineCount,
           1,
           `${label} page ${i + 1} data row col ${colIdx} ("${extractNodeText(dataRow.children[colIdx]).trim()}") must stay single-line (got ${lineCount})`
+        );
+      }
+    }
+
+    const flowRows = collectPageFlowRows(pages[i], expectedHeaders.length, emptyLabel);
+    assert(
+      flowRows.length >= 1,
+      `${label} page ${i + 1} must contain table rows (section header must not be orphaned)`
+    );
+    for (let r = 0; r < flowRows.length; r += 1) {
+      const row = flowRows[r];
+      if (row.kind === 'catHeader') {
+        const followingInCategory = [];
+        for (let k = r + 1; k < flowRows.length; k += 1) {
+          if (flowRows[k].kind === 'catHeader') break;
+          followingInCategory.push(flowRows[k]);
+        }
+        if (row.meta === emptyLabel) {
+          assert(
+            followingInCategory.some((x) => x.kind === 'empty') &&
+              followingInCategory.some((x) => x.kind === 'catSubtotal'),
+            `${label} page ${i + 1} empty category "${row.text}" must stay with empty row and subtotal`
+          );
+        } else {
+          const dataCount = followingInCategory.filter((x) => x.kind === 'data').length;
+          const hasSubtotal = followingInCategory.some((x) => x.kind === 'catSubtotal');
+          assert(
+            hasSubtotal ? dataCount >= 1 : dataCount >= 2,
+            `${label} page ${i + 1} category "${row.text}" must not be orphaned (dataCount=${dataCount}, hasSubtotal=${hasSubtotal})`
+          );
+        }
+      } else if (row.kind === 'catSubtotal') {
+        assert(
+          r >= 1 && (flowRows[r - 1].kind === 'data' || flowRows[r - 1].kind === 'empty'),
+          `${label} page ${i + 1} category subtotal "${row.text}" must not be widowed`
+        );
+      } else if (row.kind === 'whSubtotal') {
+        assert(
+          r >= 2 &&
+            flowRows[r - 1].kind === 'catSubtotal' &&
+            (flowRows[r - 2].kind === 'data' || flowRows[r - 2].kind === 'empty'),
+          `${label} page ${i + 1} warehouse subtotal "${row.text}" must not be widowed`
         );
       }
     }

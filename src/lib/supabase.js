@@ -88,8 +88,8 @@ export function createDispatchAwareFetch({ baseFetch, onMutationSuccess } = {}) 
       if (typeof onMutationSuccess === 'function') {
         Promise.resolve().then(() => onMutationSuccess()).catch(() => {})
       } else if (typeof window !== 'undefined') {
-        // Lazy dynamic import breaks ESM cycle with pushNotifications -> supabase
-        import('./pushNotifications')
+        // Lazy dynamic import breaks ESM cycle with notificationClient -> supabase
+        import('./notificationClient')
           .then((mod) => mod.triggerPendingWebPushDispatch())
           .catch(() => {})
       }
