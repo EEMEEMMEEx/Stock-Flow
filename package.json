@@ -1,7 +1,7 @@
 {
   "name": "stock-flow-app",
   "private": true,
-  "version": "1.37.5",
+  "version": "1.38.0",
   "type": "module",
   "engines": {
     "node": "24.x"
@@ -11,7 +11,7 @@
     "tunnel": "cloudflared tunnel --url http://localhost:5173",
     "build": "vite build",
     "lint": "eslint .",
-    "test": "node --test src/lib/orderHistoryAuth.test.js src/lib/__tests__/chunkErrorRecovery.test.js src/lib/__tests__/geminiApiKeyStorage.test.js src/lib/__tests__/superPermissionsSync.test.js src/lib/stockInSearch.test.js src/lib/__tests__/webPushCrypto.test.js src/lib/__tests__/webPushDispatch.test.js src/lib/scrapSerial.test.js src/lib/superRevert.test.js src/lib/checkoutDisplay.test.js src/lib/withdrawalStock.test.js src/lib/__tests__/r2Storage.test.js src/lib/balanceReportPdfData.test.js src/lib/reportPdfData.test.js src/lib/itemValidation.test.js",
+    "test": "node --test src/lib/orderHistoryAuth.test.js src/lib/__tests__/chunkErrorRecovery.test.js src/lib/__tests__/geminiApiKeyStorage.test.js src/lib/__tests__/superPermissionsSync.test.js src/lib/stockInSearch.test.js src/lib/stockInSubmission.test.js src/lib/__tests__/webPushCrypto.test.js src/lib/__tests__/webPushDispatch.test.js src/lib/scrapSerial.test.js src/lib/superRevert.test.js src/lib/checkoutDisplay.test.js src/lib/withdrawalStock.test.js src/lib/__tests__/r2Storage.test.js src/lib/balanceReportPdfData.test.js src/lib/reportPdfData.test.js src/lib/itemValidation.test.js",
     "test:e2e": "playwright test",
     "test:order-history-auth": "node --test src/lib/orderHistoryAuth.test.js",
     "test:chunk-recovery": "node --test src/lib/__tests__/chunkErrorRecovery.test.js",
@@ -66,6 +66,9 @@
     "verify:migration-106": "node scripts/verify-migration-106-sandbox.mjs",
     "apply:migration-108": "node scripts/apply-migration-108.mjs",
     "verify:migration-108": "node scripts/verify-migration-108.mjs",
+    "apply:migration-111": "node scripts/apply-migration-111.mjs",
+    "verify:migration-111": "node scripts/verify-migration-111.mjs",
+    "test:stock-in-submission": "node --test src/lib/stockInSubmission.test.js",
     "test:web-push": "node --test src/lib/__tests__/webPushCrypto.test.js src/lib/__tests__/webPushDispatch.test.js",
     "verify:return-item-sn-sandbox": "node scripts/verify-return-item-sn-sandbox.mjs",
     "test:scrap-serial": "node --test src/lib/scrapSerial.test.js",

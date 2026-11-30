@@ -1,5 +1,13 @@
 # Changelog
 
+## [2026-11-30 13:31] - v1.38.0
+- **Files Modified:** `supabase/migrations/111_harden_process_stock_in_atomic_idempotent.sql`, `scripts/verify-migration-111.mjs`, `scripts/apply-migration-111.mjs`, `src/lib/stockInSubmission.js`, `src/lib/stockInSubmission.test.js`, `src/pages/StockIn.jsx`, `src/i18n/locales/th.js`, `src/i18n/locales/en.js`, `docs/stock-in-atomic-idempotent-implementation-plan.md`, `package.json`, `CHANGELOG.md`
+- **Changes:**
+  - **Atomic Server-Side `process_stock_in` RPC (`supabase/migrations/111_harden_process_stock_in_atomic_idempotent.sql`)**: ย้ายการค้นหา สร้าง (`items` พร้อม `unique_violation` recovery) และการซิงค์ metadata ที่ว่าง (`model`, `description`, placeholder name) เข้าไปทำงานแบบ Atomic ภายใน Transaction เดียวของ `public.process_stock_in` พร้อมคงกฎป้องกันค่า placeholder ตาม Migration 110 และ drop overload 5-arg เดิมก่อนสร้าง signature 6-arg (`p_idempotency_key TEXT DEFAULT NULL`)
+  - **Idempotency & Duplicate PO Guard (`111_harden_process_stock_in_atomic_idempotent.sql`, `src/lib/stockInSubmission.js`)**: เพิ่มคอลัมน์ `idempotency_key` พร้อม partial unique index บน `public.stock_in_orders`, ใช้ `pg_advisory_xact_lock` ป้องกัน race condition สำหรับการส่งซ้ำ/retry (คืน `duplicate: true` โดยไม่เพิ่มสต็อกซ้ำ) และปฏิเสธ `po_number` ซ้ำภายในคลังเดียวกัน (`23505`)
+  - **Eliminate Client-Side N+1 Loop & Direct Insert Fallback (`src/pages/StockIn.jsx`, `src/lib/stockInSubmission.js`, `src/i18n/locales/{th,en}.js`)**: ลบการวนลูป insert/update `public.items` จากฝั่ง Browser, ลบการดึงตาราง `items` ทั้งหมดตอนโหลดหน้า `/stock-in`, ลบ client-side direct insert fallback ที่เสี่ยง partial write, เพิ่ม synchronous double-submit lock + deterministic CSV fingerprint key + manual session idempotency key และแสดง toast error เฉพาะบริบท (TH/EN) โดยไม่ปิด Modal เมื่อเกิดข้อผิดพลาด
+  - **Verification & Version Bump (`src/lib/stockInSubmission.test.js`, `scripts/verify-migration-111.mjs`, `scripts/apply-migration-111.mjs`, `package.json`, `CHANGELOG.md`)**: เพิ่ม unit tests 6 เคส + สคริปต์ตรวจ/ติดตั้ง Migration 111 และปรับเวอร์ชันจาก `v1.37.5` เป็น `v1.38.0` (MINOR)
+
 ## [2026-11-22 11:35] - v1.37.5
 - **Files Modified:** `src/components/ui/card.jsx`, `src/pages/auth/Login.jsx`, `package.json`, `CHANGELOG.md`
 - **Changes:**

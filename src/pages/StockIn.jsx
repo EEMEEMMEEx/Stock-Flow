@@ -27,9 +27,16 @@ import { useTranslation } from '@/i18n';
 import { formatI18nDate, formatI18nNumber } from '@/lib/i18n-format';
 import { filterStockInOrders } from '@/lib/stockInSearch';
 import { StockInOrderDetailModal } from '@/components/stockin/StockInOrderDetailModal';
+import {
+  buildStockInPayload,
+  classifyStockInRpcError,
+  computeCsvIdempotencyKey,
+  createManualIdempotencyKey,
+  submitStockInViaRpc,
+} from '@/lib/stockInSubmission';
 
 const StockIn = () => {
-  const { can, user } = useAuth();
+  const { can } = useAuth();
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -46,15 +53,15 @@ const StockIn = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   
-  // Data for Selectors & Auto-resolution
   const [projects, setProjects] = useState([]);
-  const [items, setItems] = useState([]);
   
   // Create Modal State
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [formData, setFormData] = useState({ project_id: '' });
   const [lineItems, setLineItems] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const manualSubmissionKeyRef = useRef(createManualIdempotencyKey());
+  const submissionLockRef = useRef(false);
   
   // Master Raw Parsed Items from CSV (to allow dynamic warehouse re-filtering anytime)
   const [rawParsedCsvItems, setRawParsedCsvItems] = useState([]);
@@ -72,6 +79,8 @@ const StockIn = () => {
   const [debouncedPreviewSearch, setDebouncedPreviewSearch] = useState('');
   const [previewProjectId, setPreviewProjectId] = useState('');
   const [importFileName, setImportFileName] = useState('');
+  const [importFileMeta, setImportFileMeta] = useState({ name: '', size: 0, lastModified: 0 });
+  const [isFormFromCsv, setIsFormFromCsv] = useState(false);
 
   // Details Dialog State
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -114,25 +123,19 @@ const StockIn = () => {
     );
   }, [debouncedSearch, warehouseFilter, currentPage, setSearchParams]);
 
-  // Initial projects & items fetch (mount only)
   useEffect(() => {
     fetchMasterData();
   }, []);
 
   const fetchMasterData = async () => {
     try {
-      const [pRes, iRes] = await Promise.all([
-        supabase
-          .from('projects')
-          .select('id, name, project_code, location, description')
-          .eq('status', 'active')
-          .order('name'),
-        supabase
-          .from('items')
-          .select('id, name, unit, sku, image_url, category_id, model, description'),
-      ]);
-      setProjects(pRes.data || []);
-      setItems(iRes.data || []);
+      const { data, error } = await supabase
+        .from('projects')
+        .select('id, name, project_code, location, description')
+        .eq('status', 'active')
+        .order('name');
+      if (error) throw error;
+      setProjects(data || []);
     } catch (err) {
       console.error('Error loading master data:', err);
     }
@@ -235,6 +238,8 @@ const StockIn = () => {
 
   const handleOpenCreateDialog = () => {
     const defaultProjId = projects[0]?.id || '';
+    manualSubmissionKeyRef.current = createManualIdempotencyKey();
+    setIsFormFromCsv(false);
     setFormData({ project_id: defaultProjId });
     setLineItems([createEmptyRow()]);
     setIsCreateDialogOpen(true);
@@ -255,14 +260,17 @@ const StockIn = () => {
   });
 
   const handleAddLineItem = (item_type = 'PARENT', parent_sku = '') => {
+    manualSubmissionKeyRef.current = createManualIdempotencyKey();
     setLineItems(prev => [...prev, createEmptyRow(item_type, parent_sku)]);
   };
 
   const handleRemoveLineItem = (tempId) => {
+    manualSubmissionKeyRef.current = createManualIdempotencyKey();
     setLineItems(prev => prev.filter(item => item.tempId !== tempId));
   };
 
   const handleUpdateLineItem = (tempId, field, value) => {
+    manualSubmissionKeyRef.current = createManualIdempotencyKey();
     setLineItems(prev => prev.map(row => {
       if (row.tempId !== tempId) return row;
       if (field === 'quantity') {
@@ -303,6 +311,11 @@ const StockIn = () => {
     if (!file) return;
 
     setImportFileName(file.name);
+    setImportFileMeta({
+      name: file.name,
+      size: file.size || 0,
+      lastModified: file.lastModified || 0,
+    });
 
     const reader = new FileReader();
     reader.onload = (event) => {
@@ -379,6 +392,7 @@ const StockIn = () => {
 
   // Handle Project Location change in Direct Creation Modal -> Auto re-filter lineItems if CSV data is present
   const handleDirectProjectChange = (newProjId) => {
+    manualSubmissionKeyRef.current = createManualIdempotencyKey();
     setFormData(prev => ({ ...prev, project_id: newProjId }));
     
     if (rawParsedCsvItems.length > 0) {
@@ -396,9 +410,10 @@ const StockIn = () => {
     }
   };
 
-  // Apply preview items to form
   const handleApplyPreviewToForm = () => {
     if (previewItems.length === 0) return;
+    manualSubmissionKeyRef.current = createManualIdempotencyKey();
+    setIsFormFromCsv(true);
     setLineItems(previewItems);
     setFormData(prev => ({ ...prev, project_id: previewProjectId || prev.project_id || projects[0]?.id || '' }));
     setIsImportPreviewOpen(false);
@@ -406,200 +421,103 @@ const StockIn = () => {
     toast.success(`Loaded ${previewItems.length} item(s) into the form`);
   };
 
-  // Direct Submit from Preview Dialog
   const handleDirectSubmitFromPreview = async () => {
     if (!previewProjectId) {
-      return toast.error('Please select a storage location before recording stock receipt');
+      return toast.error(t('stockIn.toasts.selectWarehouseFirst'));
     }
     if (previewItems.length === 0) {
-      return toast.error('No items available to record stock receipt');
+      return toast.error(t('stockIn.toasts.noItemsSelected'));
     }
 
     setFormData(prev => ({ ...prev, project_id: previewProjectId }));
     setLineItems(previewItems);
-    await executeStockInSubmission(previewProjectId, previewItems);
-    setIsImportPreviewOpen(false);
+    await executeStockInSubmission(previewProjectId, previewItems, { isCsvImport: true });
   };
 
-  // Execute Stock In Submission Core
-  const executeStockInSubmission = async (projectId, itemsToSubmit) => {
+  const executeStockInSubmission = async (projectId, itemsToSubmit, { isCsvImport = false } = {}) => {
+    if (submissionLockRef.current || isSubmitting) return false;
+
     if (!projectId) {
-      return toast.error('Please select a storage location before recording stock receipt');
+      toast.error(t('stockIn.toasts.selectWarehouseFirst'));
+      return false;
     }
 
-    if (itemsToSubmit.length === 0) {
-      return toast.error('Please add at least 1 item for stock receipt');
+    const payloadResult = buildStockInPayload(itemsToSubmit, {
+      defaultUnit: t('common.defaultUnit', 'ชิ้น'),
+    });
+
+    if (!payloadResult.valid) {
+      toast.error(
+        payloadResult.errorCode === 'empty_items'
+          ? t('stockIn.toasts.noItemsSelected')
+          : t('stockIn.toasts.invalidItem')
+      );
+      return false;
     }
 
-    // Validate rows (Name is required, quantity must be > 0, model is optional)
-    const invalidRows = itemsToSubmit.filter(row => (!row.name && !row.sku) || !row.quantity || parseInt(row.quantity, 10) <= 0);
-    if (invalidRows.length > 0) {
-      return toast.error('Some items are missing a Name/SKU or have an invalid quantity');
-    }
+    const idempotencyKey = isCsvImport
+      ? computeCsvIdempotencyKey({
+          projectId,
+          fileName: importFileMeta.name || importFileName,
+          fileSize: importFileMeta.size,
+          fileLastModified: importFileMeta.lastModified,
+          qtySource: selectedQtySource,
+          items: payloadResult.items,
+        })
+      : manualSubmissionKeyRef.current || (manualSubmissionKeyRef.current = createManualIdempotencyKey());
 
     try {
+      submissionLockRef.current = true;
       setIsSubmitting(true);
 
-      // Resolve or auto-create items in public.items directly
-      const payloadItems = [];
-      for (const row of itemsToSubmit) {
-        const normSku = (row.sku || '').trim().toLowerCase();
-        const normName = (row.name || '').trim().toLowerCase();
-
-        // 1. Check existing items in database state
-        let matched = items.find(i => 
-          (normSku && i.sku && i.sku.trim().toLowerCase() === normSku) ||
-          (normName && i.name && i.name.trim().toLowerCase() === normName)
-        );
-
-        let resolvedItemId = matched?.id;
-
-        // 2. If not found in current items state, insert directly into public.items
-        if (!resolvedItemId) {
-          const { data: newItem, error: insertError } = await supabase
-            .from('items')
-            .insert({
-              name: row.name || row.sku || 'New Stock Item',
-              sku: row.sku || null,
-              model: row.model || null,
-              unit: t('common.defaultUnit', 'ชิ้น'),
-              item_type: row.item_type || 'PARENT',
-              parent_sku: row.parent_sku || null,
-              description: row.notes || null,
-              notes: row.notes || null
-            })
-            .select('id')
-            .single();
-
-          if (insertError) {
-            // If duplicate SKU constraint hit, fetch existing ID
-            const { data: existing } = await supabase
-              .from('items')
-              .select('id')
-              .eq('sku', row.sku)
-              .maybeSingle();
-            resolvedItemId = existing?.id;
-          } else {
-            resolvedItemId = newItem?.id;
-          }
-        } else if (matched) {
-          // If existing item found, sync model & description if missing
-          const updatePayload = {};
-          if (row.model && (!matched.model || matched.model === '-')) updatePayload.model = row.model;
-          if (row.notes && !matched.description) updatePayload.description = row.notes;
-          if (row.name && (matched.name === 'PARENT' || matched.name === 'CHILD')) updatePayload.name = row.name;
-
-          if (Object.keys(updatePayload).length > 0) {
-            await supabase.from('items').update(updatePayload).eq('id', resolvedItemId);
-          }
-        }
-
-        payloadItems.push({
-          item_id: resolvedItemId,
-          sku: row.sku || null,
-          parent_sku: row.parent_sku || null,
-          item_type: row.item_type || 'PARENT',
-          seq_no: row.no ? parseInt(row.no, 10) : null,
-          name: row.name || row.sku,
-          model: row.model || null,
-          quantity: parseInt(row.quantity, 10),
-          delivery_to: row.delivery_to || null,
-          serial_number: row.serial_number || null,
-          part_number: row.part_number || null,
-          notes: row.notes || null,
-          unit_price: row.unit_price ? parseFloat(row.unit_price) : 0
-        });
-      }
-
-      // Call Supabase RPC process_stock_in with fallback to direct database insert
-      let orderId = null;
-      const { data, error: rpcError } = await supabase.rpc('process_stock_in', {
-        p_project_id: projectId,
-        p_supplier: formData.supplier || null,
-        p_po_number: formData.po_number || null,
-        p_notes: formData.notes || null,
-        p_items: payloadItems
+      const result = await submitStockInViaRpc({
+        supabaseClient: supabase,
+        projectId,
+        supplier: formData.supplier || null,
+        poNumber: formData.po_number || null,
+        notes: formData.notes || null,
+        items: payloadResult.items,
+        idempotencyKey,
       });
 
-      if (!rpcError && (data?.success || data?.order_id || data?.id)) {
-        orderId = data?.order_id || data?.id;
+      if (result.duplicate) {
+        toast.success(t('stockIn.toasts.duplicateIgnored'));
       } else {
-        console.warn('process_stock_in RPC error or schema mismatch, executing direct database fallback:', rpcError?.message || rpcError);
-
-        // Direct database insert matching exact active schema
-        const { data: orderData, error: orderErr } = await supabase
-          .from('stock_in_orders')
-          .insert({
-            project_id: projectId,
-            received_date: new Date().toISOString().split('T')[0],
-            created_by: user?.id || null,
-            notes: formData.notes || null,
-            supplier: formData.supplier || null,
-            po_number: formData.po_number || null
-          })
-          .select()
-          .single();
-
-        if (orderErr) throw orderErr;
-        orderId = orderData.id;
-
-        const inItems = payloadItems.map(item => ({
-          order_id: orderId,
-          item_id: item.item_id,
-          quantity: item.quantity,
-          unit_price: item.unit_price || 0,
-          delivery_to: item.delivery_to || null,
-          serial_number: item.serial_number || null,
-          part_number: item.part_number || null,
-          model: item.model || null,
-          item_type: item.item_type || 'PARENT',
-          parent_id: item.parent_id || null,
-          parent_sku: item.parent_sku || null,
-          seq_no: item.seq_no || null,
-          notes: item.notes || null
-        }));
-
-        const { error: itemsErr } = await supabase
-          .from('stock_in_items')
-          .insert(inItems);
-
-        if (itemsErr) throw itemsErr;
-
-        const inTransactions = payloadItems.map(item => ({
-          project_id: projectId,
-          item_id: item.item_id,
-          quantity: item.quantity,
-          transaction_type: 'stock_in',
-          reference_type: 'stock_in_order',
-          reference_id: orderId,
-          notes: item.notes || null,
-          created_by: user?.id || null
-        }));
-
-        const { error: txErr } = await supabase
-          .from('stock_transactions')
-          .insert(inTransactions);
-
-        if (txErr) console.warn('Warning inserting stock_transactions:', txErr);
+        toast.success(t('stockIn.toasts.created'));
       }
 
-      toast.success(t('stockIn.toasts.created'));
-
+      manualSubmissionKeyRef.current = createManualIdempotencyKey();
+      setIsFormFromCsv(false);
       setIsCreateDialogOpen(false);
       setIsImportPreviewOpen(false);
       fetchData();
+      return true;
     } catch (error) {
       console.error('StockIn Submit Error:', error);
-      toast.error(t('stockIn.toasts.createFailed'));
+      const { category } = classifyStockInRpcError(error);
+      if (category === 'idempotency_conflict') {
+        manualSubmissionKeyRef.current = createManualIdempotencyKey();
+      }
+      const errorToastKeyMap = {
+        duplicate_po: 'stockIn.toasts.duplicatePo',
+        permission_denied: 'stockIn.toasts.permissionDenied',
+        inactive_project: 'stockIn.toasts.inactiveProject',
+        invalid_item: 'stockIn.toasts.invalidItem',
+        idempotency_conflict: 'stockIn.toasts.idempotencyConflict',
+        rpc_unavailable: 'stockIn.toasts.rpcUnavailable',
+      };
+      toast.error(t(errorToastKeyMap[category] || 'stockIn.toasts.createFailed'));
+      return false;
     } finally {
+      submissionLockRef.current = false;
       setIsSubmitting(false);
     }
   };
 
   const handleSubmitOrder = async (e) => {
     e.preventDefault();
-    if (isSubmitting) return;
-    await executeStockInSubmission(formData.project_id, lineItems);
+    if (submissionLockRef.current || isSubmitting) return;
+    await executeStockInSubmission(formData.project_id, lineItems, { isCsvImport: isFormFromCsv });
   };
 
   const viewOrderDetails = async (order) => {

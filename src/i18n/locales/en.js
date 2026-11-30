@@ -314,7 +314,14 @@ export default {
       "csvParsed": "Parsed {{count}} items from CSV",
       "csvParseError": "Failed to parse CSV file",
       "noItemsSelected": "Please add at least one item",
-      "selectWarehouseFirst": "Please select a destination warehouse"
+      "selectWarehouseFirst": "Please select a destination warehouse",
+      "duplicateIgnored": "This stock-in submission was already recorded; duplicate skipped",
+      "duplicatePo": "This PO number already exists in the selected warehouse",
+      "permissionDenied": "You do not have permission to record stock-in orders",
+      "inactiveProject": "The selected warehouse is not active for stock receipt",
+      "invalidItem": "Some items have an invalid name/SKU, placeholder value, or quantity",
+      "idempotencyConflict": "Submission key conflicts with another warehouse. Please try again",
+      "rpcUnavailable": "Server RPC process_stock_in is unavailable. Please apply database Migration 111"
     }
   },
   "items": {
