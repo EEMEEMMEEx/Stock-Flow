@@ -339,7 +339,21 @@ export default {
       "unitPrice": "ราคาต่อหน่วย (ไม่บังคับ)",
       "subtotal": "ราคารวม",
       "submitBtn": "เสร็จสิ้นการรับเข้า",
-      "submittingBtn": "กำลังบันทึก..."
+      "submittingBtn": "กำลังบันทึก...",
+      "searchOrCreatePlaceholder": "ค้นหาพัสดุเดิม หรือพิมพ์ชื่อพัสดุใหม่",
+      "existingBadge": "เดิม",
+      "newBadge": "ใหม่",
+      "existingSummary": "พัสดุเดิม {{count}}",
+      "newSummary": "สร้างใหม่ {{count}}",
+      "createNewOption": "สร้างพัสดุใหม่ \"{{name}}\"",
+      "unlinkMasterItem": "ยกเลิกการผูกพัสดุเดิม",
+      "noMatchesHint": "พิมพ์ชื่อพัสดุหรือ SKU เพื่อค้นหาหรือสร้างใหม่",
+      "addParentItem": "เพิ่มรายการหลัก",
+      "addChildItem": "เพิ่มรายการย่อย",
+      "typeParent": "รายการหลัก",
+      "typeChild": "รายการย่อย",
+      "skuPlaceholder": "เช่น SKU-001",
+      "extraDetails": "รายละเอียดเพิ่มเติม (หน่วย / S/N / Part No. / หมายเหตุ)"
     },
     "toasts": {
       "submitting": "กำลังสร้างใบรับเข้าพัสดุ...",
@@ -355,7 +369,10 @@ export default {
       "inactiveProject": "คลังโครงการที่เลือกไม่พร้อมใช้งานสำหรับการรับเข้าพัสดุ",
       "invalidItem": "ข้อมูลพัสดุบางรายการไม่ถูกต้อง (ชื่อ/SKU ว่าง เป็นสัญลักษณ์แทน หรือจำนวนไม่ถูกต้อง)",
       "idempotencyConflict": "รหัสกันซ้ำถูกใช้กับคลังสินค้าอื่นแล้ว กรุณาลองส่งใหม่อีกครั้ง",
-      "rpcUnavailable": "ฟังก์ชัน process_stock_in บนเซิร์ฟเวอร์ยังไม่พร้อมใช้งาน กรุณาอัปเดตฐานข้อมูล (Migration 111)"
+      "rpcUnavailable": "ฟังก์ชัน process_stock_in บนเซิร์ฟเวอร์ยังไม่พร้อมใช้งาน กรุณาอัปเดตฐานข้อมูล (Migration 111)",
+      "filteredByLocation": "กรองรายการสำหรับ [{{location}}] พบ {{count}} รายการ",
+      "loadedIntoForm": "โหลดพัสดุ {{count}} รายการเข้าสู่ฟอร์มเรียบร้อยแล้ว",
+      "loadDetailsFailed": "ไม่สามารถโหลดรายละเอียดใบรับเข้าได้"
     },
     "attachments": {
       "title": "เอกสารแนบอ้างอิง (ใบส่งของ / ใบ PO / รูปถ่าย)",

@@ -44,12 +44,14 @@ const MAX_ATTACHMENT_SIZE_BYTES = 10 * 1024 * 1024;
 
 const createEmptyRow = (item_type = 'PARENT', parent_sku = '') => ({
   tempId: Date.now() + Math.random(),
+  item_id: null,
   no: null,
   item_type,
   sku: '',
   parent_sku,
   name: '',
   model: '',
+  unit: '',
   quantity: 1,
   serial_number: '',
   part_number: '',
@@ -303,6 +305,9 @@ const StockIn = () => {
     setAttachments([]);
     setLineItems([createEmptyRow()]);
     setIsCreateDialogOpen(true);
+    if (masterItemsForMatch.length === 0) {
+      fetchMasterItemsForMatching();
+    }
   };
 
   const handleChangeFormField = (field, value) => {
@@ -329,8 +334,35 @@ const StockIn = () => {
           const parsed = parseInt(value, 10);
           return { ...row, quantity: isNaN(parsed) ? '' : parsed };
         }
+        if (field === 'name' || field === 'sku') {
+          return { ...row, [field]: value, item_id: null };
+        }
         return { ...row, [field]: value };
       })
+    );
+  };
+
+  const handleSelectMasterItem = (tempId, masterItem) => {
+    manualSubmissionKeyRef.current = createManualIdempotencyKey();
+    setLineItems((prev) =>
+      prev.map((row) => {
+        if (row.tempId !== tempId) return row;
+        return {
+          ...row,
+          item_id: masterItem.id,
+          name: masterItem.name || row.name,
+          sku: masterItem.sku || '',
+          model: masterItem.model || row.model || '',
+          unit: masterItem.unit || row.unit || '',
+        };
+      })
+    );
+  };
+
+  const handleUnlinkMasterItem = (tempId) => {
+    manualSubmissionKeyRef.current = createManualIdempotencyKey();
+    setLineItems((prev) =>
+      prev.map((row) => (row.tempId === tempId ? { ...row, item_id: null } : row))
     );
   };
 
@@ -590,7 +622,12 @@ const StockIn = () => {
         filterZeroQty: onlyPositiveFilter,
       });
       setPreviewItems(aggregated);
-      toast.success(`Filtered by [${targetProj.location}]: ${aggregated.length} item(s) found`);
+      toast.success(
+        t('stockIn.toasts.filteredByLocation', {
+          location: targetProj.location,
+          count: aggregated.length,
+        })
+      );
     }
   };
 
@@ -632,7 +669,12 @@ const StockIn = () => {
           });
           if (aggregated.length > 0) {
             setLineItems(aggregated);
-            toast.success(`Updated items for [${targetProj.location}]: ${aggregated.length} item(s)`);
+            toast.success(
+              t('stockIn.toasts.filteredByLocation', {
+                location: targetProj.location,
+                count: aggregated.length,
+              })
+            );
           }
         }
       }
@@ -655,7 +697,9 @@ const StockIn = () => {
     }));
     setIsImportPreviewOpen(false);
     setIsCreateDialogOpen(true);
-    toast.success(`Loaded ${annotatedPreview.items.length} item(s) into the form`);
+    toast.success(
+      t('stockIn.toasts.loadedIntoForm', { count: annotatedPreview.items.length })
+    );
   };
 
   const handleDirectSubmitFromPreview = async () => {
@@ -777,7 +821,7 @@ const StockIn = () => {
       setSelectedOrder(order);
     } catch (error) {
       console.error('viewOrderDetails error:', error);
-      toast.error('Unable to load receipt details');
+      toast.error(t('stockIn.toasts.loadDetailsFailed'));
     }
   };
 
@@ -1079,6 +1123,8 @@ const StockIn = () => {
         open={isCreateDialogOpen}
         onOpenChange={setIsCreateDialogOpen}
         projects={projects}
+        masterItems={masterItemsForMatch}
+        masterItemsLoading={masterItemsLoading}
         formData={formData}
         onChangeFormField={handleChangeFormField}
         onChangeProject={handleDirectProjectChange}
@@ -1107,6 +1153,8 @@ const StockIn = () => {
         onAddLineItem={handleAddLineItem}
         onRemoveLineItem={handleRemoveLineItem}
         onUpdateLineItem={handleUpdateLineItem}
+        onSelectMasterItem={handleSelectMasterItem}
+        onUnlinkMasterItem={handleUnlinkMasterItem}
         isSubmitting={isSubmitting}
         onSubmitWithStatus={(targetStatus) =>
           executeStockInSubmission(formData.project_id, lineItems, {

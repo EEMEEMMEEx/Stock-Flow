@@ -1,5 +1,12 @@
 # Changelog
 
+## [2026-11-30 14:06] - v1.41.0
+- **Files Modified:** `src/lib/stockInCatalogSearch.js`, `src/lib/stockInCatalogSearch.test.js`, `src/components/stockin/MasterItemCombobox.jsx`, `src/components/stockin/StockInCreateModal.jsx`, `src/pages/StockIn.jsx`, `src/i18n/locales/th.js`, `src/i18n/locales/en.js`, `docs/stock-in-manual-ux-plan.md`, `package.json`, `CHANGELOG.md`
+- **Changes:**
+  - **Master Item Autocomplete Picker (`src/lib/stockInCatalogSearch.js`, `src/components/stockin/MasterItemCombobox.jsx`)**: เพิ่มระบบค้นหาและเลือกพัสดุเดิมจาก `public.items` แบบ on-demand พร้อม keyboard navigation (`ArrowUp`/`ArrowDown`/`Enter`/`Escape`), เติม `item_id`/`sku`/`name`/`model`/`unit` อัตโนมัติ, แสดงป้าย quiet mono (`เดิม` / `ใหม่`), ปุ่มยกเลิกการผูก และตัวเลือกสร้างพัสดุใหม่เมื่อไม่พบรายการตรงกัน
+  - **Unslop 9-Pass Craft & Responsive Layout (`src/components/stockin/StockInCreateModal.jsx`)**: ปรับหน้าคีย์รับเข้าด้วยมือตามหลัก `@unslop` (4px spacing grid, neutral chrome, ไอคอน 16px `strokeWidth={1.5}` สีตาม text role, `font-normal`/`font-medium` + `tabular-nums`, แถวหลักกว้างแบบไม่ต้องเลื่อนซ้าย-ขวา + แถบรายละเอียดเสริมพับเปิดได้สำหรับหน่วย/S/N/Part No./หมายเหตุ และ Card View แนวตั้งบนหน้าจอมือถือ `< md` พร้อม touch target ≥ 44px) โดยไม่รวมสแกนบาร์โค้ดและวาง S/N หลายตัว
+  - **100% i18n, Tests & Version Bump (`src/pages/StockIn.jsx`, `src/i18n/locales/{th,en}.js`, `src/lib/stockInCatalogSearch.test.js`, `package.json`, `CHANGELOG.md`)**: เก็บข้อความภาษาอังกฤษที่ยัง hardcode ในหน้า `/stock-in` เข้า `useTranslation()` ครบ 100% parity (`2,249` คีย์), เพิ่ม unit tests และปรับเวอร์ชันจาก `v1.40.0` เป็น `v1.41.0` (MINOR)
+
 ## [2026-11-30 13:54] - v1.40.0
 - **Files Modified:** `supabase/migrations/112_stock_in_workflow_attachments_and_approval.sql`, `scripts/verify-migration-112.mjs`, `scripts/apply-migration-112.mjs`, `src/lib/stockInSubmission.js`, `src/lib/stockInSubmission.test.js`, `src/lib/stockInReceiptPdf.jsx`, `src/components/stockin/StockInTable.jsx`, `src/components/stockin/StockInCreateModal.jsx`, `src/components/stockin/StockInOrderDetailModal.jsx`, `src/pages/StockIn.jsx`, `src/i18n/locales/th.js`, `src/i18n/locales/en.js`, `docs/stock-in-architecture-workflow-attachments-pdf-plan.md`, `package.json`, `CHANGELOG.md`
 - **Changes:**

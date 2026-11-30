@@ -339,7 +339,21 @@ export default {
       "unitPrice": "Unit Price (Optional)",
       "subtotal": "Subtotal",
       "submitBtn": "Complete Stock In",
-      "submittingBtn": "Submitting..."
+      "submittingBtn": "Submitting...",
+      "searchOrCreatePlaceholder": "Search existing item or type a new name",
+      "existingBadge": "Existing",
+      "newBadge": "New",
+      "existingSummary": "Existing {{count}}",
+      "newSummary": "New {{count}}",
+      "createNewOption": "Create new item \"{{name}}\"",
+      "unlinkMasterItem": "Unlink master item",
+      "noMatchesHint": "Type an item name or SKU to search or create new",
+      "addParentItem": "Add parent item",
+      "addChildItem": "Add child item",
+      "typeParent": "Parent",
+      "typeChild": "Child",
+      "skuPlaceholder": "e.g. SKU-001",
+      "extraDetails": "Additional details (Unit / S/N / Part No. / Notes)"
     },
     "toasts": {
       "submitting": "Creating stock in order...",
@@ -355,7 +369,10 @@ export default {
       "inactiveProject": "The selected warehouse is not active for stock receipt",
       "invalidItem": "Some items have an invalid name/SKU, placeholder value, or quantity",
       "idempotencyConflict": "Submission key conflicts with another warehouse. Please try again",
-      "rpcUnavailable": "Server RPC process_stock_in is unavailable. Please apply database Migration 111"
+      "rpcUnavailable": "Server RPC process_stock_in is unavailable. Please apply database Migration 111",
+      "filteredByLocation": "Filtered for [{{location}}]: {{count}} item(s)",
+      "loadedIntoForm": "Loaded {{count}} item(s) into the form",
+      "loadDetailsFailed": "Unable to load receipt details"
     },
     "attachments": {
       "title": "Reference Attachments (Delivery Note / PO / Photos)",
