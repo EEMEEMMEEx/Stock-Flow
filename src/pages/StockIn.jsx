@@ -6,27 +6,33 @@ import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { 
-  ArrowDownToLine, Download, Upload, Plus, Trash2, Check, 
-  RefreshCw, Building2, FileSpreadsheet, Layers, 
-  Filter, CheckCircle2, Search, X, RotateCcw, SearchX,
+import {
+  ArrowDownToLine, Download, Upload, Plus, Trash2, Check,
+  RefreshCw, Building2, Search, X, RotateCcw, SearchX,
   ChevronLeft, ChevronRight,
-  ArrowRight, 
-  MapPin, SlidersHorizontal, BarChart3, CornerDownRight
+  SlidersHorizontal, BarChart3, CornerDownRight
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import toast from 'react-hot-toast';
 
-import { 
-  parseDopaStockCsv, 
-  matchLocationToWarehouseColumn, 
-  filterAndAggregateWarehouseItems 
+import {
+  parseDopaStockRows,
+  matchLocationToWarehouseColumn,
+  filterAndAggregateWarehouseItems
 } from '@/lib/stock-in-parser';
+import {
+  annotateItemsWithMasterMatch,
+  buildHeadersForRow,
+  parseSheetWithAutoOrMapping,
+  parseSpreadsheetArrayBuffer,
+  parseStockRowsWithMapping,
+} from '@/lib/stockInImport';
 import { ProjectLocationSelector } from '@/components/common/ProjectLocationSelector';
 import { useTranslation } from '@/i18n';
-import { formatI18nDate, formatI18nNumber } from '@/lib/i18n-format';
+import { formatI18nDate } from '@/lib/i18n-format';
 import { filterStockInOrders } from '@/lib/stockInSearch';
 import { StockInOrderDetailModal } from '@/components/stockin/StockInOrderDetailModal';
+import { StockInImportPreviewModal } from '@/components/stockin/StockInImportPreviewModal';
 import {
   buildStockInPayload,
   classifyStockInRpcError,
@@ -70,16 +76,29 @@ const StockIn = () => {
   // File Input Ref for CSV Upload
   const fileInputRef = useRef(null);
 
-  // Interactive CSV Preview Modal State
+  // Interactive CSV / Excel Preview Modal State
   const [isImportPreviewOpen, setIsImportPreviewOpen] = useState(false);
   const [previewItems, setPreviewItems] = useState([]);
   const [selectedQtySource, setSelectedQtySource] = useState('คงเหลือ');
   const [onlyPositiveFilter, setOnlyPositiveFilter] = useState(true);
   const [previewSearch, setPreviewSearch] = useState('');
-  const [debouncedPreviewSearch, setDebouncedPreviewSearch] = useState('');
+  const [matchStatusFilter, setMatchStatusFilter] = useState('all');
   const [previewProjectId, setPreviewProjectId] = useState('');
   const [importFileName, setImportFileName] = useState('');
   const [importFileMeta, setImportFileMeta] = useState({ name: '', size: 0, lastModified: 0 });
+  const [importWorkbook, setImportWorkbook] = useState({
+    fileType: 'csv',
+    encoding: 'utf-8',
+    sheetNames: [],
+    activeSheet: '',
+    sheets: {},
+  });
+  const [importParseMode, setImportParseMode] = useState('auto');
+  const [importHeaderRowIndex, setImportHeaderRowIndex] = useState(0);
+  const [importDetectedHeaders, setImportDetectedHeaders] = useState([]);
+  const [importColumnMapping, setImportColumnMapping] = useState({});
+  const [masterItemsForMatch, setMasterItemsForMatch] = useState([]);
+  const [masterItemsLoading, setMasterItemsLoading] = useState(false);
   const [isFormFromCsv, setIsFormFromCsv] = useState(false);
 
   // Details Dialog State
@@ -95,13 +114,20 @@ const StockIn = () => {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  // 300ms debounce for CSV preview search input
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedPreviewSearch(previewSearch);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [previewSearch]);
+  const fetchMasterItemsForMatching = useCallback(async () => {
+    try {
+      setMasterItemsLoading(true);
+      const { data, error } = await supabase
+        .from('items')
+        .select('id, name, sku, model, unit');
+      if (error) throw error;
+      setMasterItemsForMatch(data || []);
+    } catch (err) {
+      console.error('Error loading master items for dry-run match:', err);
+    } finally {
+      setMasterItemsLoading(false);
+    }
+  }, []);
 
   // Sync state to URL search params
   useEffect(() => {
@@ -305,8 +331,56 @@ const StockIn = () => {
     toast.success(t('common.success'));
   };
 
-  // Direct CSV File Parsing with Native DOPA+USO & Multi-Warehouse Detection
-  const handleCsvFileUpload = (e) => {
+  const applyCustomMappingRows = (sheetRows, headerIdx, mapping, filterZero) => {
+    const { items: mappedItems } = parseStockRowsWithMapping(sheetRows, {
+      headerRowIndex: headerIdx,
+      mapping,
+    });
+    return filterZero ? mappedItems.filter((item) => (parseInt(item.quantity, 10) || 0) > 0) : mappedItems;
+  };
+
+  const applySheetToPreview = (sheetRows, { initialProjectId, filterZero = true } = {}) => {
+    const { mode, autoResult, headerInfo } = parseSheetWithAutoOrMapping(sheetRows);
+
+    setImportHeaderRowIndex(headerInfo.headerRowIndex);
+    setImportDetectedHeaders(headerInfo.headers);
+    setImportColumnMapping(headerInfo.suggestedMapping);
+    setImportParseMode(mode);
+    setOnlyPositiveFilter(filterZero);
+    setMatchStatusFilter('all');
+
+    if (mode === 'auto') {
+      setRawParsedCsvItems(autoResult.items);
+      setCsvDetectedWarehouses(autoResult.detectedWarehouses);
+
+      const targetProj = projects.find((p) => p.id === initialProjectId);
+      const matchedWh = targetProj
+        ? matchLocationToWarehouseColumn(targetProj.location, autoResult.detectedWarehouses)
+        : null;
+      const initialSource = matchedWh || 'คงเหลือ';
+      setSelectedQtySource(initialSource);
+
+      const aggregated = filterAndAggregateWarehouseItems(autoResult.items, initialSource, {
+        filterZeroQty: filterZero,
+      });
+      setPreviewItems(aggregated);
+      return aggregated.length;
+    }
+
+    setRawParsedCsvItems([]);
+    setCsvDetectedWarehouses([]);
+    setSelectedQtySource('คงเหลือ');
+    const mapped = applyCustomMappingRows(
+      sheetRows,
+      headerInfo.headerRowIndex,
+      headerInfo.suggestedMapping,
+      filterZero
+    );
+    setPreviewItems(mapped);
+    return mapped.length;
+  };
+
+  const handleCsvFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -317,51 +391,135 @@ const StockIn = () => {
       lastModified: file.lastModified || 0,
     });
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      try {
-        const text = event.target?.result;
-        if (typeof text !== 'string') return;
+    try {
+      const [buffer] = await Promise.all([
+        file.arrayBuffer(),
+        fetchMasterItemsForMatching(),
+      ]);
 
-        const { items: parsed, detectedWarehouses } = parseDopaStockCsv(text);
-        
-        if (parsed.length === 0) {
-          toast.error(t('stockIn.csvImport.noItemsMatch'));
-          return;
-        }
+      const workbookData = await parseSpreadsheetArrayBuffer(buffer, file.name);
+      const activeRows = workbookData.sheets[workbookData.activeSheet] || [];
 
-        setRawParsedCsvItems(parsed);
-        setCsvDetectedWarehouses(detectedWarehouses);
-
-        const initialProjectId = formData.project_id || projects[0]?.id || '';
-        setPreviewProjectId(initialProjectId);
-
-        // Auto-match warehouse from initial selected project location
-        const targetProj = projects.find(p => p.id === initialProjectId);
-        const matchedWh = targetProj ? matchLocationToWarehouseColumn(targetProj.location, detectedWarehouses) : null;
-        const initialSource = matchedWh || 'คงเหลือ';
-
-        setSelectedQtySource(initialSource);
-        setOnlyPositiveFilter(true);
-
-        const aggregated = filterAndAggregateWarehouseItems(parsed, initialSource, { filterZeroQty: true });
-        setPreviewItems(aggregated);
-        setPreviewSearch('');
-        setIsImportPreviewOpen(true);
-        toast.success(t('stockIn.toasts.csvParsed', { count: parsed.length }));
-      } catch (err) {
-        console.error('CSV Parsing error:', err);
-        toast.error(t('stockIn.toasts.csvParseError'));
-      } finally {
-        if (fileInputRef.current) fileInputRef.current.value = '';
+      if (activeRows.length === 0) {
+        toast.error(t('stockIn.csvImport.noItemsMatch'));
+        return;
       }
-    };
-    reader.readAsText(file, 'UTF-8');
+
+      setImportWorkbook(workbookData);
+
+      const initialProjectId = formData.project_id || projects[0]?.id || '';
+      setPreviewProjectId(initialProjectId);
+
+      const count = applySheetToPreview(activeRows, {
+        initialProjectId,
+        filterZero: true,
+      });
+
+      setPreviewSearch('');
+      setIsImportPreviewOpen(true);
+      if (count > 0) {
+        toast.success(t('stockIn.toasts.csvParsed', { count }));
+      }
+    } catch (err) {
+      console.error('Spreadsheet parsing error:', err);
+      toast.error(t('stockIn.toasts.csvParseError'));
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
   };
 
-  // Handle Project Location change in Preview Modal -> Auto match warehouse & aggregate balance
+  const handleChangeImportSheet = (nextSheetName) => {
+    const nextRows = importWorkbook.sheets[nextSheetName] || [];
+    setImportWorkbook((prev) => ({ ...prev, activeSheet: nextSheetName }));
+    applySheetToPreview(nextRows, {
+      initialProjectId: previewProjectId,
+      filterZero: onlyPositiveFilter,
+    });
+  };
+
+  const handleChangeParseMode = (nextMode) => {
+    const activeRows = importWorkbook.sheets[importWorkbook.activeSheet] || [];
+    setImportParseMode(nextMode);
+    setMatchStatusFilter('all');
+
+    if (nextMode === 'auto') {
+      const autoResult = parseDopaStockRows(activeRows);
+      setRawParsedCsvItems(autoResult.items);
+      setCsvDetectedWarehouses(autoResult.detectedWarehouses);
+      const targetProj = projects.find((p) => p.id === previewProjectId);
+      const matchedWh = targetProj
+        ? matchLocationToWarehouseColumn(targetProj.location, autoResult.detectedWarehouses)
+        : null;
+      const source = matchedWh || 'คงเหลือ';
+      setSelectedQtySource(source);
+      setPreviewItems(
+        filterAndAggregateWarehouseItems(autoResult.items, source, {
+          filterZeroQty: onlyPositiveFilter,
+        })
+      );
+      return;
+    }
+
+    const mapped = applyCustomMappingRows(
+      activeRows,
+      importHeaderRowIndex,
+      importColumnMapping,
+      onlyPositiveFilter
+    );
+    setPreviewItems(mapped);
+  };
+
+  const handleChangeHeaderRowIndex = (nextHeaderIdx) => {
+    const activeRows = importWorkbook.sheets[importWorkbook.activeSheet] || [];
+    const headerInfo = buildHeadersForRow(activeRows, nextHeaderIdx);
+    setImportHeaderRowIndex(headerInfo.headerRowIndex);
+    setImportDetectedHeaders(headerInfo.headers);
+    setImportColumnMapping(headerInfo.suggestedMapping);
+    const mapped = applyCustomMappingRows(
+      activeRows,
+      headerInfo.headerRowIndex,
+      headerInfo.suggestedMapping,
+      onlyPositiveFilter
+    );
+    setPreviewItems(mapped);
+  };
+
+  const handleChangeColumnMapping = (fieldKey, colIndex) => {
+    const activeRows = importWorkbook.sheets[importWorkbook.activeSheet] || [];
+    const nextMapping = { ...importColumnMapping };
+    if (colIndex === undefined || colIndex === null) {
+      delete nextMapping[fieldKey];
+    } else {
+      nextMapping[fieldKey] = colIndex;
+    }
+    setImportColumnMapping(nextMapping);
+    const mapped = applyCustomMappingRows(
+      activeRows,
+      importHeaderRowIndex,
+      nextMapping,
+      onlyPositiveFilter
+    );
+    setPreviewItems(mapped);
+  };
+
+  const handleLinkSimilarItem = (tempId, similarItem) => {
+    setPreviewItems((prev) =>
+      prev.map((row) =>
+        row.tempId === tempId
+          ? {
+              ...row,
+              item_id: similarItem.id,
+              name: similarItem.name,
+              sku: similarItem.sku || row.sku,
+            }
+          : row
+      )
+    );
+  };
+
   const handlePreviewProjectChange = (newProjId) => {
     setPreviewProjectId(newProjId);
+    if (importParseMode !== 'auto') return;
     const targetProj = projects.find(p => p.id === newProjId);
     if (!targetProj || rawParsedCsvItems.length === 0) return;
 
@@ -374,7 +532,6 @@ const StockIn = () => {
     }
   };
 
-  // Handle Manual Switch of quantity source in preview (e.g. 'คงเหลือ' vs 'คลัง Factory C' vs 'คลัง EMS')
   const handleChangeQtySource = (sourceName, filterZero = onlyPositiveFilter) => {
     setSelectedQtySource(sourceName);
     if (rawParsedCsvItems.length > 0) {
@@ -383,11 +540,17 @@ const StockIn = () => {
     }
   };
 
-  // Toggle filter for only positive balance
   const handleToggleOnlyPositive = () => {
     const nextVal = !onlyPositiveFilter;
     setOnlyPositiveFilter(nextVal);
-    handleChangeQtySource(selectedQtySource, nextVal);
+    if (importParseMode === 'auto') {
+      handleChangeQtySource(selectedQtySource, nextVal);
+    } else {
+      const activeRows = importWorkbook.sheets[importWorkbook.activeSheet] || [];
+      setPreviewItems(
+        applyCustomMappingRows(activeRows, importHeaderRowIndex, importColumnMapping, nextVal)
+      );
+    }
   };
 
   // Handle Project Location change in Direct Creation Modal -> Auto re-filter lineItems if CSV data is present
@@ -410,28 +573,33 @@ const StockIn = () => {
     }
   };
 
+  const annotatedPreview = useMemo(
+    () => annotateItemsWithMasterMatch(previewItems, masterItemsForMatch),
+    [previewItems, masterItemsForMatch]
+  );
+
   const handleApplyPreviewToForm = () => {
-    if (previewItems.length === 0) return;
+    if (annotatedPreview.items.length === 0) return;
     manualSubmissionKeyRef.current = createManualIdempotencyKey();
     setIsFormFromCsv(true);
-    setLineItems(previewItems);
+    setLineItems(annotatedPreview.items);
     setFormData(prev => ({ ...prev, project_id: previewProjectId || prev.project_id || projects[0]?.id || '' }));
     setIsImportPreviewOpen(false);
     setIsCreateDialogOpen(true);
-    toast.success(`Loaded ${previewItems.length} item(s) into the form`);
+    toast.success(`Loaded ${annotatedPreview.items.length} item(s) into the form`);
   };
 
   const handleDirectSubmitFromPreview = async () => {
     if (!previewProjectId) {
       return toast.error(t('stockIn.toasts.selectWarehouseFirst'));
     }
-    if (previewItems.length === 0) {
+    if (annotatedPreview.items.length === 0) {
       return toast.error(t('stockIn.toasts.noItemsSelected'));
     }
 
     setFormData(prev => ({ ...prev, project_id: previewProjectId }));
-    setLineItems(previewItems);
-    await executeStockInSubmission(previewProjectId, previewItems, { isCsvImport: true });
+    setLineItems(annotatedPreview.items);
+    await executeStockInSubmission(previewProjectId, annotatedPreview.items, { isCsvImport: true });
   };
 
   const executeStockInSubmission = async (projectId, itemsToSubmit, { isCsvImport = false } = {}) => {
@@ -461,7 +629,7 @@ const StockIn = () => {
           fileName: importFileMeta.name || importFileName,
           fileSize: importFileMeta.size,
           fileLastModified: importFileMeta.lastModified,
-          qtySource: selectedQtySource,
+          qtySource: `${importWorkbook.activeSheet || 'default'}:${importParseMode === 'auto' ? selectedQtySource : 'custom'}`,
           items: payloadResult.items,
         })
       : manualSubmissionKeyRef.current || (manualSubmissionKeyRef.current = createManualIdempotencyKey());
@@ -535,26 +703,8 @@ const StockIn = () => {
     }
   };
 
-  // Filtered preview items for interactive preview search
-  const filteredPreviewItems = useMemo(() => {
-    if (!debouncedPreviewSearch.trim()) return previewItems;
-    const q = debouncedPreviewSearch.toLowerCase();
-    return previewItems.filter(i => 
-      (i.name && i.name.toLowerCase().includes(q)) ||
-      (i.sku && i.sku.toLowerCase().includes(q)) ||
-      (i.part_number && i.part_number.toLowerCase().includes(q)) ||
-      (i.model && i.model.toLowerCase().includes(q)) ||
-      (i.notes && i.notes.toLowerCase().includes(q))
-    );
-  }, [previewItems, debouncedPreviewSearch]);
-
-  // Calculations
   const totalItemsCount = lineItems.length;
   const totalQuantitySum = lineItems.reduce((acc, row) => acc + (parseInt(row.quantity, 10) || 0), 0);
-
-  const previewParentCount = previewItems.filter(i => i.item_type === 'PARENT').length;
-  const previewChildCount = previewItems.filter(i => i.item_type === 'CHILD').length;
-  const previewTotalQty = previewItems.reduce((sum, i) => sum + (parseInt(i.quantity, 10) || 0), 0);
 
   return (
     <div className="space-y-6">
@@ -575,7 +725,7 @@ const StockIn = () => {
             <input 
               type="file" 
               ref={fileInputRef} 
-              accept=".csv" 
+              accept=".csv,.xlsx,.xls" 
               className="hidden" 
               onChange={handleCsvFileUpload} 
             />
@@ -803,296 +953,45 @@ const StockIn = () => {
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* 1. INTERACTIVE DOPA+USO CSV IMPORT PREVIEW & WAREHOUSE FILTER MODAL */}
-      {/* ========================================================================= */}
-      <Dialog open={isImportPreviewOpen} onOpenChange={setIsImportPreviewOpen}>
-        <DialogContent className="max-w-6xl max-h-[92vh] overflow-hidden flex flex-col p-6 rounded-xl bg-card border border-border shadow-xl">
-          <DialogHeader className="pb-3 border-b border-border/40 shrink-0">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                  <FileSpreadsheet className="w-5 h-5" />
-                </div>
-                <div>
-                  <DialogTitle className="text-lg font-bold flex items-center gap-2 text-foreground">
-                    <span>{t('stockIn.csvImport.modalTitle')}</span>
-                  </DialogTitle>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    File: <strong className="text-foreground">{importFileName || 'CSV Document'}</strong>
-                  </p>
-                </div>
-              </div>
-
-              {/* Summary Badges */}
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="px-2 py-0.5 rounded text-xs font-mono font-medium bg-muted text-foreground border border-border/80">
-                  {t('stockIn.totalItems')}: {previewItems.length}
-                </span>
-                <span className="px-2 py-0.5 rounded text-xs font-mono font-medium bg-muted text-muted-foreground border border-border/60">
-                  PARENT: {previewParentCount}
-                </span>
-                <span className="px-2 py-0.5 rounded text-xs font-mono font-medium bg-muted text-muted-foreground border border-border/60">
-                  CHILD: {previewChildCount}
-                </span>
-                <span className="px-2 py-0.5 rounded text-xs font-mono font-medium bg-muted text-foreground border border-border/80">
-                  {t('stockIn.totalUnits')}: {formatI18nNumber(previewTotalQty)} {t('common.piece')}
-                </span>
-              </div>
-            </div>
-          </DialogHeader>
-
-          <div className="py-4 space-y-4 overflow-y-auto flex-1 pr-1">
-            {/* Top Toolbar: Destination Project & Storage Location Selector */}
-            <div className="bg-muted/30 p-3.5 rounded-xl border border-border space-y-3">
-              <ProjectLocationSelector
-                id="preview-project-selector"
-                projects={projects}
-                value={previewProjectId}
-                onChange={handlePreviewProjectChange}
-                required={true}
-                mode="dual"
-                size="sm"
-                label="1. Select Project & Storage Location"
-                showSummaryCard={false}
-              />
-
-              {/* Warehouse Balance Filter Toolbar */}
-              <div className="pt-2 border-t border-border/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
-                    <Filter className="w-3.5 h-3.5 text-indigo-600" />
-                    <span>{t('stockIn.csvImport.detectedWarehouses')}:</span>
-                  </div>
-                  
-                  {/* Quick Warehouse Pills */}
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant={selectedQtySource === 'คงเหลือ' ? 'default' : 'outline'}
-                      onClick={() => handleChangeQtySource('คงเหลือ')}
-                      className={`min-h-[44px] sm:min-h-7 h-auto py-1 px-2.5 rounded-lg text-xs font-bold cursor-pointer transition-all flex items-center gap-1 ${
-                        selectedQtySource === 'คงเหลือ'
-                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                          : 'border-border/60 hover:bg-muted'
-                      }`}
-                    >
-                      <BarChart3 className="w-3.5 h-3.5" />
-                      <span>{t('stockIn.qtySourceTotal')}</span>
-                    </Button>
-
-                    {csvDetectedWarehouses.map(wh => {
-                      const isSelected = selectedQtySource === wh;
-                      return (
-                        <Button
-                          key={wh}
-                          type="button"
-                          size="xs"
-                          variant={isSelected ? 'default' : 'outline'}
-                          onClick={() => handleChangeQtySource(wh)}
-                          className={`min-h-[44px] sm:min-h-7 h-auto py-1 px-2.5 rounded-lg text-xs font-bold cursor-pointer transition-all flex items-center gap-1 ${
-                            isSelected
-                              ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs'
-                              : 'border-border/60 hover:bg-muted text-foreground'
-                          }`}
-                        >
-                          <Building2 className="w-3.5 h-3.5 text-indigo-500" />
-                          <span>{wh}</span>
-                        </Button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Filter Zero Qty Toggle */}
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="ghost"
-                  onClick={handleToggleOnlyPositive}
-                  className="min-h-[44px] sm:min-h-7 h-auto py-1 px-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground gap-1.5 self-start sm:self-auto cursor-pointer"
-                >
-                  {onlyPositiveFilter ? (
-                    <>
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                      <span>{t('stockIn.csvImport.filterPositiveOnly')}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Layers className="w-3.5 h-3.5 text-indigo-500" />
-                      <span>{t('common.all')}</span>
-                    </>
-                  )}
-                </Button>
-              </div>
-            </div>
-
-            {/* Active Filter Info Banner */}
-            {selectedQtySource !== 'คงเหลือ' && (
-              <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-xs flex items-center justify-between gap-2 animate-in fade-in-50">
-                <span className="flex items-center gap-1.5 font-medium text-foreground">
-                  <MapPin className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                  <span>Showing items and stock balance for: <strong className="text-indigo-600 dark:text-indigo-300">{selectedQtySource}</strong></span>
-                </span>
-                <span className="font-mono font-bold text-indigo-700 dark:text-indigo-300">
-                  {previewItems.length} {previewItems.length === 1 ? 'item' : 'items'} ({previewTotalQty.toLocaleString()} pcs)
-                </span>
-              </div>
-            )}
-
-            {/* Search Bar in Preview */}
-            <div className="flex items-center justify-between gap-3">
-              <div className="relative w-full sm:w-72">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  aria-label={t('stockIn.csvImport.searchPreviewPlaceholder')}
-                  placeholder={t('stockIn.csvImport.searchPreviewPlaceholder')}
-                  value={previewSearch}
-                  onChange={(e) => setPreviewSearch(e.target.value)}
-                  className="pl-8 h-8 text-xs rounded-lg"
-                />
-              </div>
-
-              <span className="text-xs text-muted-foreground">
-                Showing {filteredPreviewItems.length} of {previewItems.length} items
-              </span>
-            </div>
-
-            {/* Preview Items Table */}
-            <div className="border border-border rounded-xl overflow-hidden shadow-xs max-h-[44vh] overflow-y-auto overflow-x-auto">
-              <Table className="min-w-[700px]" aria-label="CSV Import Preview Table">
-                <TableHeader className="bg-muted/60 sticky top-0 z-10 backdrop-blur text-xs">
-                  <TableRow className="border-b">
-                    <TableHead className="w-[6%] text-center">#</TableHead>
-                    <TableHead className="w-[8%]">Type</TableHead>
-                    <TableHead className="w-[14%]">Part No. / SKU</TableHead>
-                    <TableHead className="w-[32%]">Material / Item Name</TableHead>
-                    <TableHead className="w-[15%]">Model / Brand</TableHead>
-                    <TableHead className="w-[10%] text-right">{t('common.quantity', 'Quantity')} ({selectedQtySource === 'คงเหลือ' ? t('common.total', 'Total') : selectedQtySource})</TableHead>
-                    <TableHead className="w-[12%]">Notes</TableHead>
-                    <TableHead className="w-[3%] text-center">Remove</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody className="text-xs">
-                  {filteredPreviewItems.map((item, idx) => {
-                    const isChild = item.item_type === 'CHILD';
-
-                    return (
-                      <TableRow 
-                        key={item.tempId || idx}
-                        className={`hover:bg-muted/30 transition-colors ${isChild ? 'bg-blue-50/20 dark:bg-blue-950/10' : ''}`}
-                      >
-                        <TableCell className="text-center font-mono text-muted-foreground">
-                          {item.no || idx + 1}
-                        </TableCell>
-
-                        <TableCell>
-                          <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-mono font-medium border ${
-                            isChild 
-                              ? 'bg-muted text-muted-foreground border-border/60' 
-                              : 'bg-muted text-foreground border-border/80'
-                          }`}>
-                            <span>{isChild ? 'CHILD' : 'PARENT'}</span>
-                            {isChild && <CornerDownRight className="w-3 h-3 text-muted-foreground/70 shrink-0" />}
-                          </span>
-                        </TableCell>
-
-                        <TableCell className="font-mono text-muted-foreground text-xs">
-                          {item.part_number || item.sku || '—'}
-                        </TableCell>
-
-                        <TableCell className={isChild ? 'pl-6' : ''}>
-                          <div className="space-y-0.5">
-                            <div className="flex items-center gap-1">
-                              {isChild && <CornerDownRight className="w-3.5 h-3.5 text-muted-foreground/70 shrink-0 select-none" />}
-                              <span className="font-semibold text-foreground">
-                                {item.name}
-                              </span>
-                            </div>
-                            {item.parent_sku && isChild && (
-                              <div className="text-xs text-muted-foreground font-mono pl-3">
-                                Parent: {item.parent_sku}
-                              </div>
-                            )}
-                          </div>
-                        </TableCell>
-
-                        <TableCell className="text-muted-foreground">
-                          {item.model || '—'}
-                        </TableCell>
-
-                        <TableCell className="text-right font-mono font-bold text-emerald-600 dark:text-emerald-400 text-sm">
-                          +{item.quantity}
-                        </TableCell>
-
-                        <TableCell className="text-xs text-muted-foreground truncate max-w-[140px]">
-                          {item.notes || '—'}
-                        </TableCell>
-
-                        <TableCell className="text-center">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setPreviewItems(prev => prev.filter(x => x.tempId !== item.tempId))}
-                            className="h-8 w-8 min-h-[44px] min-w-[44px] sm:min-h-8 sm:min-w-8 text-muted-foreground hover:text-destructive rounded-lg cursor-pointer flex items-center justify-center mx-auto"
-                            aria-label={t('common.delete', 'ลบรายการ')}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          </div>
-
-          <DialogFooter className="gap-2 sm:justify-between border-t border-border/40 pt-3 shrink-0">
-            <Button 
-              type="button" 
-              variant="outline" 
-              className="rounded-lg h-9 px-4 text-xs font-semibold cursor-pointer"
-              onClick={() => setIsImportPreviewOpen(false)}
-            >
-              {t('common.cancel')}
-            </Button>
-
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleApplyPreviewToForm}
-                className="rounded-lg h-9 px-4 text-xs font-semibold gap-1.5 border-border text-foreground hover:bg-muted cursor-pointer"
-              >
-                <span>{t('common.edit')}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Button>
-
-              <Button
-                type="button"
-                disabled={isSubmitting || !previewProjectId || previewItems.length === 0}
-                onClick={handleDirectSubmitFromPreview}
-                className="rounded-lg h-9 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold gap-2 shadow-xs cursor-pointer disabled:opacity-50"
-              >
-                {isSubmitting ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                    <span>{t('stockIn.toasts.submitting')}</span>
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>{t('stockIn.csvImport.importBtn', { count: previewItems.length })}</span>
-                  </>
-                )}
-              </Button>
-            </div>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <StockInImportPreviewModal
+        open={isImportPreviewOpen}
+        onOpenChange={setIsImportPreviewOpen}
+        importFileName={importFileName}
+        importEncoding={importWorkbook.encoding}
+        sheetNames={importWorkbook.sheetNames}
+        activeSheet={importWorkbook.activeSheet}
+        onChangeSheet={handleChangeImportSheet}
+        parseMode={importParseMode}
+        onChangeParseMode={handleChangeParseMode}
+        rawSheetRows={importWorkbook.sheets[importWorkbook.activeSheet] || []}
+        headerRowIndex={importHeaderRowIndex}
+        onChangeHeaderRowIndex={handleChangeHeaderRowIndex}
+        detectedHeaders={importDetectedHeaders}
+        columnMapping={importColumnMapping}
+        onChangeColumnMapping={handleChangeColumnMapping}
+        projects={projects}
+        previewProjectId={previewProjectId}
+        onChangePreviewProject={handlePreviewProjectChange}
+        csvDetectedWarehouses={csvDetectedWarehouses}
+        selectedQtySource={selectedQtySource}
+        onChangeQtySource={handleChangeQtySource}
+        onlyPositiveFilter={onlyPositiveFilter}
+        onToggleOnlyPositive={handleToggleOnlyPositive}
+        previewItems={annotatedPreview.items}
+        matchSummary={annotatedPreview.summary}
+        masterItemsLoading={masterItemsLoading}
+        matchStatusFilter={matchStatusFilter}
+        onChangeMatchStatusFilter={setMatchStatusFilter}
+        previewSearch={previewSearch}
+        onChangePreviewSearch={setPreviewSearch}
+        onRemovePreviewItem={(tempId) =>
+          setPreviewItems((prev) => prev.filter((item) => item.tempId !== tempId))
+        }
+        onLinkSimilarItem={handleLinkSimilarItem}
+        onApplyToForm={handleApplyPreviewToForm}
+        onDirectSubmit={handleDirectSubmitFromPreview}
+        isSubmitting={isSubmitting}
+      />
 
       {/* ========================================================================= */}
       {/* 2. DIRECT STOCK RECEIPT EDIT / MANUAL ENTRY MODAL */}

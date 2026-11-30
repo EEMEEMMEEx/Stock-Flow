@@ -1,5 +1,13 @@
 # Changelog
 
+## [2026-11-30 13:43] - v1.39.0
+- **Files Modified:** `src/lib/stock-in-parser.js`, `src/lib/stockInImport.js`, `src/lib/stockInImport.test.js`, `src/components/stockin/StockInImportPreviewModal.jsx`, `src/pages/StockIn.jsx`, `src/i18n/locales/th.js`, `src/i18n/locales/en.js`, `docs/stock-in-excel-import-matching-plan.md`, `package.json`, `CHANGELOG.md`
+- **Changes:**
+  - **Excel (`.xlsx`/`.xls`) & Auto Thai Encoding Support (`src/lib/stockInImport.js`, `src/lib/stock-in-parser.js`)**: เพิ่มการรองรับไฟล์ `.xlsx`/`.xls` แบบ Multi-sheet (dynamic import `xlsx` แยก chunk) และระบบตรวจจับ Encoding ไฟล์ `.csv` อัตโนมัติ (UTF-8 BOM, UTF-16LE/BE, strict UTF-8 และ fallback `windows-874`/`tis-620` สำหรับไฟล์ CSV จาก Excel ภาษาไทย)
+  - **Flexible Column Mapping (`src/lib/stockInImport.js`, `src/components/stockin/StockInImportPreviewModal.jsx`)**: เพิ่มโหมดจับคู่คอลัมน์เอง (`Custom Column Mapping`) พร้อมตรวจหาแถวหัวตารางและเสนอคอลัมน์อัตโนมัติสำหรับไฟล์ที่ไม่ได้อยู่ในรูปแบบ DOPA+USO มาตรฐาน โดยยังคงโหมดอัตโนมัติ (DOPA+USO + multi-warehouse) ไว้ครบถ้วน
+  - **Dry-Run Master Item Matching Preview (`src/lib/stockInImport.js`, `src/components/stockin/StockInImportPreviewModal.jsx`, `src/pages/StockIn.jsx`)**: ดึง Master `items` แบบ on-demand เฉพาะเมื่อเปิด Import Preview เพื่อจำแนกรายการเป็น `Matched (SKU/Name)` กับ `New Item` ก่อนบันทึกจริง พร้อมตัวกรองแยกสถานะ คำเตือนพัสดุชื่อใกล้เคียง และปุ่ม "ใช้พัสดุเดิม" (1-click link) เพื่อลดการสร้างพัสดุซ้ำ
+  - **Tests, i18n & Version Bump (`src/lib/stockInImport.test.js`, `src/i18n/locales/{th,en}.js`, `package.json`, `CHANGELOG.md`)**: เพิ่ม Unit Tests 5 เคส, เพิ่มคีย์ภาษาไทย/อังกฤษครบ 100% parity และปรับเวอร์ชันจาก `v1.38.0` เป็น `v1.39.0` (MINOR)
+
 ## [2026-11-30 13:31] - v1.38.0
 - **Files Modified:** `supabase/migrations/111_harden_process_stock_in_atomic_idempotent.sql`, `scripts/verify-migration-111.mjs`, `scripts/apply-migration-111.mjs`, `src/lib/stockInSubmission.js`, `src/lib/stockInSubmission.test.js`, `src/pages/StockIn.jsx`, `src/i18n/locales/th.js`, `src/i18n/locales/en.js`, `docs/stock-in-atomic-idempotent-implementation-plan.md`, `package.json`, `CHANGELOG.md`
 - **Changes:**

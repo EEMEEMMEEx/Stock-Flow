@@ -1,9 +1,8 @@
-// Native DOPA+USO & Canonical Multi-Section CSV Parser Engine
-export const parseDopaStockCsv = (csvText) => {
-  // 1. Strip UTF-8 BOM
+// Native DOPA+USO & Canonical Multi-Section CSV/Spreadsheet Parser Engine
+export const parseCsvToRows = (csvText) => {
+  if (typeof csvText !== 'string' || csvText.length === 0) return [];
+
   let cleanText = csvText.replace(/^[\uFEFF\uFFFE]/, '');
-  
-  // 2. State-machine CSV parser handling quotes, escaped quotes (""), commas, CRLF/LF
   const rows = [];
   let currentRow = [];
   let currentField = '';
@@ -45,6 +44,14 @@ export const parseDopaStockCsv = (csvText) => {
       rows.push(currentRow);
     }
   }
+
+  return rows;
+};
+
+export const parseDopaStockRows = (rawRows) => {
+  const rows = (Array.isArray(rawRows) ? rawRows : [])
+    .map((row) => (Array.isArray(row) ? row.map((cell) => String(cell ?? '').trim()) : []))
+    .filter((row) => row.some((cell) => cell !== ''));
 
   if (rows.length === 0) {
     return { items: [], detectedWarehouses: [], totalRows: 0 };
@@ -245,6 +252,10 @@ export const parseDopaStockCsv = (csvText) => {
     detectedWarehouses,
     totalRows: parsedItems.length
   };
+};
+
+export const parseDopaStockCsv = (csvText) => {
+  return parseDopaStockRows(parseCsvToRows(csvText));
 };
 
 /**
