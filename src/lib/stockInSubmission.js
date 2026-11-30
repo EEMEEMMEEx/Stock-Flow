@@ -168,6 +168,39 @@ export function classifyStockInRpcError(error) {
   return { category: 'unknown', rawMessage: message };
 }
 
+export const STOCK_IN_STATUSES = Object.freeze({
+  DRAFT: 'draft',
+  PENDING_APPROVAL: 'pending_approval',
+  COMPLETED: 'completed',
+  REJECTED: 'rejected',
+});
+
+export function normalizeAttachmentsPayload(attachments = []) {
+  if (!Array.isArray(attachments)) return [];
+  return attachments
+    .map((entry) => {
+      if (!entry) return null;
+      if (typeof entry === 'string') {
+        const key = trimOrNull(entry);
+        return key ? { key, name: key.split('/').pop() || key, content_type: null, size: null } : null;
+      }
+      const key = trimOrNull(entry.key || entry.url);
+      if (!key) return null;
+      return {
+        key,
+        name: trimOrNull(entry.name) || key.split('/').pop() || key,
+        content_type: trimOrNull(entry.content_type || entry.type),
+        size: Number.isFinite(Number(entry.size)) ? Number(entry.size) : null,
+      };
+    })
+    .filter(Boolean);
+}
+
+const wrapRpcError = (error, fallbackMessage) => {
+  if (error instanceof Error) return error;
+  return Object.assign(new Error(error?.message || fallbackMessage), error || {});
+};
+
 export async function submitStockInViaRpc({
   supabaseClient,
   projectId,
@@ -176,21 +209,33 @@ export async function submitStockInViaRpc({
   notes = null,
   items,
   idempotencyKey = null,
+  status = STOCK_IN_STATUSES.COMPLETED,
+  attachments = [],
 }) {
-  const { data, error } = await supabaseClient.rpc('process_stock_in', {
+  const normalizedStatus =
+    status === STOCK_IN_STATUSES.DRAFT || status === STOCK_IN_STATUSES.PENDING_APPROVAL
+      ? status
+      : STOCK_IN_STATUSES.COMPLETED;
+  const normalizedAttachments = normalizeAttachmentsPayload(attachments);
+
+  const rpcPayload = {
     p_project_id: projectId,
     p_supplier: trimOrNull(supplier),
     p_po_number: trimOrNull(poNumber),
     p_notes: trimOrNull(notes),
     p_items: items,
     p_idempotency_key: trimOrNull(idempotencyKey),
-  });
+  };
+
+  if (normalizedStatus !== STOCK_IN_STATUSES.COMPLETED || normalizedAttachments.length > 0) {
+    rpcPayload.p_status = normalizedStatus;
+    rpcPayload.p_attachment_urls = normalizedAttachments;
+  }
+
+  const { data, error } = await supabaseClient.rpc('process_stock_in', rpcPayload);
 
   if (error) {
-    if (error instanceof Error) {
-      throw error;
-    }
-    throw Object.assign(new Error(error.message || 'Stock in RPC failed'), error);
+    throw wrapRpcError(error, 'Stock in RPC failed');
   }
 
   const orderId = data?.order_id || data?.id || null;
@@ -200,8 +245,37 @@ export async function submitStockInViaRpc({
 
   return {
     orderId,
+    status: data?.status || normalizedStatus,
     duplicate: Boolean(data.duplicate),
     itemsCount: Number(data.items_count ?? items.length),
     raw: data,
   };
+}
+
+export async function submitStockInForApprovalViaRpc({ supabaseClient, orderId }) {
+  const { data, error } = await supabaseClient.rpc('submit_stock_in_for_approval', {
+    p_order_id: orderId,
+  });
+  if (error) throw wrapRpcError(error, 'Failed to submit stock-in for approval');
+  if (!data?.success) throw new Error(data?.message || 'submit_stock_in_for_approval failed');
+  return data;
+}
+
+export async function approveStockInOrderViaRpc({ supabaseClient, orderId }) {
+  const { data, error } = await supabaseClient.rpc('approve_stock_in_order', {
+    p_order_id: orderId,
+  });
+  if (error) throw wrapRpcError(error, 'Failed to approve stock-in order');
+  if (!data?.success) throw new Error(data?.message || 'approve_stock_in_order failed');
+  return data;
+}
+
+export async function rejectStockInOrderViaRpc({ supabaseClient, orderId, reason = null }) {
+  const { data, error } = await supabaseClient.rpc('reject_stock_in_order', {
+    p_order_id: orderId,
+    p_reason: trimOrNull(reason),
+  });
+  if (error) throw wrapRpcError(error, 'Failed to reject stock-in order');
+  if (!data?.success) throw new Error(data?.message || 'reject_stock_in_order failed');
+  return data;
 }

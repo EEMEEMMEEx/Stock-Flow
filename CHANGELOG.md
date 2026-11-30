@@ -1,5 +1,13 @@
 # Changelog
 
+## [2026-11-30 13:54] - v1.40.0
+- **Files Modified:** `supabase/migrations/112_stock_in_workflow_attachments_and_approval.sql`, `scripts/verify-migration-112.mjs`, `scripts/apply-migration-112.mjs`, `src/lib/stockInSubmission.js`, `src/lib/stockInSubmission.test.js`, `src/lib/stockInReceiptPdf.jsx`, `src/components/stockin/StockInTable.jsx`, `src/components/stockin/StockInCreateModal.jsx`, `src/components/stockin/StockInOrderDetailModal.jsx`, `src/pages/StockIn.jsx`, `src/i18n/locales/th.js`, `src/i18n/locales/en.js`, `docs/stock-in-architecture-workflow-attachments-pdf-plan.md`, `package.json`, `CHANGELOG.md`
+- **Changes:**
+  - **Modular Stock-In Components (`src/pages/StockIn.jsx`, `src/components/stockin/StockInTable.jsx`, `StockInCreateModal.jsx`, `StockInOrderDetailModal.jsx`)**: แยกตารางประวัติพร้อม Pagination (`StockInTable`), ฟอร์มรับเข้าพร้อม metadata และตัวแนบเอกสาร (`StockInCreateModal`), และอัปเกรด `StockInOrderDetailModal` ออกจาก `StockIn.jsx` (ลดจาก 1,508 บรรทัดเหลือ 1,138 บรรทัดแม้เพิ่มเวิร์กโฟลว์อนุมัติ, R2 attachments, Excel multi-sheet mapping และ PDF export)
+  - **Cloudflare R2 Document Attachments (`StockInCreateModal.jsx`, `StockInOrderDetailModal.jsx`, `StockIn.jsx`, `Migration 112`)**: เพิ่มระบบแนบไฟล์เอกสารอ้างอิง (ใบส่งของ/PO/รูปถ่าย สูงสุด 5 ไฟล์ ไฟล์ละไม่เกิน 10MB) อัปโหลดตรงขึ้น Cloudflare R2 โฟลเดอร์ `receipts` ผ่าน `uploadFileWithKey()` และจัดเก็บ metadata ใน `stock_in_orders.attachment_urls` พร้อมแสดงลิงก์เปิดดูผ่าน `resolveStorageUrl()`
+  - **Draft & Approval Workflow (`112_stock_in_workflow_attachments_and_approval.sql`, `src/lib/stockInSubmission.js`)**: เพิ่มสถานะ `draft`, `pending_approval`, `completed`, `rejected` โดยรายการแบบร่าง/รออนุมัติจะยังไม่เพิ่มยอด `stock_transactions`/`stock_balance` จนกว่าจะผ่าน `approve_stock_in_order` (ล็อกแถวด้วย `FOR UPDATE` + ป้องกัน double-posting), เพิ่ม `submit_stock_in_for_approval` และ `reject_stock_in_order`, ขยาย `search_stock_in_orders` ให้กรองตามสถานะได้ และคง backward compatibility กับ Migration 111
+  - **Stock-In Receipt PDF (`src/lib/stockInReceiptPdf.jsx`, `StockInTable.jsx`, `StockInOrderDetailModal.jsx`)**: เพิ่มใบรับเข้าพัสดุ PDF ภาษาไทย (`THSarabunNew`, `@react-pdf/renderer`, lazy-loaded) แสดงข้อมูลคลัง, Supplier/PO, ตารางรายการ Parent/Child, เอกสารแนบ และช่องลงนามผู้รับเข้า/ผู้อนุมัติ พร้อมปรับเวอร์ชันจาก `v1.39.0` เป็น `v1.40.0` (MINOR)
+
 ## [2026-11-30 13:43] - v1.39.0
 - **Files Modified:** `src/lib/stock-in-parser.js`, `src/lib/stockInImport.js`, `src/lib/stockInImport.test.js`, `src/components/stockin/StockInImportPreviewModal.jsx`, `src/pages/StockIn.jsx`, `src/i18n/locales/th.js`, `src/i18n/locales/en.js`, `docs/stock-in-excel-import-matching-plan.md`, `package.json`, `CHANGELOG.md`
 - **Changes:**

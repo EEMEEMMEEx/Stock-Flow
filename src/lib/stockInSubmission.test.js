@@ -2,10 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  approveStockInOrderViaRpc,
   buildStockInPayload,
   classifyStockInRpcError,
   computeCsvIdempotencyKey,
   createManualIdempotencyKey,
+  normalizeAttachmentsPayload,
+  rejectStockInOrderViaRpc,
+  STOCK_IN_STATUSES,
+  submitStockInForApprovalViaRpc,
   submitStockInViaRpc,
 } from './stockInSubmission.js';
 
@@ -161,6 +166,7 @@ test('submitStockInViaRpc sends single RPC call with p_idempotency_key and throw
   assert.equal(calls[0].params.p_idempotency_key, 'manual:abc');
   assert.deepEqual(res, {
     orderId: 'ord-123',
+    status: 'completed',
     duplicate: false,
     itemsCount: 1,
     raw: { success: true, duplicate: false, order_id: 'ord-123', items_count: 1 },
@@ -198,4 +204,51 @@ test('submitStockInViaRpc sends single RPC call with p_idempotency_key and throw
       }),
     /Duplicate PO number/
   );
+});
+
+test('normalizeAttachmentsPayload & workflow RPCs forward status, attachments, and approval actions', async () => {
+  const normalized = normalizeAttachmentsPayload([
+    { key: 'receipts/abc-po.pdf', name: 'po.pdf', content_type: 'application/pdf', size: 1200 },
+    'receipts/photo.jpg',
+    { key: '' },
+  ]);
+  assert.equal(normalized.length, 2);
+  assert.equal(normalized[0].key, 'receipts/abc-po.pdf');
+  assert.equal(normalized[1].name, 'photo.jpg');
+
+  const calls = [];
+  const mockSupabase = {
+    rpc: async (fnName, params) => {
+      calls.push({ fnName, params });
+      return {
+        data: { success: true, order_id: 'ord-999', status: params.p_status || 'completed' },
+        error: null,
+      };
+    },
+  };
+
+  const draftRes = await submitStockInViaRpc({
+    supabaseClient: mockSupabase,
+    projectId: 'proj-1',
+    items: [{ name: 'Router', quantity: 1 }],
+    status: STOCK_IN_STATUSES.PENDING_APPROVAL,
+    attachments: normalized,
+  });
+  assert.equal(draftRes.status, 'pending_approval');
+  assert.equal(calls[0].params.p_status, 'pending_approval');
+  assert.equal(calls[0].params.p_attachment_urls.length, 2);
+
+  await submitStockInForApprovalViaRpc({ supabaseClient: mockSupabase, orderId: 'ord-999' });
+  await approveStockInOrderViaRpc({ supabaseClient: mockSupabase, orderId: 'ord-999' });
+  await rejectStockInOrderViaRpc({
+    supabaseClient: mockSupabase,
+    orderId: 'ord-999',
+    reason: 'Wrong quantity',
+  });
+
+  assert.deepEqual(
+    calls.slice(1).map((c) => c.fnName),
+    ['submit_stock_in_for_approval', 'approve_stock_in_order', 'reject_stock_in_order']
+  );
+  assert.equal(calls[3].params.p_reason, 'Wrong quantity');
 });

@@ -1,7 +1,7 @@
 {
   "name": "stock-flow-app",
   "private": true,
-  "version": "1.39.0",
+  "version": "1.40.0",
   "type": "module",
   "engines": {
     "node": "24.x"
@@ -68,6 +68,8 @@
     "verify:migration-108": "node scripts/verify-migration-108.mjs",
     "apply:migration-111": "node scripts/apply-migration-111.mjs",
     "verify:migration-111": "node scripts/verify-migration-111.mjs",
+    "apply:migration-112": "node scripts/apply-migration-112.mjs",
+    "verify:migration-112": "node scripts/verify-migration-112.mjs",
     "test:stock-in-submission": "node --test src/lib/stockInSubmission.test.js",
     "test:stock-in-import": "node --test src/lib/stockInImport.test.js",
     "test:web-push": "node --test src/lib/__tests__/webPushCrypto.test.js src/lib/__tests__/webPushDispatch.test.js",

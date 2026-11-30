@@ -356,6 +356,49 @@ export default {
       "invalidItem": "Some items have an invalid name/SKU, placeholder value, or quantity",
       "idempotencyConflict": "Submission key conflicts with another warehouse. Please try again",
       "rpcUnavailable": "Server RPC process_stock_in is unavailable. Please apply database Migration 111"
+    },
+    "attachments": {
+      "title": "Reference Attachments (Delivery Note / PO / Photos)",
+      "uploadBtn": "Attach Files (R2)",
+      "uploading": "Uploading...",
+      "emptyHint": "Supports PDF, JPG, PNG, WEBP, CSV, XLSX (up to 5 files, max 10MB each)",
+      "uploadSuccess": "Uploaded {{count}} attachment(s) successfully",
+      "uploadFailed": "Failed to upload attachment",
+      "maxFilesError": "You can attach up to {{max}} files per stock receipt",
+      "fileTooLarge": "File {{name}} exceeds the 10MB size limit"
+    },
+    "workflow": {
+      "allStatuses": "All Statuses",
+      "saveDraft": "Save Draft",
+      "submitForApproval": "Submit for Approval",
+      "approveAndPost": "Approve & Post Stock",
+      "rejectOrder": "Reject / Cancel",
+      "confirmReject": "Confirm Rejection",
+      "rejectReasonPrompt": "Rejection / cancellation reason (optional)",
+      "rejectReasonPlaceholder": "e.g. Quantity mismatch with delivery note or wrong warehouse...",
+      "rejectionReasonLabel": "Rejection Reason",
+      "approvedAtLabel": "Reviewed / Approved",
+      "notPostedYetBanner": "This receipt is not yet approved. Inventory balances will only increase after approval.",
+      "printPdf": "Print Receipt (PDF)",
+      "downloadTemplate": "Download CSV Template",
+      "supplierPlaceholder": "Vendor / Supplier name",
+      "poPlaceholder": "e.g. PO-2026-001 (optional)",
+      "notesPlaceholder": "Additional receipt notes",
+      "status": {
+        "draft": "Draft",
+        "pending_approval": "Pending Approval",
+        "completed": "Completed",
+        "rejected": "Rejected"
+      },
+      "toasts": {
+        "draftSaved": "Saved stock receipt as draft (stock balance unchanged)",
+        "submittedForApproval": "Submitted stock receipt for approval",
+        "approved": "Approved stock receipt and posted inventory balance",
+        "rejected": "Stock receipt rejected / cancelled",
+        "actionFailed": "Unable to complete workflow action",
+        "pdfGenerated": "Stock-in receipt PDF downloaded",
+        "pdfFailed": "Failed to generate stock-in receipt PDF"
+      }
     }
   },
   "items": {
