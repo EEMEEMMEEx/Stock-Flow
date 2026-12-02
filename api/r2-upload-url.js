@@ -1,11 +1,53 @@
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, HeadObjectCommand, HeadBucketCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { createClient } from '@supabase/supabase-js';
 import crypto from 'node:crypto';
+import {
+  STORAGE_PROVIDERS,
+  buildStorageObjectKey,
+  buildStoragePublicUrl,
+  normalizeStorageProvider,
+} from '../src/lib/storageKey.js';
 
-const ALLOWED_FOLDERS = ['avatars', 'items', 'documents', 'receipts', 'attachments', 'uploads'];
-const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'pdf', 'csv', 'xlsx', 'txt'];
 const FALLBACK_STORAGE_BUCKET = 'stockflow-assets';
+
+function createR2Client({ accountId, accessKeyId, secretAccessKey }) {
+  return new S3Client({
+    region: 'auto',
+    endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+    credentials: {
+      accessKeyId,
+      secretAccessKey,
+    },
+    requestChecksumCalculation: 'WHEN_REQUIRED',
+    responseChecksumValidation: 'WHEN_REQUIRED',
+  });
+}
+
+async function verifyR2ObjectExists(s3Client, bucketName, key) {
+  const head = await s3Client.send(
+    new HeadObjectCommand({
+      Bucket: bucketName,
+      Key: key,
+    })
+  );
+  return {
+    exists: true,
+    contentLength: Number(head?.ContentLength ?? 0),
+    contentType: head?.ContentType || null,
+  };
+}
+
+async function verifyPublicUrlExists(publicUrl) {
+  if (!publicUrl) return { exists: false, status: 0 };
+  const res = await fetch(publicUrl, { method: 'HEAD' });
+  return {
+    exists: res.ok,
+    status: res.status,
+    contentLength: Number(res.headers.get('content-length') || 0),
+    contentType: res.headers.get('content-type') || null,
+  };
+}
 
 export default async function handler(req, res) {
   // 1. Set robust CORS and Security headers
@@ -70,45 +112,17 @@ export default async function handler(req, res) {
     const parsedBody = typeof req.body === 'string'
       ? JSON.parse(req.body || '{}')
       : (req.body || {});
-    const { fileName, contentType, folder = 'uploads', fileBase64 = null } = parsedBody;
+    const {
+      action = 'upload',
+      fileName,
+      contentType,
+      folder = 'uploads',
+      fileBase64 = null,
+      key: requestedKey = null,
+      provider: requestedProvider = null,
+    } = parsedBody;
 
-    if (!fileName || typeof fileName !== 'string') {
-      return res.status(400).json({ success: false, message: 'fileName is required and must be a string' });
-    }
-
-    // 3. Strict Folder Validation & Whitelisting
-    const rawFolder = String(folder || 'uploads').trim().toLowerCase();
-    const cleanFolder = rawFolder.replace(/[^a-z0-9_-]/g, '');
-    if (!ALLOWED_FOLDERS.includes(cleanFolder) || cleanFolder.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: `Invalid destination folder. Allowed folders: ${ALLOWED_FOLDERS.join(', ')}`
-      });
-    }
-
-    // 4. Path Traversal Prevention & Filename Extension Validation
-    if (fileName.includes('..') || fileName.includes('/') || fileName.includes('\\')) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid fileName: Path traversal characters are not permitted.'
-      });
-    }
-
-    const extMatch = fileName.toLowerCase().match(/\.([a-z0-9]+)$/);
-    const extension = extMatch ? extMatch[1] : '';
-    if (!ALLOWED_EXTENSIONS.includes(extension)) {
-      return res.status(400).json({
-        success: false,
-        message: `File extension ".${extension}" is not permitted. Allowed extensions: ${ALLOWED_EXTENSIONS.join(', ')}`
-      });
-    }
-
-    const safeBaseName = fileName.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80);
-    const uniqueId = crypto.randomUUID();
-    const key = `${cleanFolder}/${uniqueId}-${safeBaseName}.${extension}`;
-    const effectiveContentType = contentType || 'application/octet-stream';
-
-    // 5. Load R2 Credentials from environment variables
+    // 3. Load R2 & public URL config from environment variables
     const accountId = process.env.R2_ACCOUNT_ID;
     const accessKeyId = process.env.R2_ACCESS_KEY_ID;
     const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
@@ -118,29 +132,85 @@ export default async function handler(req, res) {
       process.env.R2_PUBLIC_URL ||
       'https://pub-275b37eccbba4e63941708ae5dfa46a7.r2.dev'
     ).replace(/\/+$/, '');
-
+    const supabaseStoragePublicUrl = supabaseUrl
+      ? `${supabaseUrl.replace(/\/+$/, '')}/storage/v1/object/public/${FALLBACK_STORAGE_BUCKET}`
+      : '';
     const hasR2Credentials = Boolean(accountId && accessKeyId && secretAccessKey);
 
-    // 6. Direct Server-Side Upload when fileBase64 is provided (eliminates browser CORS & checksum mismatch)
+    // 3b. Verification action for presigned direct PUT uploads
+    if (action === 'verify') {
+      const cleanKey = typeof requestedKey === 'string' ? requestedKey.trim().replace(/^\/+/, '') : '';
+      if (!cleanKey || cleanKey.includes('..')) {
+        return res.status(400).json({ success: false, exists: false, message: 'Valid object key is required' });
+      }
+      const provider = normalizeStorageProvider(requestedProvider) || STORAGE_PROVIDERS.R2;
+      const publicUrl = buildStoragePublicUrl(cleanKey, {
+        provider,
+        r2PublicUrl: publicBaseUrl,
+        supabaseStoragePublicUrl,
+      });
+
+      if (provider === STORAGE_PROVIDERS.R2 && hasR2Credentials) {
+        try {
+          const s3Client = createR2Client({ accountId, accessKeyId, secretAccessKey });
+          const check = await verifyR2ObjectExists(s3Client, bucketName, cleanKey);
+          return res.status(200).json({
+            success: true,
+            exists: check.exists,
+            key: cleanKey,
+            publicUrl,
+            provider,
+          });
+        } catch (err) {
+          const status = err?.$metadata?.httpStatusCode || 404;
+          if (status === 404) {
+            return res.status(200).json({
+              success: true,
+              exists: false,
+              key: cleanKey,
+              publicUrl,
+              provider,
+            });
+          }
+        }
+      }
+
+      const httpCheck = await verifyPublicUrlExists(publicUrl);
+      return res.status(200).json({
+        success: true,
+        exists: httpCheck.exists,
+        status: httpCheck.status,
+        key: cleanKey,
+        publicUrl,
+        provider,
+      });
+    }
+
+    // 4. Shared single-source-of-truth folder, path traversal, extension, and filename sanitization
+    const uniqueId = crypto.randomUUID();
+    const keyResult = buildStorageObjectKey({ folder, fileName, uniqueId });
+    if (!keyResult.valid) {
+      return res.status(400).json({
+        success: false,
+        message: keyResult.error,
+      });
+    }
+
+    const { key } = keyResult;
+    const effectiveContentType = contentType || 'application/octet-stream';
+
+    // 5. Direct Server-Side Upload when fileBase64 is provided (eliminates browser CORS & checksum mismatch)
     if (fileBase64 && typeof fileBase64 === 'string') {
       const cleanBase64 = fileBase64.replace(/^data:[^;]+;base64,/, '');
       const fileBuffer = Buffer.from(cleanBase64, 'base64');
 
       if (fileBuffer.length > 0) {
         let r2Error = null;
+        let fallbackError = null;
 
         if (hasR2Credentials) {
           try {
-            const s3Client = new S3Client({
-              region: 'auto',
-              endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
-              credentials: {
-                accessKeyId,
-                secretAccessKey,
-              },
-              requestChecksumCalculation: 'WHEN_REQUIRED',
-              responseChecksumValidation: 'WHEN_REQUIRED',
-            });
+            const s3Client = createR2Client({ accountId, accessKeyId, secretAccessKey });
 
             const directPutCommand = new PutObjectCommand({
               Bucket: bucketName,
@@ -150,13 +220,23 @@ export default async function handler(req, res) {
             });
             await s3Client.send(directPutCommand);
 
+            // Verify object exists in R2 via HeadObject before claiming success
+            await verifyR2ObjectExists(s3Client, bucketName, key);
+
+            const publicUrl = buildStoragePublicUrl(key, {
+              provider: STORAGE_PROVIDERS.R2,
+              r2PublicUrl: publicBaseUrl,
+              supabaseStoragePublicUrl,
+            });
+
             return res.status(200).json({
               success: true,
               uploaded: true,
+              verified: true,
               uploadUrl: null,
-              publicUrl: `${publicBaseUrl}/${key}`,
+              publicUrl,
               key,
-              provider: 'r2',
+              provider: STORAGE_PROVIDERS.R2,
             });
           } catch (err) {
             r2Error = err;
@@ -190,55 +270,81 @@ export default async function handler(req, res) {
               .from(FALLBACK_STORAGE_BUCKET)
               .getPublicUrl(key);
 
-            if (pubData?.publicUrl) {
-              return res.status(200).json({
-                success: true,
-                uploaded: true,
-                uploadUrl: null,
-                publicUrl: pubData.publicUrl,
-                key,
-                provider: 'supabase-storage',
+            const resolvedFallbackUrl =
+              pubData?.publicUrl ||
+              buildStoragePublicUrl(key, {
+                provider: STORAGE_PROVIDERS.SUPABASE,
+                r2PublicUrl: publicBaseUrl,
+                supabaseStoragePublicUrl,
               });
+
+            const headCheck = await verifyPublicUrlExists(resolvedFallbackUrl);
+            if (!headCheck.exists) {
+              throw new Error(`Uploaded file verification failed on fallback storage (HTTP ${headCheck.status})`);
             }
+
+            return res.status(200).json({
+              success: true,
+              uploaded: true,
+              verified: true,
+              uploadUrl: null,
+              publicUrl: resolvedFallbackUrl,
+              key,
+              provider: STORAGE_PROVIDERS.SUPABASE,
+            });
           } catch (fallbackErr) {
+            fallbackError = fallbackErr;
             console.error('[R2 API] Supabase Storage fallback error:', fallbackErr.message);
           }
         }
 
-        if (r2Error) {
-          throw r2Error;
-        }
+        const combinedError = fallbackError || r2Error || new Error('File upload failed on all storage providers');
+        throw combinedError;
       }
     }
 
-    // 7. Presigned URL generation when fileBase64 is not sent
-    if (!hasR2Credentials) {
-      if (supabaseUrl && serviceRoleKey) {
-        const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
-          auth: { autoRefreshToken: false, persistSession: false }
-        });
-        await supabaseAdmin.storage.createBucket(FALLBACK_STORAGE_BUCKET, {
-          public: true,
-        }).catch(() => {});
+    // 6. Presigned URL generation when fileBase64 is not sent (e.g. files > 3.5MB)
+    const createSupabaseSignedUploadResponse = async () => {
+      if (!(supabaseUrl && serviceRoleKey)) return null;
+      const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
+        auth: { autoRefreshToken: false, persistSession: false }
+      });
+      await supabaseAdmin.storage.createBucket(FALLBACK_STORAGE_BUCKET, {
+        public: true,
+      }).catch(() => {});
 
-        const { data: signedData, error: signedErr } = await supabaseAdmin.storage
+      const { data: signedData, error: signedErr } = await supabaseAdmin.storage
+        .from(FALLBACK_STORAGE_BUCKET)
+        .createSignedUploadUrl(key);
+
+      if (!signedErr && signedData?.signedUrl) {
+        const { data: pubData } = supabaseAdmin.storage
           .from(FALLBACK_STORAGE_BUCKET)
-          .createSignedUploadUrl(key);
+          .getPublicUrl(key);
 
-        if (!signedErr && signedData?.signedUrl) {
-          const { data: pubData } = supabaseAdmin.storage
-            .from(FALLBACK_STORAGE_BUCKET)
-            .getPublicUrl(key);
+        return {
+          success: true,
+          uploaded: false,
+          verified: false,
+          uploadUrl: signedData.signedUrl,
+          publicUrl:
+            pubData?.publicUrl ||
+            buildStoragePublicUrl(key, {
+              provider: STORAGE_PROVIDERS.SUPABASE,
+              r2PublicUrl: publicBaseUrl,
+              supabaseStoragePublicUrl,
+            }),
+          key,
+          provider: STORAGE_PROVIDERS.SUPABASE,
+        };
+      }
+      return null;
+    };
 
-          return res.status(200).json({
-            success: true,
-            uploaded: false,
-            uploadUrl: signedData.signedUrl,
-            publicUrl: pubData?.publicUrl || '',
-            key,
-            provider: 'supabase-storage',
-          });
-        }
+    if (!hasR2Credentials) {
+      const supabasePayload = await createSupabaseSignedUploadResponse();
+      if (supabasePayload) {
+        return res.status(200).json(supabasePayload);
       }
 
       console.error('[Storage API] Missing credentials in environment variables');
@@ -248,16 +354,20 @@ export default async function handler(req, res) {
       });
     }
 
-    const s3Client = new S3Client({
-      region: 'auto',
-      endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
-      credentials: {
-        accessKeyId,
-        secretAccessKey,
-      },
-      requestChecksumCalculation: 'WHEN_REQUIRED',
-      responseChecksumValidation: 'WHEN_REQUIRED',
-    });
+    const s3Client = createR2Client({ accountId, accessKeyId, secretAccessKey });
+
+    // Confirm R2 bucket credentials are valid before issuing a presigned R2 URL;
+    // otherwise fall back to Supabase Storage signed upload URL instead of handing out a 401 URL.
+    try {
+      await s3Client.send(new HeadBucketCommand({ Bucket: bucketName }));
+    } catch (r2AccessErr) {
+      console.warn('[R2 API] R2 bucket check failed before presign, attempting Supabase fallback:', r2AccessErr.message);
+      const supabasePayload = await createSupabaseSignedUploadResponse();
+      if (supabasePayload) {
+        return res.status(200).json(supabasePayload);
+      }
+      throw r2AccessErr;
+    }
 
     const putCommand = new PutObjectCommand({
       Bucket: bucketName,
@@ -266,15 +376,20 @@ export default async function handler(req, res) {
     });
 
     const uploadUrl = await getSignedUrl(s3Client, putCommand, { expiresIn: 300 });
-    const publicUrl = `${publicBaseUrl}/${key}`;
+    const publicUrl = buildStoragePublicUrl(key, {
+      provider: STORAGE_PROVIDERS.R2,
+      r2PublicUrl: publicBaseUrl,
+      supabaseStoragePublicUrl,
+    });
 
     return res.status(200).json({
       success: true,
       uploaded: false,
+      verified: false,
       uploadUrl,
       publicUrl,
       key,
-      provider: 'r2',
+      provider: STORAGE_PROVIDERS.R2,
     });
   } catch (error) {
     console.error('[R2 API] Error generating presigned URL or uploading:', error);

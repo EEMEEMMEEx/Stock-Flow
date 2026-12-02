@@ -2,10 +2,19 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   resolveStorageUrl,
+  resolveAttachmentUrl,
   extractStorageKey,
   extractFileName,
   getFallbackStorageUrl,
   handleStorageImageError,
+  sanitizeStorageFileName,
+  buildStorageObjectKey,
+  buildStoragePublicUrl,
+  canDeleteStorageObject,
+  uploadFileWithKey,
+  probeAttachmentAvailability,
+  clearAttachmentAvailabilityCache,
+  STORAGE_PROVIDERS,
   R2_PUBLIC_URL,
   SUPABASE_STORAGE_PUBLIC_URL
 } from '../r2Storage.js';
@@ -221,6 +230,226 @@ describe('r2Storage helpers', () => {
     it('strips UUID prefix from generic uploaded file', () => {
       const path = 'documents/5d7384d2-e361-4305-8e5e-e33f1413dae2-staff_signature.png';
       assert.equal(extractFileName(path), 'staff_signature.png');
+    });
+  });
+
+  describe('shared sanitizeStorageFileName & buildStorageObjectKey', () => {
+    it('sanitizes spaces, dots, and parentheses identically and idempotently', () => {
+      const raw = 'Quotation_19.11.26_Forth Corp (K.Wiriya)(1).pdf';
+      const first = sanitizeStorageFileName(raw);
+      assert.equal(first.valid, true);
+      assert.equal(first.extension, 'pdf');
+      assert.equal(first.baseName, 'Quotation_19_11_26_Forth_Corp__K_Wiriya__1_');
+      assert.equal(first.sanitizedFileName, 'Quotation_19_11_26_Forth_Corp__K_Wiriya__1_.pdf');
+
+      const second = sanitizeStorageFileName(first.sanitizedFileName);
+      assert.equal(second.valid, true);
+      assert.equal(second.sanitizedFileName, first.sanitizedFileName);
+    });
+
+    it('rejects path traversal and disallowed extensions', () => {
+      assert.equal(sanitizeStorageFileName('../secret.pdf').valid, false);
+      assert.equal(sanitizeStorageFileName('dir/file.pdf').valid, false);
+      assert.equal(sanitizeStorageFileName('dir\\file.pdf').valid, false);
+      assert.equal(sanitizeStorageFileName('script.exe').valid, false);
+      assert.equal(sanitizeStorageFileName('noext').valid, false);
+    });
+
+    it('supports image and spreadsheet extensions and caps baseName to 80 chars', () => {
+      const img = sanitizeStorageFileName('Delivery Photo (Front) 01.02.26.JPG');
+      assert.equal(img.valid, true);
+      assert.equal(img.extension, 'jpg');
+      assert.equal(img.sanitizedFileName, 'Delivery_Photo__Front__01_02_26.jpg');
+
+      const longName = `${'a'.repeat(120)}.pdf`;
+      const longRes = sanitizeStorageFileName(longName);
+      assert.equal(longRes.valid, true);
+      assert.equal(longRes.baseName.length, 80);
+    });
+
+    it('builds canonical receipts/<uuid>-<sanitized>.pdf key and read-time URLs per provider', () => {
+      const uuid = 'cadccdd8-f7cf-498f-82f1-6debfa7506f2';
+      const built = buildStorageObjectKey({
+        folder: 'receipts',
+        fileName: 'Quotation_19.11.26_Forth Corp (K.Wiriya)(1).pdf',
+        uniqueId: uuid,
+      });
+      assert.equal(built.valid, true);
+      assert.equal(
+        built.key,
+        'receipts/cadccdd8-f7cf-498f-82f1-6debfa7506f2-Quotation_19_11_26_Forth_Corp__K_Wiriya__1_.pdf'
+      );
+
+      assert.equal(
+        resolveAttachmentUrl({ key: built.key, provider: STORAGE_PROVIDERS.R2 }),
+        `${R2_PUBLIC_URL}/${built.key}`
+      );
+      assert.equal(
+        resolveAttachmentUrl({ key: built.key, provider: STORAGE_PROVIDERS.SUPABASE }),
+        `${SUPABASE_STORAGE_PUBLIC_URL}/${built.key}`
+      );
+      assert.equal(
+        buildStoragePublicUrl(built.key, {
+          provider: STORAGE_PROVIDERS.SUPABASE,
+          r2PublicUrl: 'https://cdn.example.r2.dev/',
+          supabaseStoragePublicUrl: 'https://proj.supabase.co/storage/v1/object/public/stockflow-assets/',
+        }),
+        `https://proj.supabase.co/storage/v1/object/public/stockflow-assets/${built.key}`
+      );
+    });
+  });
+
+  describe('uploadFileWithKey verification & failure handling', () => {
+    const makeFakeFile = (name, type = 'application/pdf', content = '%PDF-1.4 test') => ({
+      name,
+      type,
+      size: content.length,
+      arrayBuffer: async () => new TextEncoder().encode(content).buffer,
+    });
+
+    it('fails clearly when server returns 500 and throws when throwOnError is true', async () => {
+      const mockFetch = async () => ({
+        ok: false,
+        status: 500,
+        json: async () => ({ success: false, message: 'R2 credentials unauthorized' }),
+      });
+
+      const silentResult = await uploadFileWithKey(
+        makeFakeFile('Quotation_19.11.26_Forth Corp (K.Wiriya)(1).pdf'),
+        'receipts',
+        null,
+        true,
+        { fetchImpl: mockFetch }
+      );
+      assert.equal(silentResult, null);
+
+      await assert.rejects(
+        () =>
+          uploadFileWithKey(
+            makeFakeFile('Quotation_19.11.26_Forth Corp (K.Wiriya)(1).pdf'),
+            'receipts',
+            null,
+            true,
+            { fetchImpl: mockFetch, throwOnError: true }
+          ),
+        /R2 credentials unauthorized/
+      );
+    });
+
+    it('fails when presigned PUT succeeds but subsequent verification reports object missing (404)', async () => {
+      const calls = [];
+      const mockFetch = async (url, init = {}) => {
+        calls.push({ url, method: init.method || 'GET', body: init.body });
+        if (init.method === 'POST') {
+          const body = JSON.parse(init.body || '{}');
+          if (body.action === 'verify') {
+            return {
+              ok: true,
+              status: 200,
+              json: async () => ({ success: true, exists: false }),
+            };
+          }
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              uploaded: false,
+              verified: false,
+              uploadUrl: 'https://signed.r2.example/upload',
+              publicUrl: `${R2_PUBLIC_URL}/receipts/uuid-doc.pdf`,
+              key: 'receipts/uuid-doc.pdf',
+              provider: STORAGE_PROVIDERS.R2,
+            }),
+          };
+        }
+        if (init.method === 'PUT') {
+          return { ok: true, status: 200, statusText: 'OK' };
+        }
+        return { ok: false, status: 404 };
+      };
+
+      await assert.rejects(
+        () =>
+          uploadFileWithKey(
+            makeFakeFile('doc.pdf'),
+            'receipts',
+            null,
+            true,
+            { fetchImpl: mockFetch, throwOnError: true }
+          ),
+        /Upload verification failed/
+      );
+    });
+
+    it('returns verified key and provider when server uploads and verifies on fallback storage', async () => {
+      const expectedKey = 'receipts/11111111-1111-1111-1111-111111111111-Quotation_19_11_26_Forth_Corp__K_Wiriya__1_.pdf';
+      const mockFetch = async (_url, init = {}) => {
+        const body = JSON.parse(init.body || '{}');
+        assert.equal(body.fileName, 'Quotation_19_11_26_Forth_Corp__K_Wiriya__1_.pdf');
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            success: true,
+            uploaded: true,
+            verified: true,
+            key: expectedKey,
+            provider: STORAGE_PROVIDERS.SUPABASE,
+            publicUrl: `${SUPABASE_STORAGE_PUBLIC_URL}/${expectedKey}`,
+          }),
+        };
+      };
+
+      const res = await uploadFileWithKey(
+        makeFakeFile('Quotation_19.11.26_Forth Corp (K.Wiriya)(1).pdf'),
+        'receipts',
+        null,
+        true,
+        { fetchImpl: mockFetch, throwOnError: true }
+      );
+      assert.equal(res.key, expectedKey);
+      assert.equal(res.provider, STORAGE_PROVIDERS.SUPABASE);
+      assert.equal(res.verified, true);
+      assert.ok(res.publicUrl.startsWith(`${SUPABASE_STORAGE_PUBLIC_URL}/${expectedKey}`));
+    });
+  });
+
+  describe('probeAttachmentAvailability & canDeleteStorageObject', () => {
+    it('recovers legacy attachment when R2 returns 404 but Supabase Storage returns 200', async () => {
+      clearAttachmentAvailabilityCache();
+      const key = 'receipts/cadccdd8-f7cf-498f-82f1-6debfa7506f2-Quotation_19_11_26_Forth_Corp__K_Wiriya__1_.pdf';
+      const mockFetch = async (url) => {
+        if (url.startsWith(R2_PUBLIC_URL)) return { ok: false, status: 404 };
+        if (url.startsWith(SUPABASE_STORAGE_PUBLIC_URL)) return { ok: true, status: 200 };
+        return { ok: false, status: 404 };
+      };
+
+      const probe = await probeAttachmentAvailability({ key }, { fetchImpl: mockFetch, bypassCache: true });
+      assert.equal(probe.status, 'available');
+      assert.equal(probe.recoveredFromFallback, true);
+      assert.equal(probe.provider, STORAGE_PROVIDERS.SUPABASE);
+      assert.equal(probe.url, `${SUPABASE_STORAGE_PUBLIC_URL}/${key}`);
+    });
+
+    it('marks attachment as missing when both R2 (404) and Supabase Storage (400) lack the object', async () => {
+      clearAttachmentAvailabilityCache();
+      const key = 'receipts/dead-record.pdf';
+      const mockFetch = async (url) => {
+        if (url.startsWith(R2_PUBLIC_URL)) return { ok: false, status: 404 };
+        return { ok: false, status: 400 };
+      };
+
+      const probe = await probeAttachmentAvailability({ key }, { fetchImpl: mockFetch, bypassCache: true });
+      assert.equal(probe.status, 'missing');
+      assert.equal(probe.statusCode, 404);
+    });
+
+    it('blocks deleting an object key while referenced by any draft or receipt', () => {
+      const activeKeys = ['receipts/draft-1.pdf', '/receipts/completed-2.png'];
+      assert.equal(canDeleteStorageObject('receipts/draft-1.pdf', activeKeys), false);
+      assert.equal(canDeleteStorageObject('receipts/completed-2.png', activeKeys), false);
+      assert.equal(canDeleteStorageObject('receipts/unreferenced.pdf', activeKeys), true);
     });
   });
 });

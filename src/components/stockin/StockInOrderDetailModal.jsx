@@ -8,8 +8,6 @@ import {
   ArrowDownToLine,
   CheckCircle2,
   CornerDownRight,
-  ExternalLink,
-  FileText,
   Package,
   Paperclip,
   Pencil,
@@ -20,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from '@/i18n';
 import { formatI18nDate } from '@/lib/i18n-format';
-import { resolveStorageUrl } from '@/lib/r2Storage';
+import { StockInAttachmentChip } from '@/components/stockin/StockInAttachmentChip';
 import {
   getStockInWarehouseName,
   normalizeAttachmentsPayload,
@@ -191,17 +189,11 @@ export const StockInOrderDetailModal = ({
               </div>
               <div className="flex flex-wrap gap-2">
                 {attachments.map((att, idx) => (
-                  <a
+                  <StockInAttachmentChip
                     key={att.key || idx}
-                    href={resolveStorageUrl(att.key)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-background border border-border text-xs font-medium text-foreground hover:border-primary hover:text-primary transition-colors"
-                  >
-                    <FileText className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                    <span className="max-w-[220px] truncate">{att.name}</span>
-                    <ExternalLink className="w-3 h-3 opacity-60 shrink-0" />
-                  </a>
+                    attachment={att}
+                    variant="detail"
+                  />
                 ))}
               </div>
             </div>

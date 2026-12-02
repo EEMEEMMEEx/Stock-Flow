@@ -1,14 +1,28 @@
 import toast from 'react-hot-toast';
 import { supabase } from './supabase.js';
+import {
+  ALLOWED_STORAGE_FOLDERS,
+  ALLOWED_STORAGE_EXTENSIONS,
+  STORAGE_PROVIDERS,
+  sanitizeStorageFileName,
+  buildStorageObjectKey,
+  buildStoragePublicUrl,
+  validateStorageFolder,
+  normalizeStorageProvider,
+  canDeleteStorageObject,
+} from './storageKey.js';
 
-export const ALLOWED_R2_FOLDERS = Object.freeze([
-  'avatars',
-  'items',
-  'documents',
-  'receipts',
-  'attachments',
-  'uploads'
-]);
+export {
+  ALLOWED_STORAGE_EXTENSIONS,
+  STORAGE_PROVIDERS,
+  sanitizeStorageFileName,
+  buildStorageObjectKey,
+  buildStoragePublicUrl,
+  normalizeStorageProvider,
+  canDeleteStorageObject,
+};
+
+export const ALLOWED_R2_FOLDERS = ALLOWED_STORAGE_FOLDERS;
 
 export const R2_PUBLIC_URL = (
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_R2_PUBLIC_URL) ||
@@ -23,24 +37,157 @@ export const SUPABASE_STORAGE_PUBLIC_URL = (
 ).replace(/\/+$/, '') + '/storage/v1/object/public/stockflow-assets';
 
 /**
- * Resolves a stored path or URL into a fully-qualified accessible media URL.
- * If the value is an object key (e.g. 'attachments/...', 'items/...'), prepends R2_PUBLIC_URL.
- * If it's already an absolute URL (http/https/data/blob), returns it as-is.
+ * Resolves a stored path or URL into a fully-qualified accessible media URL at read time from config.
+ * Supports optional provider ('r2' | 'supabase-storage') so attachments stored on fallback storage resolve accurately.
  *
  * @param {string} pathOrUrl - Stored object key or absolute URL
+ * @param {string|null} [provider] - Optional storage provider ('r2' | 'supabase-storage')
  * @returns {string} - Fully qualified URL or empty string
  */
-export function resolveStorageUrl(pathOrUrl) {
-  if (!pathOrUrl || typeof pathOrUrl !== 'string') return '';
-  const trimmed = pathOrUrl.trim();
-  if (!trimmed) return '';
+export function resolveStorageUrl(pathOrUrl, provider = null) {
+  return buildStoragePublicUrl(pathOrUrl, {
+    provider,
+    r2PublicUrl: R2_PUBLIC_URL,
+    supabaseStoragePublicUrl: SUPABASE_STORAGE_PUBLIC_URL,
+  });
+}
 
-  if (/^(https?:|data:|blob:)/i.test(trimmed)) {
-    return trimmed;
+/**
+ * Resolves an attachment object ({ key, provider }) or raw key/URL into its read-time public URL.
+ *
+ * @param {string|{ key?: string, url?: string, provider?: string }} attachment
+ * @returns {string}
+ */
+export function resolveAttachmentUrl(attachment) {
+  if (!attachment) return '';
+  if (typeof attachment === 'string') {
+    return resolveStorageUrl(attachment);
+  }
+  const keyOrUrl = attachment.key || attachment.url || '';
+  return resolveStorageUrl(keyOrUrl, attachment.provider || null);
+}
+
+const attachmentProbeCache = new Map();
+
+export function clearAttachmentAvailabilityCache() {
+  attachmentProbeCache.clear();
+}
+
+const isMissingHttpStatus = (status) => status === 404 || status === 400 || status === 410;
+
+async function headUrlStatus(url, fetchImpl) {
+  if (!url) return { ok: false, missing: true, status: 0, networkError: false };
+  try {
+    const res = await fetchImpl(url, { method: 'HEAD' });
+    return {
+      ok: Boolean(res?.ok),
+      missing: isMissingHttpStatus(res?.status),
+      status: res?.status || 0,
+      networkError: false,
+    };
+  } catch {
+    return { ok: false, missing: false, status: 0, networkError: true };
+  }
+}
+
+/**
+ * Probes an attachment via HEAD requests to detect missing objects (404/400)
+ * and automatically recover legacy records whose object exists on fallback storage.
+ *
+ * @param {string|{ key?: string, url?: string, provider?: string }} attachment
+ * @param {{ fetchImpl?: Function, bypassCache?: boolean }} [options]
+ * @returns {Promise<{ status: 'available'|'missing'|'unknown', url: string, provider: string|null, recoveredFromFallback?: boolean, statusCode?: number }>}
+ */
+export async function probeAttachmentAvailability(attachment, { fetchImpl = globalThis.fetch, bypassCache = false } = {}) {
+  const rawKey = typeof attachment === 'string' ? attachment : (attachment?.key || attachment?.url || '');
+  const provider = typeof attachment === 'object' && attachment ? normalizeStorageProvider(attachment.provider) : null;
+  const primaryUrl = resolveStorageUrl(rawKey, provider);
+
+  if (!primaryUrl) {
+    return { status: 'missing', url: '', provider: null, statusCode: 404 };
   }
 
-  const cleanKey = trimmed.replace(/^\/+/, '');
-  return `${R2_PUBLIC_URL}/${cleanKey}`;
+  if (/^(blob:|data:)/i.test(primaryUrl)) {
+    return { status: 'available', url: primaryUrl, provider };
+  }
+
+  const cacheKey = `${provider || 'auto'}::${rawKey}`;
+  if (!bypassCache && attachmentProbeCache.has(cacheKey)) {
+    return attachmentProbeCache.get(cacheKey);
+  }
+
+  if (typeof fetchImpl !== 'function') {
+    return { status: 'unknown', url: primaryUrl, provider };
+  }
+
+  const primaryCheck = await headUrlStatus(primaryUrl, fetchImpl);
+  let outcome;
+
+  if (primaryCheck.ok) {
+    outcome = {
+      status: 'available',
+      url: primaryUrl,
+      provider: provider || STORAGE_PROVIDERS.R2,
+      recoveredFromFallback: false,
+      statusCode: primaryCheck.status,
+    };
+  } else if (primaryCheck.missing) {
+    const cleanKey = extractStorageKey(rawKey);
+    const alternateProvider =
+      provider === STORAGE_PROVIDERS.SUPABASE ? STORAGE_PROVIDERS.R2 : STORAGE_PROVIDERS.SUPABASE;
+    const alternateUrl = cleanKey ? resolveStorageUrl(cleanKey, alternateProvider) : '';
+
+    if (alternateUrl && alternateUrl !== primaryUrl) {
+      const altCheck = await headUrlStatus(alternateUrl, fetchImpl);
+      if (altCheck.ok) {
+        outcome = {
+          status: 'available',
+          url: alternateUrl,
+          provider: alternateProvider,
+          recoveredFromFallback: true,
+          statusCode: altCheck.status,
+        };
+      } else if (altCheck.missing) {
+        outcome = {
+          status: 'missing',
+          url: primaryUrl,
+          provider: provider || STORAGE_PROVIDERS.R2,
+          recoveredFromFallback: false,
+          statusCode: primaryCheck.status,
+        };
+      } else {
+        outcome = {
+          status: 'unknown',
+          url: primaryUrl,
+          provider: provider || STORAGE_PROVIDERS.R2,
+          recoveredFromFallback: false,
+          statusCode: primaryCheck.status,
+        };
+      }
+    } else {
+      outcome = {
+        status: 'missing',
+        url: primaryUrl,
+        provider: provider || STORAGE_PROVIDERS.R2,
+        recoveredFromFallback: false,
+        statusCode: primaryCheck.status,
+      };
+    }
+  } else {
+    outcome = {
+      status: 'unknown',
+      url: primaryUrl,
+      provider: provider || STORAGE_PROVIDERS.R2,
+      recoveredFromFallback: false,
+      statusCode: primaryCheck.status,
+    };
+  }
+
+  if (!bypassCache && outcome.status !== 'unknown') {
+    attachmentProbeCache.set(cacheKey, outcome);
+  }
+
+  return outcome;
 }
 
 /**
@@ -193,29 +340,7 @@ const MAX_INLINE_UPLOAD_BYTES = 3.5 * 1024 * 1024; // 3.5 MB limit for single-re
  * @returns {{ isValid: boolean, cleanFolder: string, error?: string }}
  */
 export function validateR2Folder(folder) {
-  if (!folder || typeof folder !== 'string') {
-    return {
-      isValid: false,
-      cleanFolder: 'uploads',
-      error: `Destination folder is required. Allowed folders: ${ALLOWED_R2_FOLDERS.join(', ')}`
-    };
-  }
-
-  const rawFolder = String(folder).trim().toLowerCase();
-  const cleanFolder = rawFolder.replace(/[^a-z0-9_-]/g, '');
-
-  if (!ALLOWED_R2_FOLDERS.includes(cleanFolder) || cleanFolder.length === 0) {
-    return {
-      isValid: false,
-      cleanFolder,
-      error: `Invalid destination folder "${folder}". Allowed folders: ${ALLOWED_R2_FOLDERS.join(', ')}`
-    };
-  }
-
-  return {
-    isValid: true,
-    cleanFolder
-  };
+  return validateStorageFolder(folder);
 }
 
 /**
@@ -264,15 +389,28 @@ async function fileToBase64(file) {
 }
 
 /**
- * Upload any File or Blob via Serverless API / Presigned URL and return both object key and public URL
+ * Upload any File or Blob via Serverless API / Presigned URL and return verified object key, provider, and public URL.
  *
  * @param {File|Blob} file - The file object to upload
  * @param {string} folder - Destination folder name (must be one of ALLOWED_R2_FOLDERS)
  * @param {string} [customFileName] - Optional explicit file name or path
  * @param {boolean} [silent] - If true, do not display error toast
- * @returns {Promise<{ key: string, publicUrl: string }|null>}
+ * @param {{ throwOnError?: boolean, fetchImpl?: Function, verifyUpload?: boolean }} [options]
+ * @returns {Promise<{ key: string, publicUrl: string, provider: string, verified: boolean }|null>}
  */
-export async function uploadFileWithKey(file, folder = 'uploads', customFileName = null, silent = false) {
+export async function uploadFileWithKey(
+  file,
+  folder = 'uploads',
+  customFileName = null,
+  silent = false,
+  options = {}
+) {
+  const {
+    throwOnError = false,
+    fetchImpl = globalThis.fetch,
+    verifyUpload = true,
+  } = options || {};
+
   if (!file) {
     throw new Error('No file provided for upload');
   }
@@ -285,35 +423,135 @@ export async function uploadFileWithKey(file, folder = 'uploads', customFileName
     if (!silent) {
       toast.error('Failed to upload file: ' + errorMsg);
     }
+    if (throwOnError) {
+      throw new Error(errorMsg);
+    }
     return null;
   }
   const cleanFolder = folderValidation.cleanFolder;
 
-  // 2. Generate clean file name and prevent path traversal
+  // 2. Sanitize file name using the single shared sanitizer (identical to server)
   const rawFileName = customFileName || file.name || `file_${Date.now()}.png`;
-  const sanitizedFileName = rawFileName
-    .replace(/[/\\]/g, '_')
-    .replace(/[^a-zA-Z0-9._-]/g, '_');
+  const nameCheck = sanitizeStorageFileName(rawFileName);
+  if (!nameCheck.valid) {
+    const errorMsg = nameCheck.error;
+    console.error('[r2Storage] File name validation error:', errorMsg);
+    if (!silent) {
+      toast.error('Failed to upload file: ' + errorMsg);
+    }
+    if (throwOnError) {
+      throw new Error(errorMsg);
+    }
+    return null;
+  }
+  const sanitizedFileName = nameCheck.sanitizedFileName;
 
   // Determine API endpoint: prefer local /api endpoint on localhost / full-stack servers
   const isBrowser = typeof window !== 'undefined';
   const isGithubPages = isBrowser && (
-    window.location.hostname === 'github.io' || 
+    window.location.hostname === 'github.io' ||
     window.location.hostname.endsWith('.github.io')
   );
   const isLocalhost = isBrowser && (
-    window.location.hostname === 'localhost' || 
+    window.location.hostname === 'localhost' ||
     window.location.hostname === '127.0.0.1' ||
     window.location.hostname === '0.0.0.0'
   );
-  
-  const customServiceUrl = import.meta.env.VITE_R2_SERVICE_URL;
+
+  const customServiceUrl = typeof import.meta !== 'undefined' ? import.meta.env?.VITE_R2_SERVICE_URL : null;
   const productionEndpoint = (isBrowser && !isGithubPages && window.location.origin)
     ? `${window.location.origin}/api/r2-upload-url`
     : 'https://www.stockflowth.online/api/r2-upload-url';
-  
+
   // When running locally on Vite or production domain, use relative or dynamically resolved endpoint
   const targetEndpoint = customServiceUrl || (isLocalhost ? '/api/r2-upload-url' : productionEndpoint);
+
+  const verifyObjectAtEndpoint = async (endpoint, authHeaders, key, provider, publicUrl) => {
+    if (!verifyUpload) return true;
+
+    try {
+      const verifyRes = await fetchImpl(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...authHeaders,
+        },
+        body: JSON.stringify({ action: 'verify', key, provider }),
+      });
+      if (verifyRes?.ok) {
+        const verifyData = await verifyRes.json().catch(() => ({}));
+        if (verifyData?.success) {
+          return Boolean(verifyData.exists);
+        }
+      }
+    } catch {
+      // Fallback to direct public HEAD verification below
+    }
+
+    const headCheck = await headUrlStatus(publicUrl, fetchImpl);
+    if (headCheck.ok) return true;
+    if (headCheck.missing) return false;
+    // Network/CORS-only failure on HEAD after a confirmed HTTP 200 PUT: treat as indeterminate rather than false-negative
+    return false;
+  };
+
+  const finalizeUploadResponse = async (endpoint, authHeaders, data) => {
+    const resolvedKey = extractStorageKey(data?.key || '');
+    if (!resolvedKey) {
+      throw new Error('Storage API response did not include a valid object key');
+    }
+    const provider = normalizeStorageProvider(data?.provider) || STORAGE_PROVIDERS.R2;
+    const basePublicUrl =
+      (typeof data?.publicUrl === 'string' && data.publicUrl.trim()) ||
+      resolveStorageUrl(resolvedKey, provider);
+
+    if (data.uploaded) {
+      if (!data.verified && verifyUpload) {
+        const exists = await verifyObjectAtEndpoint(endpoint, authHeaders, resolvedKey, provider, basePublicUrl);
+        if (!exists) {
+          throw new Error(`Upload verification failed: object "${resolvedKey}" was not found after upload`);
+        }
+      }
+      attachmentProbeCache.set(`${provider}::${resolvedKey}`, {
+        status: 'available',
+        url: resolveStorageUrl(resolvedKey, provider),
+        provider,
+        recoveredFromFallback: false,
+        statusCode: 200,
+      });
+      return {
+        key: resolvedKey,
+        provider,
+        verified: true,
+        publicUrl: `${basePublicUrl}?t=${Date.now()}`,
+      };
+    }
+
+    if (data.uploadUrl) {
+      const publicUrl = await executeDirectPutUpload(file, data.uploadUrl, basePublicUrl, fetchImpl);
+      if (verifyUpload) {
+        const exists = await verifyObjectAtEndpoint(endpoint, authHeaders, resolvedKey, provider, basePublicUrl);
+        if (!exists) {
+          throw new Error(`Upload verification failed: object "${resolvedKey}" was not found in storage after PUT`);
+        }
+      }
+      attachmentProbeCache.set(`${provider}::${resolvedKey}`, {
+        status: 'available',
+        url: resolveStorageUrl(resolvedKey, provider),
+        provider,
+        recoveredFromFallback: false,
+        statusCode: 200,
+      });
+      return {
+        key: resolvedKey,
+        provider,
+        verified: true,
+        publicUrl,
+      };
+    }
+
+    throw new Error(data?.message || 'Storage API did not complete upload or provide an upload URL');
+  };
 
   try {
     const authHeaders = {};
@@ -335,7 +573,7 @@ export async function uploadFileWithKey(file, folder = 'uploads', customFileName
     };
 
     // 3. Request Server-Side Upload or Presigned Upload URL from Serverless API
-    const presignResponse = await fetch(targetEndpoint, {
+    const presignResponse = await fetchImpl(targetEndpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -347,26 +585,13 @@ export async function uploadFileWithKey(file, folder = 'uploads', customFileName
     const presignData = await presignResponse.json().catch(() => ({}));
 
     if (presignResponse.ok && presignData.success) {
-      const resolvedKey = presignData.key || extractStorageKey(presignData.publicUrl) || `${cleanFolder}/${sanitizedFileName}`;
-      if (presignData.uploaded && presignData.publicUrl) {
-        return {
-          key: resolvedKey,
-          publicUrl: `${presignData.publicUrl}?t=${Date.now()}`
-        };
-      }
-      if (presignData.uploadUrl) {
-        const publicUrl = await executeDirectPutUpload(file, presignData.uploadUrl, presignData.publicUrl);
-        return {
-          key: resolvedKey,
-          publicUrl
-        };
-      }
+      return await finalizeUploadResponse(targetEndpoint, authHeaders, presignData);
     }
 
     // If relative/custom endpoint failed and we are not already on productionEndpoint, retry with production endpoint
     if (targetEndpoint !== productionEndpoint) {
       try {
-        const fallbackRes = await fetch(productionEndpoint, {
+        const fallbackRes = await fetchImpl(productionEndpoint, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -376,31 +601,21 @@ export async function uploadFileWithKey(file, folder = 'uploads', customFileName
         });
         const fallbackData = await fallbackRes.json().catch(() => ({}));
         if (fallbackRes.ok && fallbackData.success) {
-          const fallbackKey = fallbackData.key || extractStorageKey(fallbackData.publicUrl) || `${cleanFolder}/${sanitizedFileName}`;
-          if (fallbackData.uploaded && fallbackData.publicUrl) {
-            return {
-              key: fallbackKey,
-              publicUrl: `${fallbackData.publicUrl}?t=${Date.now()}`
-            };
-          }
-          if (fallbackData.uploadUrl) {
-            const publicUrl = await executeDirectPutUpload(file, fallbackData.uploadUrl, fallbackData.publicUrl);
-            return {
-              key: fallbackKey,
-              publicUrl
-            };
-          }
+          return await finalizeUploadResponse(productionEndpoint, authHeaders, fallbackData);
         }
       } catch {
         // Ignore secondary fallback network error and throw original error
       }
     }
 
-    throw new Error(presignData.message || 'Failed to obtain upload URL from server');
+    throw new Error(presignData.message || `Storage API error (HTTP ${presignResponse.status})`);
   } catch (error) {
     console.error('[r2Storage] Upload error:', error);
     if (!silent) {
       toast.error('Failed to upload file: ' + (error.message || 'An error occurred'));
+    }
+    if (throwOnError) {
+      throw error;
     }
     return null;
   }
@@ -408,7 +623,7 @@ export async function uploadFileWithKey(file, folder = 'uploads', customFileName
 
 /**
  * Upload any File or Blob directly to storage via Serverless API / Presigned URL
- * 
+ *
  * @param {File|Blob} file - The file object to upload
  * @param {string} folder - Destination folder name (must be one of ALLOWED_R2_FOLDERS)
  * @param {string} [customFileName] - Optional explicit file name or path
@@ -423,8 +638,8 @@ export async function uploadFileToR2(file, folder = 'uploads', customFileName = 
 /**
  * Execute HTTP PUT upload directly from browser to storage endpoint
  */
-async function executeDirectPutUpload(file, uploadUrl, publicUrl) {
-  const putResponse = await fetch(uploadUrl, {
+async function executeDirectPutUpload(file, uploadUrl, publicUrl, fetchImpl = globalThis.fetch) {
+  const putResponse = await fetchImpl(uploadUrl, {
     method: 'PUT',
     headers: {
       'Content-Type': file.type || 'application/octet-stream',

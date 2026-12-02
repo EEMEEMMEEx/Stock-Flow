@@ -21,7 +21,7 @@ import {
 } from '@/lib/stockInImport';
 import { useTranslation } from '@/i18n';
 import { filterStockInOrders } from '@/lib/stockInSearch';
-import { uploadFileWithKey } from '@/lib/r2Storage';
+import { extractStorageKey, uploadFileToR2, uploadFileWithKey } from '@/lib/r2Storage';
 import {
   approveStockInOrderViaRpc,
   buildStockInPayload,
@@ -55,6 +55,13 @@ import { StockInOrderDetailModal } from '@/components/stockin/StockInOrderDetail
 
 const MAX_ATTACHMENTS = 5;
 const MAX_ATTACHMENT_SIZE_BYTES = 10 * 1024 * 1024;
+const MAX_ITEM_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
+
+const normalizeMasterText = (value) => {
+  if (value === null || value === undefined) return '';
+  const trimmed = String(value).trim();
+  return trimmed && trimmed !== '-' ? trimmed : '';
+};
 
 const createEmptyRow = (item_type = 'PARENT', parent_sku = '') => ({
   tempId: Date.now() + Math.random(),
@@ -66,6 +73,10 @@ const createEmptyRow = (item_type = 'PARENT', parent_sku = '') => ({
   name: '',
   model: '',
   unit: '',
+  source: '',
+  vendor: '',
+  category_id: '',
+  image_url: '',
   quantity: 1,
   serial_number: '',
   serial_numbers: [],
@@ -119,6 +130,7 @@ const StockIn = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [projects, setProjects] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [approverConfigs, setApproverConfigs] = useState([]);
 
   // Create Modal state
@@ -128,6 +140,7 @@ const StockIn = () => {
   const [lineItems, setLineItems] = useState([]);
   const [attachments, setAttachments] = useState([]);
   const [isUploadingAttachment, setIsUploadingAttachment] = useState(false);
+  const [uploadingItemImageRowId, setUploadingItemImageRowId] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [inStockClashMap, setInStockClashMap] = useState(() => new Map());
   const [checkingSerials, setCheckingSerials] = useState(false);
@@ -216,16 +229,23 @@ const StockIn = () => {
 
   const fetchMasterData = useCallback(async () => {
     try {
-      const [projRes, approverRes] = await Promise.all([
+      const [projRes, catRes, approverRes] = await Promise.all([
         supabase
           .from('projects')
           .select('id, name, project_code, location, description')
           .eq('status', 'active')
           .order('name'),
+        supabase
+          .from('categories')
+          .select('id, name')
+          .order('name'),
         supabase.rpc('get_stock_in_approvers'),
       ]);
       if (projRes.error) throw projRes.error;
       setProjects(projRes.data || []);
+      if (!catRes.error && Array.isArray(catRes.data)) {
+        setCategories(catRes.data);
+      }
       if (!approverRes.error && Array.isArray(approverRes.data)) {
         setApproverConfigs(approverRes.data);
       }
@@ -243,7 +263,7 @@ const StockIn = () => {
       setMasterItemsLoading(true);
       const { data, error } = await supabase
         .from('items')
-        .select('id, name, sku, model, unit');
+        .select('id, name, sku, model, unit, source, vendor, category_id, image_url');
       if (error) throw error;
       setMasterItemsForMatch(data || []);
     } catch (err) {
@@ -464,16 +484,59 @@ const StockIn = () => {
     setLineItems((prev) =>
       prev.map((row) => {
         if (row.tempId !== tempId) return row;
+        const wasLinked = Boolean(row.item_id);
+        const masterSource = normalizeMasterText(masterItem.source);
+        const masterVendor = normalizeMasterText(masterItem.vendor);
+        const masterCategoryId = masterItem.category_id || '';
+        const masterImageUrl = normalizeMasterText(masterItem.image_url);
         return {
           ...row,
           item_id: masterItem.id,
           name: masterItem.name || row.name,
           sku: masterItem.sku || '',
-          model: masterItem.model || row.model || '',
-          unit: masterItem.unit || row.unit || '',
+          model: masterItem.model || (wasLinked ? '' : row.model) || '',
+          unit: masterItem.unit || (wasLinked ? '' : row.unit) || '',
+          source: masterSource || (wasLinked ? '' : row.source) || '',
+          vendor: masterVendor || (wasLinked ? '' : row.vendor) || '',
+          category_id: masterCategoryId || (wasLinked ? '' : row.category_id) || '',
+          image_url: masterImageUrl || (wasLinked ? '' : row.image_url) || '',
         };
       })
     );
+  };
+
+  const handleUploadLineItemImage = async (tempId, file) => {
+    if (!file) return;
+    if (file.size > MAX_ITEM_IMAGE_SIZE_BYTES) {
+      toast.error(t('items.toasts.imageSizeExceeded'));
+      return;
+    }
+
+    const targetRow = lineItems.find((row) => row.tempId === tempId);
+    const toastId = toast.loading(t('items.toasts.uploadingImage'));
+    setUploadingItemImageRowId(tempId);
+
+    try {
+      const fileExt = file.name.split('.').pop()?.toLowerCase() || 'png';
+      const safeBase = (targetRow?.sku || targetRow?.name || 'item')
+        .replace(/[^a-zA-Z0-9_-]/g, '_')
+        .slice(0, 48) || 'item';
+      const customFileName = `item-${safeBase}-${Date.now()}.${fileExt}`;
+
+      const publicUrl = await uploadFileToR2(file, 'items', customFileName);
+      if (publicUrl) {
+        const objectKey = extractStorageKey(publicUrl) || publicUrl;
+        handleUpdateLineItem(tempId, 'image_url', objectKey);
+        toast.success(t('items.toasts.imageUploaded'), { id: toastId });
+      } else {
+        toast.error(t('items.toasts.imageUploadFailed'), { id: toastId });
+      }
+    } catch (err) {
+      console.error('[StockIn] Item image upload error:', err);
+      toast.error(`${t('items.toasts.imageUploadError')}: ${err.message || ''}`, { id: toastId });
+    } finally {
+      setUploadingItemImageRowId(null);
+    }
   };
 
   const handleUnlinkMasterItem = (tempId) => {
@@ -500,22 +563,39 @@ const StockIn = () => {
     try {
       setIsUploadingAttachment(true);
       const uploadedList = [];
+      const failedList = [];
       for (const file of candidates) {
-        const result = await uploadFileWithKey(file, 'receipts', file.name, true);
-        if (result?.key) {
-          uploadedList.push({
-            key: result.key,
-            name: file.name,
-            content_type: file.type || 'application/octet-stream',
-            size: file.size || 0,
+        try {
+          const result = await uploadFileWithKey(file, 'receipts', file.name, true, {
+            throwOnError: true,
+            verifyUpload: true,
           });
+          if (result?.key && result?.verified !== false) {
+            uploadedList.push({
+              key: result.key,
+              ...(result.provider ? { provider: result.provider } : {}),
+              name: file.name,
+              content_type: file.type || 'application/octet-stream',
+              size: file.size || 0,
+            });
+          } else {
+            failedList.push({ name: file.name, reason: 'Upload could not be verified' });
+          }
+        } catch (fileErr) {
+          console.error('Attachment upload error:', file.name, fileErr);
+          failedList.push({ name: file.name, reason: fileErr?.message || 'Upload failed' });
         }
       }
       if (uploadedList.length > 0) {
         manualSubmissionKeyRef.current = createManualIdempotencyKey();
         setAttachments((prev) => [...prev, ...uploadedList]);
         toast.success(t('stockIn.attachments.uploadSuccess', { count: uploadedList.length }));
-      } else {
+      }
+      if (failedList.length > 0) {
+        failedList.forEach(({ name, reason }) => {
+          toast.error(t('stockIn.attachments.uploadFailedDetail', { name, reason }));
+        });
+      } else if (uploadedList.length === 0) {
         toast.error(t('stockIn.attachments.uploadFailed'));
       }
     } catch (err) {
@@ -1038,6 +1118,7 @@ const StockIn = () => {
       setIsCreateDialogOpen(false);
       setIsImportPreviewOpen(false);
       fetchData();
+      fetchMasterItemsForMatching();
       return true;
     } catch (error) {
       console.error('StockIn Submit Error:', error);
@@ -1052,13 +1133,15 @@ const StockIn = () => {
   const fetchOrderItemsById = useCallback(async (orderId) => {
     let res = await supabase
       .from('stock_in_items')
-      .select('*, items!stock_in_items_item_id_fkey(id, name, model, unit, sku), stock_in_item_serials(id, serial_number, seq_no)')
+      .select(
+        '*, items!stock_in_items_item_id_fkey(id, name, model, unit, sku, source, vendor, category_id, image_url), stock_in_item_serials(id, serial_number, seq_no)'
+      )
       .eq('order_id', orderId);
 
     if (res.error) {
       res = await supabase
         .from('stock_in_items')
-        .select('*, items!item_id(id, name, model, unit, sku)')
+        .select('*, items!item_id(id, name, model, unit, sku, source, vendor, category_id, image_url)')
         .eq('order_id', orderId);
     }
 
@@ -1155,6 +1238,10 @@ const StockIn = () => {
                 name: itemName,
                 model: item.model || item.items?.model || '',
                 unit: item.items?.unit || '',
+                source: normalizeMasterText(item.items?.source),
+                vendor: normalizeMasterText(item.items?.vendor),
+                category_id: item.items?.category_id || '',
+                image_url: normalizeMasterText(item.items?.image_url),
                 quantity: Number(item.quantity) || 1,
                 serial_number: formatSerialsMultiline(serials),
                 serial_numbers: serials,
@@ -1613,6 +1700,7 @@ const StockIn = () => {
         onOpenChange={handleCreateDialogOpenChange}
         editingOrderId={editingOrderId}
         projects={projects}
+        categories={categories}
         masterItems={masterItemsForMatch}
         masterItemsLoading={masterItemsLoading}
         formData={formData}
@@ -1645,6 +1733,8 @@ const StockIn = () => {
         onUpdateLineItem={handleUpdateLineItem}
         onSelectMasterItem={handleSelectMasterItem}
         onUnlinkMasterItem={handleUnlinkMasterItem}
+        uploadingItemImageRowId={uploadingItemImageRowId}
+        onUploadLineItemImage={handleUploadLineItemImage}
         inStockClashMap={inStockClashMap}
         checkingSerials={checkingSerials}
         serialSubmitAttempted={serialSubmitAttempted}

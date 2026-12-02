@@ -4,11 +4,20 @@ import {
   formatSerialsInline,
   parseSerialInput,
 } from './stockInSerials.js';
+import {
+  STORAGE_PROVIDERS,
+  normalizeStorageProvider,
+} from './storageKey.js';
 
 const trimOrNull = (value) => {
   if (value === null || value === undefined) return null;
   const trimmed = String(value).trim();
   return trimmed.length > 0 ? trimmed : null;
+};
+
+const trimNonPlaceholderOrNull = (value) => {
+  const trimmed = trimOrNull(value);
+  return trimmed && !isPlaceholderItemValue(trimmed) ? trimmed : null;
 };
 
 const parseOptionalInt = (value) => {
@@ -86,6 +95,10 @@ export function buildStockInPayload(rows, { defaultUnit = 'ชิ้น' } = {})
       serial_numbers: serialNumbers,
       part_number: trimOrNull(row?.part_number),
       notes: trimOrNull(row?.notes),
+      source: trimNonPlaceholderOrNull(row?.source),
+      vendor: trimNonPlaceholderOrNull(row?.vendor),
+      category_id: trimOrNull(row?.category_id),
+      image_url: trimOrNull(row?.image_url),
       unit_price: unitPrice,
     });
   });
@@ -301,22 +314,59 @@ export function getStockInWarehouseName(project) {
   return name;
 }
 
+const extractObjectKeyAndProvider = (rawValue, explicitProvider = null) => {
+  const trimmed = trimOrNull(rawValue);
+  if (!trimmed) return { key: null, provider: null };
+
+  let provider = normalizeStorageProvider(explicitProvider);
+  let key = trimmed;
+
+  if (trimmed.includes('/storage/v1/object/public/stockflow-assets/')) {
+    key = (trimmed.split('/storage/v1/object/public/stockflow-assets/')[1] || '')
+      .split('?')[0]
+      .replace(/^\/+/, '');
+    if (!provider) provider = STORAGE_PROVIDERS.SUPABASE;
+  } else if (/^https?:\/\/[^/]+\/(.+)$/i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      key = parsed.pathname.replace(/^\/+/, '').split('?')[0];
+      if (!provider && parsed.hostname.endsWith('.r2.dev')) {
+        provider = STORAGE_PROVIDERS.R2;
+      }
+    } catch {
+      key = trimmed.split('?')[0].replace(/^\/+/, '');
+    }
+  } else {
+    key = trimmed.split('?')[0].replace(/^\/+/, '');
+  }
+
+  return { key: key || null, provider };
+};
+
 export function normalizeAttachmentsPayload(attachments = []) {
   if (!Array.isArray(attachments)) return [];
   return attachments
     .map((entry) => {
       if (!entry) return null;
       if (typeof entry === 'string') {
-        const key = trimOrNull(entry);
-        return key ? { key, name: key.split('/').pop() || key, content_type: null, size: null } : null;
+        const { key, provider } = extractObjectKeyAndProvider(entry);
+        if (!key) return null;
+        return {
+          key,
+          name: key.split('/').pop() || key,
+          content_type: null,
+          size: null,
+          ...(provider ? { provider } : {}),
+        };
       }
-      const key = trimOrNull(entry.key || entry.url);
+      const { key, provider } = extractObjectKeyAndProvider(entry.key || entry.url, entry.provider);
       if (!key) return null;
       return {
         key,
         name: trimOrNull(entry.name) || key.split('/').pop() || key,
         content_type: trimOrNull(entry.content_type || entry.type),
         size: Number.isFinite(Number(entry.size)) ? Number(entry.size) : null,
+        ...(provider ? { provider } : {}),
       };
     })
     .filter(Boolean);

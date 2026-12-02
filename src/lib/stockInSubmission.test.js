@@ -59,11 +59,49 @@ test('buildStockInPayload normalizes valid rows and applies default unit', () =>
     serial_numbers: [],
     part_number: 'PN-10',
     notes: 'Initial batch',
+    source: null,
+    vendor: null,
+    category_id: null,
+    image_url: null,
     unit_price: 0,
   });
   assert.equal(result.items[1].name, 'SKU-002');
   assert.equal(result.items[1].unit, 'ชิ้น');
   assert.equal(result.items[1].item_type, 'CHILD');
+});
+
+test('buildStockInPayload normalizes master item metadata (source, vendor, category_id, image_url) and strips placeholders', () => {
+  const result = buildStockInPayload([
+    {
+      sku: 'SKU-META-1',
+      name: 'Power Supply 348W',
+      quantity: 2,
+      source: ' Local ',
+      vendor: ' ACME Corp ',
+      category_id: ' 11111111-1111-4111-8111-111111111111 ',
+      image_url: ' items/item-psu-1.png ',
+    },
+    {
+      sku: 'SKU-META-2',
+      name: 'Adapter',
+      quantity: 1,
+      source: '-',
+      vendor: '---',
+      category_id: '',
+      image_url: '   ',
+    },
+  ]);
+
+  assert.equal(result.valid, true);
+  assert.equal(result.items[0].source, 'Local');
+  assert.equal(result.items[0].vendor, 'ACME Corp');
+  assert.equal(result.items[0].category_id, '11111111-1111-4111-8111-111111111111');
+  assert.equal(result.items[0].image_url, 'items/item-psu-1.png');
+
+  assert.equal(result.items[1].source, null);
+  assert.equal(result.items[1].vendor, null);
+  assert.equal(result.items[1].category_id, null);
+  assert.equal(result.items[1].image_url, null);
 });
 
 test('buildStockInPayload rejects empty list, placeholder-only names without SKU, and invalid quantities', () => {
@@ -516,4 +554,32 @@ test('checkExistingStockInSerialsViaRpc supports RPC, PGRST202 serials-table fal
   assert.equal(fb2.clashes.length, 1);
   assert.equal(fb2.clashes[0].serial_number, 'SN-LEGACY-2');
   assert.equal(fb2.clashes[0].order_status, 'pending_approval');
+});
+
+test('normalizeAttachmentsPayload stores object key + provider and strips hardcoded URLs', () => {
+  const normalized = normalizeAttachmentsPayload([
+    {
+      key: 'receipts/cadccdd8-Quotation_19_11_26_Forth_Corp__K_Wiriya__1_.pdf',
+      provider: 'supabase-storage',
+      name: 'Quotation_19.11.26_Forth Corp (K.Wiriya)(1).pdf',
+      content_type: 'application/pdf',
+      size: 112804,
+    },
+    {
+      url: 'https://vrnutseacyejnzwcfamv.supabase.co/storage/v1/object/public/stockflow-assets/receipts/legacy.pdf?t=123',
+      name: 'legacy.pdf',
+    },
+    {
+      url: 'https://pub-275b37eccbba4e63941708ae5dfa46a7.r2.dev/receipts/photo.jpg?t=456',
+      name: 'photo.jpg',
+    },
+  ]);
+
+  assert.equal(normalized.length, 3);
+  assert.equal(normalized[0].key, 'receipts/cadccdd8-Quotation_19_11_26_Forth_Corp__K_Wiriya__1_.pdf');
+  assert.equal(normalized[0].provider, 'supabase-storage');
+  assert.equal(normalized[1].key, 'receipts/legacy.pdf');
+  assert.equal(normalized[1].provider, 'supabase-storage');
+  assert.equal(normalized[2].key, 'receipts/photo.jpg');
+  assert.equal(normalized[2].provider, 'r2');
 });

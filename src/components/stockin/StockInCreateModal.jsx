@@ -9,8 +9,8 @@ import {
   ChevronUp,
   CornerDownRight,
   Download,
-  ExternalLink,
-  FileText,
+  Image as ImageIcon,
+  Lock,
   Paperclip,
   Pencil,
   Plus,
@@ -24,13 +24,20 @@ import {
 import { ProjectLocationSelector } from '@/components/common/ProjectLocationSelector';
 import { MasterItemCombobox } from '@/components/stockin/MasterItemCombobox';
 import { MultiSerialInput } from '@/components/stockin/MultiSerialInput';
+import { StockInAttachmentChip } from '@/components/stockin/StockInAttachmentChip';
 import { useTranslation } from '@/i18n';
-import { resolveStorageUrl } from '@/lib/r2Storage';
+import { handleStorageImageError, resolveStorageUrl } from '@/lib/r2Storage';
 import { STOCK_IN_STATUSES } from '@/lib/stockInSubmission';
 import { findExactMasterMatch } from '@/lib/stockInCatalogSearch';
 import { validateFormSerials } from '@/lib/stockInSerials';
 
 const MAX_ATTACHMENTS = 5;
+
+const hasMeaningfulMasterValue = (value) => {
+  if (value === null || value === undefined) return false;
+  const trimmed = String(value).trim();
+  return trimmed.length > 0 && trimmed !== '-';
+};
 
 const hasSecondaryValues = (row) =>
   Boolean(
@@ -40,14 +47,113 @@ const hasSecondaryValues = (row) =>
       row.part_number ||
       row.notes ||
       row.parent_sku ||
-      row.unit
+      row.unit ||
+      row.source ||
+      row.category_id ||
+      row.image_url
   );
+
+const LineItemImageField = ({
+  inputId,
+  imageUrl,
+  locked,
+  uploading,
+  disabled,
+  compact = false,
+  onUploadFile,
+  onClearImage,
+  t,
+}) => {
+  const fileInputRef = useRef(null);
+  const previewClass = compact ? 'w-8 h-8' : 'w-11 h-11';
+  const btnHeightClass = compact ? 'h-8 px-2.5 text-xs' : 'h-11 px-3 text-xs';
+
+  return (
+    <div className="space-y-1 text-xs">
+      <div className="flex items-center justify-between gap-1.5">
+        <span className="text-muted-foreground block">{t('items.dialogs.itemImage')}</span>
+        {locked && (
+          <span
+            title={t('stockIn.manualDialog.masterFieldLockedTitle')}
+            className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground"
+          >
+            <Lock className="w-2.5 h-2.5" strokeWidth={1.75} aria-hidden="true" />
+            {t('stockIn.manualDialog.masterFieldLockedHint')}
+          </span>
+        )}
+      </div>
+      <div className="flex items-center gap-2">
+        {imageUrl ? (
+          <img
+            src={resolveStorageUrl(imageUrl)}
+            alt={t('items.dialogs.itemImage')}
+            onError={(e) => handleStorageImageError(e, imageUrl)}
+            className={`${previewClass} object-cover rounded-md border border-border shrink-0 bg-muted`}
+          />
+        ) : (
+          <div
+            className={`${previewClass} rounded-md border border-dashed border-border bg-muted/40 flex items-center justify-center text-muted-foreground shrink-0`}
+          >
+            <ImageIcon className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+          </div>
+        )}
+        <input
+          ref={fileInputRef}
+          id={inputId}
+          type="file"
+          accept="image/*"
+          disabled={disabled || locked || uploading}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) onUploadFile?.(file);
+            if (fileInputRef.current) fileInputRef.current.value = '';
+          }}
+          className="hidden"
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={disabled || locked || uploading}
+          onClick={() => fileInputRef.current?.click()}
+          className={`${btnHeightClass} rounded-md gap-1.5 cursor-pointer flex-1 justify-center`}
+        >
+          {uploading ? (
+            <RefreshCw className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />
+          ) : (
+            <Upload className="w-3.5 h-3.5" strokeWidth={1.5} />
+          )}
+          <span className="truncate">
+            {uploading
+              ? t('stockIn.manualDialog.uploadingItemImage')
+              : t('stockIn.manualDialog.uploadItemImage')}
+          </span>
+        </Button>
+        {imageUrl && !locked && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            disabled={disabled || uploading}
+            onClick={() => onClearImage?.()}
+            aria-label={t('stockIn.manualDialog.removeItemImage')}
+            title={t('stockIn.manualDialog.removeItemImage')}
+            className={`${compact ? 'h-8 w-8' : 'h-11 w-11'} text-muted-foreground hover:text-destructive rounded-md shrink-0 cursor-pointer`}
+          >
+            <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+};
 
 export const StockInCreateModal = ({
   open,
   onOpenChange,
   editingOrderId = null,
   projects = [],
+  categories = [],
   masterItems = [],
   masterItemsLoading = false,
   formData,
@@ -68,6 +174,8 @@ export const StockInCreateModal = ({
   onUpdateLineItem,
   onSelectMasterItem,
   onUnlinkMasterItem,
+  uploadingItemImageRowId = null,
+  onUploadLineItemImage,
   inStockClashMap = null,
   checkingSerials = false,
   serialSubmitAttempted = false,
@@ -110,9 +218,30 @@ export const StockInCreateModal = ({
     return { existing, created };
   }, [lineItems, masterItems]);
 
+  const masterItemsById = useMemo(() => {
+    const map = new Map();
+    for (const item of masterItems) {
+      if (item?.id) map.set(item.id, item);
+    }
+    return map;
+  }, [masterItems]);
+
+  const getMasterFieldLocks = (row) => {
+    const matched = row.item_id ? masterItemsById.get(row.item_id) : null;
+    if (!matched) {
+      return { source: false, category_id: false, image_url: false };
+    }
+    return {
+      source: hasMeaningfulMasterValue(matched.source),
+      category_id: Boolean(matched.category_id),
+      image_url: hasMeaningfulMasterValue(matched.image_url),
+    };
+  };
+
   const canSubmit =
     !isSubmitting &&
     !isUploadingAttachment &&
+    !uploadingItemImageRowId &&
     Boolean(formData.project_id) &&
     lineItems.length > 0 &&
     !lineItems.some((item) => !item.name && !item.sku);
@@ -124,6 +253,7 @@ export const StockInCreateModal = ({
       return true;
     }
     if (expandedRows[row.tempId] !== undefined) return expandedRows[row.tempId];
+    if (lineItems.length === 1) return true;
     if (isEditingDraft && lineItems.length <= 3) return true;
     return hasSecondaryValues(row);
   };
@@ -214,6 +344,9 @@ export const StockInCreateModal = ({
                     placeholder={t('stockIn.workflow.supplierPlaceholder')}
                     className="h-9 text-sm rounded-md bg-background"
                   />
+                  <span className="text-[11px] text-muted-foreground block">
+                    {t('stockIn.manualDialog.supplierSyncHint')}
+                  </span>
                 </label>
 
                 <label className="space-y-1.5 text-xs">
@@ -317,29 +450,12 @@ export const StockInCreateModal = ({
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     {attachments.map((att, idx) => (
-                      <div
+                      <StockInAttachmentChip
                         key={att.key || idx}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-background border border-border text-xs"
-                      >
-                        <FileText className="w-4 h-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
-                        <a
-                          href={resolveStorageUrl(att.key)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="max-w-[180px] truncate text-foreground hover:underline inline-flex items-center gap-1"
-                        >
-                          <span>{att.name}</span>
-                          <ExternalLink className="w-3 h-3 shrink-0 text-muted-foreground" strokeWidth={1.5} />
-                        </a>
-                        <button
-                          type="button"
-                          onClick={() => onRemoveAttachment?.(att.key)}
-                          aria-label={t('common.delete')}
-                          className="text-muted-foreground hover:text-destructive p-0.5 rounded transition-colors cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5" strokeWidth={1.5} />
-                        </button>
-                      </div>
+                        attachment={att}
+                        variant="editor"
+                        onRemove={onRemoveAttachment}
+                      />
                     ))}
                   </div>
                 )}
@@ -461,6 +577,7 @@ export const StockInCreateModal = ({
                           : rowSerialCount === rowQty && rowQty > 0
                             ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
                             : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30';
+                        const masterLocks = getMasterFieldLocks(row);
 
                         return (
                           <div
@@ -657,6 +774,101 @@ export const StockInCreateModal = ({
                                   </label>
                                 </div>
 
+                                <div className="pt-2 border-t border-border/40 space-y-2">
+                                  <span className="text-[11px] font-medium text-muted-foreground block">
+                                    {t('stockIn.manualDialog.masterFieldsTitle')}
+                                  </span>
+                                  <div className="grid grid-cols-3 gap-2">
+                                    <label className="space-y-1 text-xs">
+                                      <div className="flex items-center justify-between gap-1">
+                                        <span className="text-muted-foreground block">
+                                          {t('items.dialogs.source')}
+                                        </span>
+                                        {masterLocks.source && (
+                                          <span
+                                            title={t('stockIn.manualDialog.masterFieldLockedTitle')}
+                                            className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground"
+                                          >
+                                            <Lock className="w-2.5 h-2.5" strokeWidth={1.75} aria-hidden="true" />
+                                            {t('stockIn.manualDialog.masterFieldLockedHint')}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <select
+                                        aria-label={t('items.dialogs.source')}
+                                        value={row.source || ''}
+                                        disabled={isSubmitting || masterLocks.source}
+                                        onChange={(e) =>
+                                          onUpdateLineItem?.(row.tempId, 'source', e.target.value)
+                                        }
+                                        className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs text-foreground cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-1 focus:ring-ring"
+                                      >
+                                        <option value="">{t('items.dialogs.selectSource')}</option>
+                                        <option value="Local">{t('items.sources.local')}</option>
+                                        <option value="Import">{t('items.sources.import')}</option>
+                                        {row.source &&
+                                          row.source !== 'Local' &&
+                                          row.source !== 'Import' && (
+                                            <option value={row.source}>{row.source}</option>
+                                          )}
+                                      </select>
+                                    </label>
+
+                                    <label className="space-y-1 text-xs">
+                                      <div className="flex items-center justify-between gap-1">
+                                        <span className="text-muted-foreground block">
+                                          {t('items.dialogs.category')}
+                                        </span>
+                                        {masterLocks.category_id && (
+                                          <span
+                                            title={t('stockIn.manualDialog.masterFieldLockedTitle')}
+                                            className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground"
+                                          >
+                                            <Lock className="w-2.5 h-2.5" strokeWidth={1.75} aria-hidden="true" />
+                                            {t('stockIn.manualDialog.masterFieldLockedHint')}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <select
+                                        aria-label={t('items.dialogs.category')}
+                                        value={row.category_id || ''}
+                                        disabled={isSubmitting || masterLocks.category_id}
+                                        onChange={(e) =>
+                                          onUpdateLineItem?.(
+                                            row.tempId,
+                                            'category_id',
+                                            e.target.value
+                                          )
+                                        }
+                                        className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs text-foreground cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-1 focus:ring-ring"
+                                      >
+                                        <option value="">{t('items.dialogs.selectCategory')}</option>
+                                        {categories.map((cat) => (
+                                          <option key={cat.id} value={cat.id}>
+                                            {cat.name}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    </label>
+
+                                    <LineItemImageField
+                                      inputId={`desktop-item-image-${row.tempId}`}
+                                      imageUrl={row.image_url || ''}
+                                      locked={masterLocks.image_url}
+                                      uploading={uploadingItemImageRowId === row.tempId}
+                                      disabled={isSubmitting}
+                                      compact={true}
+                                      onUploadFile={(file) =>
+                                        onUploadLineItemImage?.(row.tempId, file)
+                                      }
+                                      onClearImage={() =>
+                                        onUpdateLineItem?.(row.tempId, 'image_url', '')
+                                      }
+                                      t={t}
+                                    />
+                                  </div>
+                                </div>
+
                                 <div className="pt-2 border-t border-border/40">
                                   <MultiSerialInput
                                     id={`desktop-sn-${row.tempId}`}
@@ -702,6 +914,7 @@ export const StockInCreateModal = ({
                         : rowSerialCount === rowQty && rowQty > 0
                           ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
                           : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30';
+                      const masterLocks = getMasterFieldLocks(row);
 
                       return (
                         <div
@@ -890,6 +1103,101 @@ export const StockInCreateModal = ({
                                     className="h-10 text-xs rounded-md bg-background"
                                   />
                                 </label>
+                              </div>
+
+                              <div className="pt-2 border-t border-border/50 space-y-2.5">
+                                <span className="text-[11px] font-medium text-muted-foreground block">
+                                  {t('stockIn.manualDialog.masterFieldsTitle')}
+                                </span>
+                                <div className="grid grid-cols-1 gap-2.5">
+                                  <label className="space-y-1 text-xs">
+                                    <div className="flex items-center justify-between gap-1">
+                                      <span className="text-muted-foreground block">
+                                        {t('items.dialogs.source')}
+                                      </span>
+                                      {masterLocks.source && (
+                                        <span
+                                          title={t('stockIn.manualDialog.masterFieldLockedTitle')}
+                                          className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground"
+                                        >
+                                          <Lock className="w-2.5 h-2.5" strokeWidth={1.75} aria-hidden="true" />
+                                          {t('stockIn.manualDialog.masterFieldLockedHint')}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <select
+                                      aria-label={t('items.dialogs.source')}
+                                      value={row.source || ''}
+                                      disabled={isSubmitting || masterLocks.source}
+                                      onChange={(e) =>
+                                        onUpdateLineItem?.(row.tempId, 'source', e.target.value)
+                                      }
+                                      className="h-11 w-full rounded-md border border-input bg-background px-3 text-xs text-foreground cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-1 focus:ring-ring"
+                                    >
+                                      <option value="">{t('items.dialogs.selectSource')}</option>
+                                      <option value="Local">{t('items.sources.local')}</option>
+                                      <option value="Import">{t('items.sources.import')}</option>
+                                      {row.source &&
+                                        row.source !== 'Local' &&
+                                        row.source !== 'Import' && (
+                                          <option value={row.source}>{row.source}</option>
+                                        )}
+                                    </select>
+                                  </label>
+
+                                  <label className="space-y-1 text-xs">
+                                    <div className="flex items-center justify-between gap-1">
+                                      <span className="text-muted-foreground block">
+                                        {t('items.dialogs.category')}
+                                      </span>
+                                      {masterLocks.category_id && (
+                                        <span
+                                          title={t('stockIn.manualDialog.masterFieldLockedTitle')}
+                                          className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground"
+                                        >
+                                          <Lock className="w-2.5 h-2.5" strokeWidth={1.75} aria-hidden="true" />
+                                          {t('stockIn.manualDialog.masterFieldLockedHint')}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <select
+                                      aria-label={t('items.dialogs.category')}
+                                      value={row.category_id || ''}
+                                      disabled={isSubmitting || masterLocks.category_id}
+                                      onChange={(e) =>
+                                        onUpdateLineItem?.(
+                                          row.tempId,
+                                          'category_id',
+                                          e.target.value
+                                        )
+                                      }
+                                      className="h-11 w-full rounded-md border border-input bg-background px-3 text-xs text-foreground cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-1 focus:ring-ring"
+                                    >
+                                      <option value="">{t('items.dialogs.selectCategory')}</option>
+                                      {categories.map((cat) => (
+                                        <option key={cat.id} value={cat.id}>
+                                          {cat.name}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </label>
+
+                                  <LineItemImageField
+                                    inputId={`mobile-item-image-${row.tempId}`}
+                                    imageUrl={row.image_url || ''}
+                                    locked={masterLocks.image_url}
+                                    uploading={uploadingItemImageRowId === row.tempId}
+                                    disabled={isSubmitting}
+                                    compact={false}
+                                    onUploadFile={(file) =>
+                                      onUploadLineItemImage?.(row.tempId, file)
+                                    }
+                                    onClearImage={() =>
+                                      onUpdateLineItem?.(row.tempId, 'image_url', '')
+                                    }
+                                    t={t}
+                                  />
+                                </div>
                               </div>
 
                               <div className="pt-2 border-t border-border/50">
