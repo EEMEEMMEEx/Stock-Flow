@@ -1,5 +1,12 @@
 # Changelog
 
+## [2026-12-02 11:07] - v1.43.1
+- **Files Modified:** `src/i18n/locales/th.js`, `supabase/migrations/114_update_scrap_view_permission_label.sql`, `package.json`, `CHANGELOG.md`
+- **Changes:**
+  - **Clean Up `/scrap` Thai UI Labels (`src/i18n/locales/th.js`)**: ปรับข้อความเมนู Sidebar (`nav.scrap`) และหัวข้อหน้า (`scrap.title`) เป็น `"ของเสียหาย/ซ่อมไม่ได้"` และปรับคำอธิบายรอง (`scrap.subtitle`) เป็น `"ทะเบียนพัสดุชำรุดเสียหาย ส่งซ่อมไม่ได้ หรือแทงจำหน่าย"` โดยคงคีย์ i18n, route (`/scrap`), และโครงสร้างเดิมทั้งหมด
+  - **Update `scrap.view` Permission Display Label (`supabase/migrations/114_update_scrap_view_permission_label.sql`)**: เพิ่ม forward migration แบบ idempotent เพื่ออัปเดต `public.permissions` ของ `scrap.view` (`name = 'ดูรายการของเสียหาย/ซ่อมไม่ได้'`, `description = 'สิทธิ์เข้าถึงหน้ารวมศูนย์ของเสียและพัสดุชำรุด (Scrap & Salvage)'`) ให้สอดคล้องกับหน้า `/scrap` และรันยืนยันผลบนฐานข้อมูลจริงแล้ว
+  - **Verification & Version Bump (`package.json`, `CHANGELOG.md`)**: ตรวจ `check:i18n`, `test` (164/164), `lint` และ `build` ผ่านทั้งหมด และปรับเวอร์ชันจาก `v1.43.0` เป็น `v1.43.1` (PATCH)
+
 ## [2026-12-02 08:55] - v1.43.0
 - **Files Modified:** `supabase/migrations/113_stock_in_approvers_config_and_enforcement.sql`, `scripts/verify-migration-113.mjs`, `scripts/apply-migration-113.mjs`, `src/lib/stockInApprovers.js`, `src/lib/stockInApprovers.test.js`, `src/lib/pdf-signatures.js`, `scripts/verify-pdf-signatures.mjs`, `src/lib/stockInReceiptPdfData.js`, `src/lib/stockInReceiptPdfData.test.js`, `src/lib/pdf-report-shared.jsx`, `src/lib/stockInReceiptPdf.jsx`, `src/components/settings/StockInApproverManager.jsx`, `src/pages/Settings.jsx`, `src/pages/StockIn.jsx`, `src/i18n/locales/th.js`, `src/i18n/locales/en.js`, `scripts/verify-stock-in-receipt-pdf.mjs`, `docs/stock-in-approver-system-plan.md`, `package.json`, `CHANGELOG.md`
 - **Changes:**
