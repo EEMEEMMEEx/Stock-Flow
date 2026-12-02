@@ -23,6 +23,7 @@ import { uploadFileToR2, resolveStorageUrl, extractStorageKey, handleStorageImag
 import { useTranslation } from '@/i18n';
 import { isSchemaMismatchError, cleanRpcMessage } from '@/lib/rpcErrors';
 import { validateItemEditPayload } from '@/lib/itemValidation';
+import { executeItemStockAdjustment } from '@/lib/itemStockAdjustment';
 import { extractItemSerials } from '@/lib/stockInSerials';
 
 const isMissingSerialRelationError = (error) => {
@@ -533,67 +534,14 @@ const Items = () => {
         throw new Error('Update failed: 0 rows affected. You may not have permission to edit this item or the record was not found.');
       }
 
-      // 2. Execute Stock Adjustment if changed
       if (isStockChanged) {
-        const { data: rpcData, error: rpcError } = await supabase.rpc('adjust_item_current_stock', {
-          p_item_id: selectedItem.id,
-          p_project_id: adjustProjectId,
-          p_new_quantity: parsedNewStock,
-          p_reason: stockAdjustReason.trim(),
-          p_actor_id: profile?.id || null
+        const rpcData = await executeItemStockAdjustment(supabase, {
+          itemId: selectedItem.id,
+          projectId: adjustProjectId,
+          newQuantity: parsedNewStock,
+          reason: stockAdjustReason,
+          actorId: profile?.id || null
         });
-
-        if (rpcError) {
-          console.warn('[Items] RPC adjust_item_current_stock error, attempting fallback:', rpcError);
-          const diff = parsedNewStock - currentStockQty;
-          if (diff > 0) {
-            const { data: inOrder, error: inOrderErr } = await supabase
-              .from('stock_in_orders')
-              .insert([{
-                project_id: adjustProjectId,
-                created_by: profile?.id || null,
-                received_date: new Date().toISOString().split('T')[0],
-                notes: `Stock balance adjusted (+${diff} ${formData.unit}) | Reason: ${stockAdjustReason.trim()}`
-              }])
-              .select().single();
-            if (!inOrderErr && inOrder) {
-              await supabase.from('stock_in_items').insert([{
-                order_id: inOrder.id,
-                item_id: selectedItem.id,
-                quantity: diff,
-                notes: `Stock balance increased | Reason: ${stockAdjustReason.trim()}`
-              }]);
-              await supabase.from('stock_transactions').insert([{
-                project_id: adjustProjectId,
-                item_id: selectedItem.id,
-                quantity: diff,
-                transaction_type: 'stock_in',
-                notes: `Stock balance increased (+${diff} ${formData.unit}) | Reason: ${stockAdjustReason.trim()}`,
-                created_by: profile?.id || null
-              }]);
-            }
-          } else if (diff < 0) {
-            await supabase.from('stock_transactions').insert([{
-              project_id: adjustProjectId,
-              item_id: selectedItem.id,
-              quantity: Math.abs(diff),
-              transaction_type: 'stock_out',
-              notes: `Stock balance decreased (-${Math.abs(diff)} ${formData.unit}) | Reason: ${stockAdjustReason.trim()}`,
-              created_by: profile?.id || null
-            }]);
-          }
-
-          // Insert audit log
-          await supabase.from('stock_adjustment_logs').insert([{
-            item_id: selectedItem.id,
-            project_id: adjustProjectId,
-            previous_quantity: currentStockQty,
-            new_quantity: parsedNewStock,
-            difference: diff,
-            reason: stockAdjustReason.trim(),
-            created_by: profile?.id || null
-          }]);
-        }
         toast.success(rpcData?.message || t('items.toasts.stockAdjustedSuccess', { current: currentStockQty, newQty: parsedNewStock, unit: formData.unit }));
       } else {
         toast.success(t('items.toasts.itemUpdatedSuccess'));

@@ -1,7 +1,7 @@
 {
   "name": "stock-flow-app",
   "private": true,
-  "version": "1.44.0",
+  "version": "1.44.1",
   "type": "module",
   "engines": {
     "node": "24.x"
@@ -11,7 +11,7 @@
     "tunnel": "cloudflared tunnel --url http://localhost:5173",
     "build": "vite build",
     "lint": "eslint .",
-    "test": "node --test src/lib/orderHistoryAuth.test.js src/lib/__tests__/chunkErrorRecovery.test.js src/lib/__tests__/geminiApiKeyStorage.test.js src/lib/__tests__/superPermissionsSync.test.js src/lib/stockInSerials.test.js src/lib/stockInSearch.test.js src/lib/stockInSubmission.test.js src/lib/stockInImport.test.js src/lib/stockInCatalogSearch.test.js src/lib/stockInApprovers.test.js src/lib/stockInReceiptPdfData.test.js src/lib/__tests__/webPushCrypto.test.js src/lib/__tests__/webPushDispatch.test.js src/lib/scrapSerial.test.js src/lib/superRevert.test.js src/lib/checkoutDisplay.test.js src/lib/withdrawalStock.test.js src/lib/__tests__/r2Storage.test.js src/lib/balanceReportPdfData.test.js src/lib/reportPdfData.test.js src/lib/itemValidation.test.js",
+    "test": "node --test src/lib/orderHistoryAuth.test.js src/lib/__tests__/chunkErrorRecovery.test.js src/lib/__tests__/geminiApiKeyStorage.test.js src/lib/__tests__/superPermissionsSync.test.js src/lib/stockInSerials.test.js src/lib/stockInSearch.test.js src/lib/stockInSubmission.test.js src/lib/stockInImport.test.js src/lib/stockInCatalogSearch.test.js src/lib/stockInApprovers.test.js src/lib/stockInReceiptPdfData.test.js src/lib/__tests__/webPushCrypto.test.js src/lib/__tests__/webPushDispatch.test.js src/lib/scrapSerial.test.js src/lib/superRevert.test.js src/lib/checkoutDisplay.test.js src/lib/withdrawalStock.test.js src/lib/__tests__/r2Storage.test.js src/lib/balanceReportPdfData.test.js src/lib/reportPdfData.test.js src/lib/itemValidation.test.js src/lib/itemStockAdjustment.test.js",
     "test:e2e": "playwright test",
     "test:order-history-auth": "node --test src/lib/orderHistoryAuth.test.js",
     "test:chunk-recovery": "node --test src/lib/__tests__/chunkErrorRecovery.test.js",
@@ -73,6 +73,8 @@
     "verify:migration-112": "node scripts/verify-migration-112.mjs",
     "apply:migration-113": "node scripts/apply-migration-113.mjs",
     "verify:migration-113": "node scripts/verify-migration-113.mjs",
+    "apply:migration-118": "node scripts/apply-migration-118.mjs",
+    "verify:migration-118": "node scripts/verify-migration-118.mjs",
     "test:stock-in-submission": "node --test src/lib/stockInSubmission.test.js",
     "test:stock-in-import": "node --test src/lib/stockInImport.test.js",
     "test:web-push": "node --test src/lib/__tests__/webPushCrypto.test.js src/lib/__tests__/webPushDispatch.test.js",
