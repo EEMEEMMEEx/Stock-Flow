@@ -12,6 +12,7 @@ import { useTranslation } from '@/i18n';
 import { applyCheckoutOrdersScope, canAccessCheckoutRecord, filterCheckoutOrders } from '@/lib/orderHistoryAuth';
 import { canRequesterCancelPendingOrder } from '@/lib/checkoutPendingCancel';
 import { cleanRpcMessage, isSchemaMismatchError } from '@/lib/rpcErrors';
+import { usePendingApprovalFollowUp } from '@/hooks/usePendingApprovalFollowUp';
 
 import CheckoutPosTerminal from '@/components/checkouts/CheckoutPosTerminal';
 import CheckoutActiveList from '@/components/checkouts/CheckoutActiveList';
@@ -62,6 +63,16 @@ const Checkouts = () => {
   const [items, setItems] = useState([]);
   const [rawBalances, setRawBalances] = useState([]);
   const [orders, setOrders] = useState([]);
+
+  const authContext = useMemo(
+    () => ({ user, profile, isAdmin, isSuperAdmin, can, canAny, permissions }),
+    [user, profile, isAdmin, isSuperAdmin, can, canAny, permissions]
+  );
+  const { getOrderFollowUp: getPendingFollowUp } = usePendingApprovalFollowUp({
+    kind: 'checkout',
+    orders,
+    authContext,
+  });
 
   // Modal states
   const [selectedOrderForReturn, setSelectedOrderForReturn] = useState(null);
@@ -682,6 +693,7 @@ const Checkouts = () => {
           canApprove={canApprove}
           canReject={canReject}
           currentUserId={user?.id || null}
+          getPendingFollowUp={getPendingFollowUp}
           onOpenApproveModal={handleOpenApproveModal}
           onOpenRejectModal={handleOpenRejectModal}
           onOpenDetailModal={handleOpenDetailModal}
@@ -807,6 +819,7 @@ const Checkouts = () => {
           setSelectedOrderForDetail(null);
         }}
         order={selectedOrderForDetail}
+        pendingFollowUp={selectedOrderForDetail ? getPendingFollowUp(selectedOrderForDetail) : null}
         canReturn={canReturn || (Boolean(user?.id) && (selectedOrderForDetail?.borrower_id === user?.id || selectedOrderForDetail?.created_by === user?.id))}
         canExtend={canExtend}
         canApprove={canApprove}

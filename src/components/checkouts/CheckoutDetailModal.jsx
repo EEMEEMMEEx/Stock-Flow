@@ -23,6 +23,7 @@ import { REVERT_KINDS, formatRevertDate } from '@/lib/superRevert';
 import { formatProjectLocation } from '@/lib/checkoutDisplay';
 import { resolveDefectiveSerial } from '@/lib/scrapSerial';
 import { resolveStorageUrl, handleStorageImageError } from '@/lib/r2Storage';
+import PendingApprovalOverdueNotice, { PendingOverdueBadge } from '@/components/common/PendingApprovalOverdueNotice';
 
 /**
  * public.profiles has NO email column (canonical emails live in auth.users only),
@@ -180,6 +181,7 @@ const CheckoutDetailModal = ({
   isOpen,
   onClose,
   order,
+  pendingFollowUp = null,
   canReturn = true,
   canExtend = true,
   canApprove = false,
@@ -563,10 +565,13 @@ const CheckoutDetailModal = ({
             {order.status === 'cancelled' ? (
               <StatusBadge status="cancelled" size="lg" />
             ) : order.status === 'pending' ? (
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5" />
-                <span>{t('checkouts.statusPending', 'รอตรวจสอบ')}</span>
-              </span>
+              <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+                <PendingOverdueBadge evaluation={pendingFollowUp?.evaluation} />
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5" />
+                  <span>{t('checkouts.statusPending', 'รอตรวจสอบ')}</span>
+                </span>
+              </div>
             ) : order.status === 'rejected' ? (
               <span className="px-3 py-1 rounded-full text-xs font-bold bg-destructive/15 text-destructive border border-destructive/30 flex items-center gap-1.5">
                 <XCircle className="w-3.5 h-3.5" />
@@ -592,6 +597,10 @@ const CheckoutDetailModal = ({
                 <span className="text-[11px] text-amber-700/80 dark:text-amber-400/80">{t('checkouts.pendingStockNotice', 'สต็อกคงเหลือจะถูกตัดเมื่อเจ้าหน้าที่คลังตรวจสอบและยืนยันจ่ายพัสดุ')}</span>
               </div>
             </div>
+          )}
+
+          {order.status === 'pending' && pendingFollowUp?.evaluation?.isPending && (
+            <PendingApprovalOverdueNotice followUp={pendingFollowUp} variant="detail" />
           )}
 
           {order.status === 'rejected' && (

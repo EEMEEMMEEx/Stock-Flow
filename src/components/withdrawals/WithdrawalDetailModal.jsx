@@ -10,9 +10,11 @@ import { useTranslation } from '@/i18n';
 import { getWarehouseLabel } from '@/lib/withdrawalStock';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { REVERT_KINDS } from '@/lib/superRevert';
+import PendingApprovalOverdueNotice, { PendingOverdueBadge } from '@/components/common/PendingApprovalOverdueNotice';
 
 const WithdrawalDetailModal = ({
   order,
+  pendingFollowUp = null,
   orderDetails = [],
   stockRows = [],
   projects = [],
@@ -70,7 +72,8 @@ const WithdrawalDetailModal = ({
             </div>
 
             {/* Status Icon Badge */}
-            <div className="shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {isPending && <PendingOverdueBadge evaluation={pendingFollowUp?.evaluation} />}
               <StatusBadge
                 status={order.status}
                 has_shortage={hasShortage}
@@ -120,6 +123,10 @@ const WithdrawalDetailModal = ({
         </DialogHeader>
 
         <div className="min-w-0 py-3 space-y-4 flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1">
+          {isPending && pendingFollowUp?.evaluation?.isPending && (
+            <PendingApprovalOverdueNotice followUp={pendingFollowUp} variant="detail" />
+          )}
+
           {/* Order Metadata Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-muted/40 dark:bg-muted/20 p-4 rounded-xl border border-border text-xs">
             <div className="space-y-1">

@@ -11,6 +11,7 @@ import { format } from 'date-fns';
 import { useTranslation } from '@/i18n';
 import { formatProjectLocation } from '@/lib/checkoutDisplay';
 import { canRequesterCancelPendingOrder } from '@/lib/checkoutPendingCancel';
+import PendingApprovalOverdueNotice, { PendingOverdueBadge } from '@/components/common/PendingApprovalOverdueNotice';
 
 const CheckoutPendingList = ({
   orders = [],
@@ -18,6 +19,7 @@ const CheckoutPendingList = ({
   canApprove = false,
   canReject = false,
   currentUserId = null,
+  getPendingFollowUp = null,
   onOpenApproveModal,
   onOpenRejectModal,
   onOpenDetailModal,
@@ -149,24 +151,33 @@ const CheckoutPendingList = ({
             const showOwnerCancel = Boolean(
               onOpenRequesterCancelModal && canRequesterCancelPendingOrder(order, currentUserId)
             );
+            const followUp = getPendingFollowUp?.(order) || null;
+            const isOverdue = Boolean(followUp?.evaluation?.isOverdue);
 
             return (
               <Card 
                 key={order.id}
-                className="rounded-xl bg-card border border-border/70 hover:border-border hover:shadow-md transition-all flex flex-col justify-between overflow-hidden"
+                className={`rounded-xl bg-card border hover:shadow-md transition-all flex flex-col justify-between overflow-hidden ${
+                  isOverdue
+                    ? 'border-rose-500/45 hover:border-rose-500/70'
+                    : 'border-border/70 hover:border-border'
+                }`}
               >
                 <div>
                   {/* Top Card Badge Header */}
-                  <div className="p-3.5 border-b border-border/50 flex items-center justify-between bg-muted/20">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-xs text-foreground">
+                  <div className="p-3.5 border-b border-border/50 flex items-center justify-between gap-2 bg-muted/20">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-mono font-bold text-xs text-foreground truncate">
                         {order.order_number}
                       </span>
                     </div>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/20 flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      <span>{t('checkouts.statusPending', 'รอตรวจสอบ')}</span>
-                    </span>
+                    <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+                      <PendingOverdueBadge evaluation={followUp?.evaluation} showElapsed={false} />
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/20 flex items-center gap-1">
+                        <Clock className="w-3 h-3" />
+                        <span>{t('checkouts.statusPending', 'รอตรวจสอบ')}</span>
+                      </span>
+                    </div>
                   </div>
 
                   {/* Body Content */}
@@ -235,6 +246,11 @@ const CheckoutPendingList = ({
                         <span className="font-semibold text-foreground mr-1">{t('checkouts.purpose', 'วัตถุประสงค์')}:</span>
                         {order.purpose}
                       </div>
+                    )}
+
+                    {/* Pending Approver Follow-Up & Overdue Alert */}
+                    {followUp && (
+                      <PendingApprovalOverdueNotice followUp={followUp} variant="compact" />
                     )}
 
                     {/* Items Summary */}

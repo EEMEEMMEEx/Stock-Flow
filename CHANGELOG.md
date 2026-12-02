@@ -1,5 +1,18 @@
 # Changelog
 
+## [2026-12-02 16:40] - v1.45.1
+- **Files Modified:** `supabase/migrations/119_pending_approval_approvers_rpc.sql`, `scripts/apply-migration-119.mjs`, `src/lib/pendingApprovalOverdue.js`, `src/lib/pendingApprovalOverdue.test.js`, `src/hooks/usePendingApprovalFollowUp.js`, `package.json`, `CHANGELOG.md`
+- **Changes:**
+  - **Exclude System Administrator (`SUPER`) & Expose Operational Approver Emails (`119_pending_approval_approvers_rpc.sql`, `pendingApprovalOverdue.js`, `usePendingApprovalFollowUp.js`)**: เพิ่ม guarded `SECURITY DEFINER` RPC `public.get_pending_approval_approvers(p_kind TEXT)` คืนชื่อ บทบาท เบอร์โทร และอีเมลจาก `auth.users` เฉพาะผู้อนุมัติปฏิบัติงาน (ตัด `SUPER` / `System Administrator` และ `admin@stockflow.com` ออกทั้งฝั่ง SQL และ Client) โดยอนุญาตเฉพาะผู้ที่มีสิทธิ์อนุมัติหรือมีคำขอ `pending` ของตนเองจริง แทน `get_user_emails` ที่ถูกลบใน Migration 98
+  - **Tests & Version Bump (`pendingApprovalOverdue.test.js`, `package.json`, `CHANGELOG.md`)**: เพิ่ม unit tests ตรวจการตัด `System Administrator` และการคืนค่า `email`/`phone` จาก RPC พร้อมปรับเวอร์ชันจาก `v1.45.0` เป็น `v1.45.1` (PATCH)
+
+## [2026-12-02 16:30] - v1.45.0
+- **Files Modified:** `src/lib/pendingApprovalOverdue.js`, `src/lib/pendingApprovalOverdue.test.js`, `src/hooks/usePendingApprovalFollowUp.js`, `src/components/common/PendingApprovalOverdueNotice.jsx`, `src/pages/Checkouts.jsx`, `src/components/checkouts/CheckoutPendingList.jsx`, `src/components/checkouts/CheckoutDetailModal.jsx`, `src/pages/Withdrawals.jsx`, `src/components/withdrawals/WithdrawalOrdersList.jsx`, `src/components/withdrawals/WithdrawalDetailModal.jsx`, `src/i18n/locales/en.js`, `src/i18n/locales/th.js`, `docs/pending-approval-overdue-implementation-plan.md`, `package.json`, `CHANGELOG.md`
+- **Changes:**
+  - **Shared Pending Approver Follow-Up & Overdue Logic (`pendingApprovalOverdue.js`, `usePendingApprovalFollowUp.js`)**: เพิ่มโมดูลกลางกำหนดเกณฑ์เริ่มต้น `DEFAULT_PENDING_APPROVAL_OVERDUE_HOURS = 24` (รองรับ override ผ่าน `system_settings.pending_approval_overdue_hours` หรือ `VITE_PENDING_APPROVAL_OVERDUE_HOURS`), ดึงรายชื่อผู้อนุมัติที่รับผิดชอบจาก RBAC เดิม (`profiles`, `roles`, `permissions`, `role_permissions`) พร้อมเบอร์โทรและอีเมลผ่าน `get_user_emails` เฉพาะเมื่อผู้ใช้มีคำขอ `pending` ที่ได้รับอนุญาตให้เข้าถึงตาม `orderHistoryAuth.js` และไม่แสดงข้อมูลผู้อนุมัติสำหรับสถานะ `approved`/`active`/`completed`/`rejected`/`cancelled`
+  - **Shared UI & Integration on `/checkouts` (Pending Tab) and `/withdrawals` (`PendingApprovalOverdueNotice.jsx`, `CheckoutPendingList.jsx`, `CheckoutDetailModal.jsx`, `WithdrawalOrdersList.jsx`, `WithdrawalDetailModal.jsx`, `en.js`, `th.js`)**: แสดงชื่อผู้อนุมัติพร้อมลิงก์ `tel:`/`mailto:` และปุ่ม Copy ทันทีเมื่อคำขอมีสถานะ `pending` ทั้งในรายการและ Detail Modal และเพิ่มป้าย `Overdue` (`รออนุมัติเกินกำหนด`) พร้อมไฮไลต์สีแดงและระยะเวลาที่รอ (เช่น `waiting 2d 3h` / `รอแล้ว 2 วัน 3 ชม.`) เมื่อรออนุมัติเกินเกณฑ์ที่ตั้งไว้ รองรับ TH/EN, Light/Dark mode และ Responsive layout
+  - **Tests & Version Bump (`pendingApprovalOverdue.test.js`, `package.json`, `CHANGELOG.md`)**: เพิ่ม unit tests ครอบคลุม threshold, boundary, status gating, RBAC approver resolution และสิทธิ์การเข้าถึง พร้อมปรับเวอร์ชันจาก `v1.44.1` เป็น `v1.45.0` (MINOR)
+
 ## [2026-12-02 15:26] - v1.44.1
 - **Files Modified:** `supabase/migrations/118_fix_adjust_item_current_stock_rpc.sql`, `scripts/verify-migration-118.mjs`, `scripts/apply-migration-118.mjs`, `src/lib/itemStockAdjustment.js`, `src/lib/itemStockAdjustment.test.js`, `src/pages/Items.jsx`, `docs/fix-adjust-item-current-stock-implementation-plan.md`, `package.json`, `CHANGELOG.md`
 - **Changes:**

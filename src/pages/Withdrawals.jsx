@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { ShoppingCart, ClipboardList } from 'lucide-react';
@@ -8,6 +8,7 @@ import { useTranslation } from '@/i18n';
 import { toSafeFileToken } from '@/lib/utils';
 import { isSchemaMismatchError } from '@/lib/rpcErrors';
 import { applyWithdrawalOrdersScope, canAccessWithdrawalRecord, filterWithdrawalOrders } from '@/lib/orderHistoryAuth';
+import { usePendingApprovalFollowUp } from '@/hooks/usePendingApprovalFollowUp';
 import { ALL_WAREHOUSES, buildCartKey, buildWarehouseMap, clampQuantity, getWarehouseBalance, getWarehouseLabel, getWarehousesForItem, pickDefaultWarehouse, resolveSourceWarehouse } from '@/lib/withdrawalStock';
 import toast from 'react-hot-toast';
 
@@ -63,6 +64,15 @@ const Withdrawals = () => {
 
   // Core Data States
   const [orders, setOrders] = useState([]);
+  const authContext = useMemo(
+    () => ({ user, profile, isAdmin, isSuperAdmin, can, canAny, permissions }),
+    [user, profile, isAdmin, isSuperAdmin, can, canAny, permissions]
+  );
+  const { getOrderFollowUp: getPendingFollowUp } = usePendingApprovalFollowUp({
+    kind: 'withdrawal',
+    orders,
+    authContext,
+  });
   const [loading, setLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -1164,6 +1174,7 @@ const Withdrawals = () => {
           canReject={canReject}
           canComplete={canComplete}
           canCancel={canCancel}
+          getPendingFollowUp={getPendingFollowUp}
           onOpenPosMode={() => setActiveTab('pos')}
           onViewOrderDetails={viewOrderDetails}
           onDownloadPDF={handleDownloadPDF}
@@ -1182,6 +1193,7 @@ const Withdrawals = () => {
         isOpen={isDetailsModalOpen}
         onClose={() => setIsDetailsModalOpen(false)}
         order={selectedOrder}
+        pendingFollowUp={selectedOrder ? getPendingFollowUp(selectedOrder) : null}
         orderDetails={orderDetails}
         stockRows={orderStockRows}
         projects={projects}

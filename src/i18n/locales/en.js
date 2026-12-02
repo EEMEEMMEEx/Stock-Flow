@@ -2620,5 +2620,28 @@ export default {
     "superOnlyNote": "Only System Administrator (SUPER) can access the system during maintenance.",
     "superBanner": "Maintenance Mode is ACTIVE — Regular users are blocked from accessing the system.",
     "manageInSettings": "Manage"
+  },
+  "pendingApprovalOverdue": {
+    "badge": "Overdue",
+    "waitingDaysHours": "waiting {{days}}d {{hours}}h",
+    "waitingDays": "waiting {{days}}d",
+    "waitingHoursMinutes": "waiting {{hours}}h {{minutes}}m",
+    "waitingHours": "waiting {{hours}}h",
+    "waitingMinutes": "waiting {{minutes}}m",
+    "pendingApproverTitle": "Pending Approval By",
+    "pendingApproverSubtitle": "You can contact the approver below to follow up",
+    "followUpTitle": "Approval Overdue",
+    "followUpSubtitle": "Waiting over {{hours}}h — follow up with the approver below",
+    "approversLabel": "Responsible Approver(s)",
+    "moreApprovers": "+{{count}} more approver(s)",
+    "showLessApprovers": "Show fewer",
+    "noApproverFound": "Please contact an administrator to follow up",
+    "callApprover": "Call {{name}}",
+    "emailApprover": "Email {{name}}",
+    "copyPhone": "Copy phone number",
+    "copyEmail": "Copy email address",
+    "phoneCopied": "Phone number copied",
+    "emailCopied": "Email copied",
+    "copyFailed": "Copy failed"
   }
 };

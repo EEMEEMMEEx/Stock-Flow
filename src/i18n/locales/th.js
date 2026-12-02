@@ -2620,5 +2620,28 @@ export default {
     "superOnlyNote": "เฉพาะผู้ดูแลระบบสูงสุด เท่านั้นที่สามารถเข้าใช้งานได้ระหว่างปิดปรับปรุง",
     "superBanner": "กำลังเปิด Maintenance Mode — ผู้ใช้ทั่วไปไม่สามารถเข้าใช้งานระบบได้",
     "manageInSettings": "จัดการ"
+  },
+  "pendingApprovalOverdue": {
+    "badge": "รออนุมัติเกินกำหนด",
+    "waitingDaysHours": "รอแล้ว {{days}} วัน {{hours}} ชม.",
+    "waitingDays": "รอแล้ว {{days}} วัน",
+    "waitingHoursMinutes": "รอแล้ว {{hours}} ชม. {{minutes}} นาที",
+    "waitingHours": "รอแล้ว {{hours}} ชม.",
+    "waitingMinutes": "รอแล้ว {{minutes}} นาที",
+    "pendingApproverTitle": "ผู้รับผิดชอบอนุมัติ",
+    "pendingApproverSubtitle": "สามารถติดต่อผู้อนุมัติด้านล่างเพื่อติดตามคำขอได้",
+    "followUpTitle": "รออนุมัติเกินกำหนด",
+    "followUpSubtitle": "รออนุมัติเกิน {{hours}} ชม. แล้ว สามารถติดต่อติดตามผู้อนุมัติด้านล่างได้ทันที",
+    "approversLabel": "ผู้อนุมัติที่รับผิดชอบ",
+    "moreApprovers": "ดูเพิ่มอีก +{{count}} คน",
+    "showLessApprovers": "ย่อรายชื่อ",
+    "noApproverFound": "กรุณาติดต่อผู้ดูแลระบบเพื่อติดตามคำขอ",
+    "callApprover": "โทรหา {{name}}",
+    "emailApprover": "ส่งอีเมลถึง {{name}}",
+    "copyPhone": "คัดลอกเบอร์โทรศัพท์",
+    "copyEmail": "คัดลอกอีเมล",
+    "phoneCopied": "คัดลอกเบอร์โทรศัพท์แล้ว",
+    "emailCopied": "คัดลอกอีเมลแล้ว",
+    "copyFailed": "คัดลอกไม่สำเร็จ"
   }
 };

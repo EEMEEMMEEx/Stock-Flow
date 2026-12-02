@@ -1,0 +1,83 @@
+import { execSync } from 'child_process';
+import * as dotenv from 'dotenv';
+import fs from 'fs';
+import path from 'path';
+
+dotenv.config();
+
+// Usage:
+//   node scripts/apply-migration-119.mjs --dry-run
+//   node scripts/apply-migration-119.mjs --yes
+
+const args = new Set(process.argv.slice(2));
+const isDryRun = args.has('--dry-run');
+const isConfirmed = args.has('--yes');
+
+const projectRef = process.env.VITE_SUPABASE_URL
+  ? new URL(process.env.VITE_SUPABASE_URL).hostname.split('.')[0]
+  : 'vrnutseacyejnzwcfamv';
+
+const migrationFile = path.resolve(
+  'supabase/migrations/119_pending_approval_approvers_rpc.sql'
+);
+const dryRunFile = path.resolve('supabase/.temp/119_dry_run.sql');
+
+function resolveDbUrl() {
+  if (process.env.SUPABASE_DB_URL) return process.env.SUPABASE_DB_URL;
+
+  const password = process.env.SUPABASE_DB_PASSWORD;
+  const poolerPath = path.resolve('supabase/.temp/pooler-url');
+  if (password && fs.existsSync(poolerPath)) {
+    const pooler = fs.readFileSync(poolerPath, 'utf8').trim();
+    if (pooler) {
+      const connection = new URL(pooler);
+      connection.password = password;
+      return connection.toString();
+    }
+  }
+  return null;
+}
+
+function buildDryRunScript() {
+  const lines = fs.readFileSync(migrationFile, 'utf8').split(/\r?\n/);
+  let replaced = false;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (lines[i].trim() === 'COMMIT;') {
+      lines[i] = lines[i].replace('COMMIT;', 'ROLLBACK;');
+      replaced = true;
+      break;
+    }
+  }
+  if (!replaced) {
+    throw new Error('Could not find COMMIT; in migration');
+  }
+  fs.mkdirSync(path.dirname(dryRunFile), { recursive: true });
+  fs.writeFileSync(dryRunFile, lines.join('\n'), 'utf8');
+  return dryRunFile;
+}
+
+function main() {
+  const fileToRun = isDryRun ? buildDryRunScript() : migrationFile;
+  console.log('Migration 119 (Pending approval approvers contact RPC) - project ' + projectRef);
+  console.log('File: ' + fileToRun + (isDryRun ? ' [DRY RUN: Ends in ROLLBACK]' : ''));
+
+  if (!isDryRun && !isConfirmed) {
+    console.error('Cancelled: Pass --yes to apply to live database or --dry-run for non-destructive check');
+    process.exit(2);
+  }
+
+  const dbUrl = resolveDbUrl();
+  const queryCommand = dbUrl
+    ? 'npx supabase db query --db-url "' + dbUrl + '" --file "' + fileToRun + '"'
+    : 'npx supabase db query --linked --project-ref ' + projectRef + ' --file "' + fileToRun + '"';
+
+  try {
+    execSync(queryCommand, { stdio: 'inherit' });
+    console.log(isDryRun ? '\n[PASS] Dry run succeeded (rolled back cleanly).' : '\n[PASS] Migration 119 applied.');
+  } catch (err) {
+    console.error('\n[FAIL] Migration 119 execution failed:', err.message);
+    process.exit(1);
+  }
+}
+
+main();

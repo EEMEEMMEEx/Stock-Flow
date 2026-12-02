@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { Fragment, useState, useMemo } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +14,7 @@ import { useTranslation } from '@/i18n';
 import { getWarehouseLabel } from '@/lib/withdrawalStock';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { REVERT_KINDS } from '@/lib/superRevert';
+import PendingApprovalOverdueNotice, { PendingOverdueBadge } from '@/components/common/PendingApprovalOverdueNotice';
 
 const WithdrawalOrdersList = ({
   orders = [],
@@ -25,6 +26,7 @@ const WithdrawalOrdersList = ({
   canReject = false,
   canComplete = false,
   canCancel = false,
+  getPendingFollowUp = null,
   onOpenPosMode,
   onViewOrderDetails,
   onDownloadPDF,
@@ -295,10 +297,19 @@ const WithdrawalOrdersList = ({
                   .map(id => getWarehouseLabel(projects.find(p => p.id === id)))
                   .filter(Boolean);
 
+                const followUp = order.status === 'pending' ? (getPendingFollowUp?.(order) || null) : null;
+                const isOverdue = Boolean(followUp?.evaluation?.isOverdue);
+
                 return (
+                <Fragment key={order.id}>
                 <TableRow
-                  key={order.id}
-                  className="hover:bg-accent/40 transition-colors cursor-pointer"
+                  className={`transition-colors cursor-pointer ${
+                    followUp ? 'border-b-0 ' : ''
+                  }${
+                    isOverdue
+                      ? 'bg-rose-500/5 hover:bg-rose-500/10'
+                      : 'hover:bg-accent/40'
+                  }`}
                   onClick={() => onViewOrderDetails(order)}
                 >
                   {/* Date Column */}
@@ -367,17 +378,20 @@ const WithdrawalOrdersList = ({
 
                   {/* Status Column */}
                   <TableCell className="text-center">
-                    <StatusBadge
-                      status={order.status}
-                      has_shortage={order.has_shortage}
-                      is_shortage_override={order.is_shortage_override}
-                    />
-                    {order.last_reverted_at && (
-                      <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
-                        <RotateCcw className="w-2.5 h-2.5" aria-hidden="true" />
-                        {t('superRevert.revertedBadge')}
-                      </span>
-                    )}
+                    <div className="flex flex-col items-center gap-1">
+                      <StatusBadge
+                        status={order.status}
+                        has_shortage={order.has_shortage}
+                        is_shortage_override={order.is_shortage_override}
+                      />
+                      <PendingOverdueBadge evaluation={followUp?.evaluation} showElapsed={false} />
+                      {order.last_reverted_at && (
+                        <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                          <RotateCcw className="w-2.5 h-2.5" aria-hidden="true" />
+                          {t('superRevert.revertedBadge')}
+                        </span>
+                      )}
+                    </div>
                   </TableCell>
 
                   {/* Action Buttons Column */}
@@ -513,6 +527,16 @@ const WithdrawalOrdersList = ({
                     </div>
                   </TableCell>
                 </TableRow>
+                {followUp && (
+                  <TableRow
+                    className={isOverdue ? 'bg-rose-500/5 hover:bg-rose-500/5' : 'bg-muted/15 hover:bg-muted/15'}
+                  >
+                    <TableCell colSpan={6} className="pt-0 pb-3 px-3.5">
+                      <PendingApprovalOverdueNotice followUp={followUp} variant="compact" />
+                    </TableCell>
+                  </TableRow>
+                )}
+                </Fragment>
                 );
               })
             )}
