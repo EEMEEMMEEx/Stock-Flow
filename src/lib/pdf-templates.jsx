@@ -1,4 +1,4 @@
-import { Document, Page, Text, View, StyleSheet, Font, Image } from '@react-pdf/renderer';
+import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer';
 import { resolveWithdrawalRequester, resolveCheckoutBorrower, resolveDocumentNumber } from '@/lib/pdf-signatures';
 import { hasResolvableWarehouse, resolveWarehouseName } from '@/lib/withdrawalStock';
 import { resolveStorageUrl } from '@/lib/r2Storage';
@@ -10,20 +10,12 @@ import {
 } from '@/lib/reportPdfData';
 import {
   sharedReportStyles,
+  registerThaiPdfFonts,
   WarehouseCategoryReportDocument,
   CategoryGroupedReportDocument,
 } from '@/lib/pdf-report-shared';
 
-// Register Thai Font (THSarabunNew)
-Font.register({
-  family: 'THSarabunNew',
-  fonts: [
-    { src: '/fonts/THSarabunNew.ttf' },
-    { src: '/fonts/THSarabunNew Italic.ttf', fontStyle: 'italic' },
-    { src: '/fonts/THSarabunNew Bold.ttf', fontWeight: 'bold' },
-    { src: '/fonts/THSarabunNew BoldItalic.ttf', fontWeight: 'bold', fontStyle: 'italic' }
-  ]
-});
+registerThaiPdfFonts();
 
 // Styles matching the HTML template
 const styles = StyleSheet.create({

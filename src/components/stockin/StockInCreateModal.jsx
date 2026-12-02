@@ -158,6 +158,7 @@ export const StockInCreateModal = ({
                 mode="dual"
                 label={t('stockIn.projectSite')}
                 showSummaryCard={true}
+                hideProjectName={true}
               />
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-border/60">

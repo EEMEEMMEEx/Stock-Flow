@@ -5,6 +5,7 @@ import {
   resolveWithdrawalRequester,
   resolveCheckoutBorrower,
   resolveDocumentNumber,
+  resolveStockInSignatures,
 } from '../src/lib/pdf-signatures.js';
 
 const SIG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -90,6 +91,43 @@ check('docno: withdrawal fallback to #id', resolveDocumentNumber({ id: 'abcdef12
 check('docno: checkout uses order_number', resolveDocumentNumber(checkoutOrder, 'checkout'), 'CHK-202610-0001');
 check('docno: checkout uses order_number 0000', resolveDocumentNumber({ order_number: 'CHK-202610-0000' }, 'checkout'), 'CHK-202610-0000');
 check('docno: missing values -> dash', resolveDocumentNumber({}), '—');
+
+// ---------------------------------------------------------------------------
+// Case D: stock-in receipt recorder & approver signatures (/stock-in)
+// ---------------------------------------------------------------------------
+const legacyStockIn = {
+  id: '31600b12-aaaa-4bbb-8ccc-111111111111',
+  status: 'completed',
+  created_by: 'user-rec',
+  created_at: '2026-11-21T09:07:00.000Z',
+  approved_by: null,
+  approved_at: null,
+  profiles: { id: 'user-rec', full_name: 'System Administrator', signature_url: SIG },
+};
+const legacySig = resolveStockInSignatures(legacyStockIn, null);
+check('stock-in legacy: recorder name resolved', legacySig.recorder.name, 'System Administrator');
+check('stock-in legacy: recorder signature resolved', legacySig.recorder.signatureUrl, SIG);
+check('stock-in legacy: approver NOT copied from recorder when approved_by/approved_at null', legacySig.approver.isApproved, false);
+check('stock-in legacy: approver displayName falls back to dotted line', legacySig.approver.displayName, DOTS);
+check('stock-in legacy: approver date stays null', legacySig.approver.dateValue, null);
+
+const approvedStockIn = {
+  ...legacyStockIn,
+  approved_by: 'user-app',
+  approved_by_name: 'หัวหน้าคลังสินค้า',
+  approved_at: '2026-11-22T03:30:00.000Z',
+  approver: { id: 'user-app', full_name: 'หัวหน้าคลังสินค้า', signature_url: BORROWER_SIG },
+};
+const approvedSig = resolveStockInSignatures(approvedStockIn, null);
+check('stock-in approved: approver marked approved', approvedSig.approver.isApproved, true);
+check('stock-in approved: approver name resolved distinctly', approvedSig.approver.name, 'หัวหน้าคลังสินค้า');
+check('stock-in approved: approver signature resolved distinctly', approvedSig.approver.signatureUrl, BORROWER_SIG);
+check('stock-in approved: approver date resolved distinctly', approvedSig.approver.dateValue, '2026-11-22T03:30:00.000Z');
+
+const pendingStockIn = { ...approvedStockIn, status: 'pending_approval' };
+const pendingSig = resolveStockInSignatures(pendingStockIn, null);
+check('stock-in pending: approver suppressed until completed', pendingSig.approver.isApproved, false);
+check('stock-in pending: approver signature suppressed', pendingSig.approver.signatureUrl, null);
 
 // ---------------------------------------------------------------------------
 // Report

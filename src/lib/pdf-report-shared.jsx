@@ -1,6 +1,33 @@
 /* eslint-disable react-refresh/only-export-components */
-import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer';
+import { Document, Page, Text, View, StyleSheet, Font, Image } from '@react-pdf/renderer';
 import { formatReportQuantity } from '@/lib/reportPdfData';
+
+export const noMidWordHyphenation = (word) => {
+  if (!word) return [''];
+  if (word.length <= 24) return [word];
+  return word.match(/.{1,18}/g) || [word];
+};
+
+export function registerThaiPdfFonts({ fontBasePath = '/fonts', force = false } = {}) {
+  const registered = Font.getRegisteredFonts?.() || {};
+  if (force && registered.THSarabunNew) {
+    delete registered.THSarabunNew;
+  }
+  if (!registered.THSarabunNew || force) {
+    Font.register({
+      family: 'THSarabunNew',
+      fonts: [
+        { src: `${fontBasePath}/THSarabunNew.ttf` },
+        { src: `${fontBasePath}/THSarabunNew Italic.ttf`, fontStyle: 'italic' },
+        { src: `${fontBasePath}/THSarabunNew Bold.ttf`, fontWeight: 'bold' },
+        { src: `${fontBasePath}/THSarabunNew BoldItalic.ttf`, fontWeight: 'bold', fontStyle: 'italic' },
+      ],
+    });
+  }
+  Font.registerHyphenationCallback(noMidWordHyphenation);
+}
+
+registerThaiPdfFonts();
 
 export const COMPANY_NAME_TH = 'บริษัท ฟอร์ท คอร์ปอเรชั่น จำกัด (มหาชน)';
 export const COMPANY_NAME_EN = 'FORTH CORPORATION PUBLIC COMPANY LIMITED';
@@ -455,6 +482,118 @@ export const sharedReportStyles = StyleSheet.create({
     fontSize: 7.5,
     color: '#94a3b8',
   },
+
+  // Shared Metadata Card & Attachments Box
+  metadataGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    backgroundColor: '#f8fafc',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    borderRadius: 4,
+    padding: '6 8',
+    marginBottom: 8,
+  },
+  metadataCell: {
+    width: '50%',
+    paddingVertical: 2.5,
+    paddingRight: 10,
+  },
+  metadataCellFull: {
+    width: '100%',
+    paddingTop: 4,
+    marginTop: 2,
+    borderTopWidth: 0.5,
+    borderTopColor: '#e2e8f0',
+  },
+  metadataLabel: {
+    fontSize: 8.5,
+    color: '#64748b',
+    fontWeight: 'bold',
+  },
+  metadataValue: {
+    fontSize: 10,
+    color: '#0f172a',
+    lineHeight: 1.2,
+  },
+  attachmentCard: {
+    marginTop: 8,
+    padding: '6 8',
+    backgroundColor: '#f8fafc',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    borderRadius: 4,
+  },
+  attachmentCardTitle: {
+    fontSize: 9.5,
+    fontWeight: 'bold',
+    color: '#0f172a',
+    marginBottom: 2,
+  },
+  attachmentItemText: {
+    fontSize: 8.5,
+    color: '#334155',
+    lineHeight: 1.2,
+  },
+
+  // Shared Dual Signature Section
+  signatureSection: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 18,
+  },
+  signatureBox: {
+    width: '48%',
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    borderRadius: 4,
+    padding: '10 12',
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+  },
+  signatureTitle: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    color: '#0f172a',
+    marginBottom: 6,
+    textAlign: 'center',
+  },
+  signatureSlot: {
+    height: 32,
+    width: '100%',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  signatureImage: {
+    height: 30,
+    width: 90,
+    objectFit: 'contain',
+  },
+  signatureLine: {
+    width: '80%',
+    borderBottomWidth: 0.75,
+    borderBottomColor: '#64748b',
+    marginBottom: 4,
+  },
+  signatureName: {
+    fontSize: 9.5,
+    fontWeight: 'bold',
+    color: '#0f172a',
+    textAlign: 'center',
+  },
+  signaturePosition: {
+    fontSize: 8.5,
+    color: '#475569',
+    marginTop: 1,
+    textAlign: 'center',
+  },
+  signatureDate: {
+    fontSize: 8.5,
+    color: '#64748b',
+    marginTop: 2,
+    textAlign: 'center',
+  },
 });
 
 export const ReportCorporateHeader = ({
@@ -536,6 +675,48 @@ export const ReportPageFooter = () => (
       style={[sharedReportStyles.footerText, { fontWeight: 'bold' }]}
       render={({ pageNumber, totalPages }) => `หน้า ${pageNumber} จาก ${totalPages}`}
     />
+  </View>
+);
+
+export const ReportMetadataGrid = ({ fields = [] }) => (
+  <View style={sharedReportStyles.metadataGrid}>
+    {fields.map((field, idx) => (
+      <View
+        key={field.key || idx}
+        style={field.fullWidth ? sharedReportStyles.metadataCellFull : sharedReportStyles.metadataCell}
+      >
+        <Text style={sharedReportStyles.metadataLabel}>{field.label}</Text>
+        <Text
+          style={[
+            sharedReportStyles.metadataValue,
+            field.valueColor ? { color: field.valueColor, fontWeight: 'bold' } : null,
+          ]}
+        >
+          {field.value}
+        </Text>
+      </View>
+    ))}
+  </View>
+);
+
+export const ReportSignatureSection = ({ boxes = [] }) => (
+  <View style={sharedReportStyles.signatureSection} wrap={false}>
+    {boxes.map((box, idx) => (
+      <View key={box.key || idx} style={sharedReportStyles.signatureBox}>
+        <Text style={sharedReportStyles.signatureTitle}>{box.title}</Text>
+        <View style={sharedReportStyles.signatureSlot}>
+          {box.signatureUrl ? (
+            <Image src={box.signatureUrl} style={sharedReportStyles.signatureImage} />
+          ) : null}
+        </View>
+        <View style={sharedReportStyles.signatureLine} />
+        <Text style={sharedReportStyles.signatureName}>{box.name}</Text>
+        {box.position ? (
+          <Text style={sharedReportStyles.signaturePosition}>{box.position}</Text>
+        ) : null}
+        <Text style={sharedReportStyles.signatureDate}>{box.dateText}</Text>
+      </View>
+    ))}
   </View>
 );
 

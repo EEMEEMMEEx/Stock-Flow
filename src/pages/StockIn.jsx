@@ -28,12 +28,17 @@ import {
   classifyStockInRpcError,
   computeCsvIdempotencyKey,
   createManualIdempotencyKey,
+  getStockInWarehouseName,
   normalizeAttachmentsPayload,
   rejectStockInOrderViaRpc,
   STOCK_IN_STATUSES,
   submitStockInForApprovalViaRpc,
   submitStockInViaRpc,
 } from '@/lib/stockInSubmission';
+import {
+  canUserApproveStockIn,
+  resolveAssignedStockInApprover,
+} from '@/lib/stockInApprovers';
 import { StockInTable } from '@/components/stockin/StockInTable';
 import { StockInCreateModal } from '@/components/stockin/StockInCreateModal';
 import { StockInImportPreviewModal } from '@/components/stockin/StockInImportPreviewModal';
@@ -87,7 +92,7 @@ const formatRpcOrderRow = (row) => ({
 });
 
 const StockIn = () => {
-  const { can, user, isSuperAdmin } = useAuth();
+  const { can, user, profile, isSuperAdmin } = useAuth();
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -104,6 +109,7 @@ const StockIn = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [projects, setProjects] = useState([]);
+  const [approverConfigs, setApproverConfigs] = useState([]);
 
   // Create Modal state
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -181,13 +187,19 @@ const StockIn = () => {
 
   const fetchMasterData = useCallback(async () => {
     try {
-      const { data, error } = await supabase
-        .from('projects')
-        .select('id, name, project_code, location, description')
-        .eq('status', 'active')
-        .order('name');
-      if (error) throw error;
-      setProjects(data || []);
+      const [projRes, approverRes] = await Promise.all([
+        supabase
+          .from('projects')
+          .select('id, name, project_code, location, description')
+          .eq('status', 'active')
+          .order('name'),
+        supabase.rpc('get_stock_in_approvers'),
+      ]);
+      if (projRes.error) throw projRes.error;
+      setProjects(projRes.data || []);
+      if (!approverRes.error && Array.isArray(approverRes.data)) {
+        setApproverConfigs(approverRes.data);
+      }
     } catch (err) {
       console.error('Error loading master data:', err);
     }
@@ -892,12 +904,70 @@ const StockIn = () => {
     if (!order?.id) return;
     try {
       setPrintingOrderId(order.id);
-      const itemsList = preloadedItems || (await fetchOrderItemsById(order.id));
-      const [{ pdf }, { StockInReceiptPDF }] = await Promise.all([
+      const profileIds = Array.from(
+        new Set([order.created_by, order.approved_by].filter(Boolean))
+      );
+
+      const [itemsList, profilesRes, approverRes, reactPdfMod, receiptPdfMod] = await Promise.all([
+        preloadedItems ? Promise.resolve(preloadedItems) : fetchOrderItemsById(order.id),
+        profileIds.length > 0
+          ? supabase
+              .from('profiles')
+              .select('id, full_name, position, signature_url')
+              .in('id', profileIds)
+          : Promise.resolve({ data: [] }),
+        supabase.rpc('resolve_stock_in_approver', {
+          p_project_id: order.project_id || order.projects?.id || null,
+        }),
         import('@react-pdf/renderer'),
         import('@/lib/stockInReceiptPdf'),
       ]);
-      const blob = await pdf(<StockInReceiptPDF order={order} items={itemsList} />).toBlob();
+
+      const profileById = new Map((profilesRes?.data || []).map((row) => [row.id, row]));
+      const recorderProfile = order.created_by ? profileById.get(order.created_by) : null;
+      const approverProfile = order.approved_by ? profileById.get(order.approved_by) : null;
+
+      const assignedApprover = !approverRes?.error && approverRes?.data
+        ? resolveAssignedStockInApprover({
+            projectId: order.project_id || order.projects?.id || null,
+            rpcResolved: approverRes.data,
+          })
+        : resolveAssignedStockInApprover({
+            projectId: order.project_id || order.projects?.id || null,
+            approverConfigs,
+          });
+
+      const enrichedOrder = {
+        ...order,
+        profiles: recorderProfile
+          ? {
+              ...order.profiles,
+              id: recorderProfile.id,
+              full_name: recorderProfile.full_name || order.profiles?.full_name,
+              position: recorderProfile.position || null,
+              signature_url: recorderProfile.signature_url || null,
+            }
+          : order.profiles,
+        approver: approverProfile
+          ? {
+              id: approverProfile.id,
+              full_name: approverProfile.full_name || order.approved_by_name,
+              position: approverProfile.position || null,
+              signature_url: approverProfile.signature_url || null,
+            }
+          : order.approver || null,
+      };
+
+      const { pdf } = reactPdfMod;
+      const { StockInReceiptPDF } = receiptPdfMod;
+      const blob = await pdf(
+        <StockInReceiptPDF
+          order={enrichedOrder}
+          items={itemsList}
+          viewerProfile={profile}
+          assignedApprover={assignedApprover}
+        />
+      ).toBlob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -915,7 +985,22 @@ const StockIn = () => {
     }
   };
 
-  const canApproveOrders = can('stock_in.update') || can('withdrawals.approve') || isSuperAdmin;
+  const isStockInAdmin = Boolean(isSuperAdmin || can('settings.update'));
+  const selectedOrderApprover = useMemo(
+    () =>
+      selectedOrder
+        ? resolveAssignedStockInApprover({
+            projectId: selectedOrder.project_id || selectedOrder.projects?.id || null,
+            approverConfigs,
+          })
+        : null,
+    [selectedOrder, approverConfigs]
+  );
+  const canApproveOrders = canUserApproveStockIn({
+    userEmail: user?.email,
+    isAdmin: isStockInAdmin,
+    assignedApprover: selectedOrderApprover,
+  });
   const canRejectSelectedOrder =
     can('stock_in.cancel') ||
     canApproveOrders ||
@@ -1008,7 +1093,7 @@ const StockIn = () => {
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.project_code ? `[${p.project_code}] ` : ''}
-                  {p.name}
+                  {getStockInWarehouseName(p) || '-'}
                 </option>
               ))}
             </select>

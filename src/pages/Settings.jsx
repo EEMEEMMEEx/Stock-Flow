@@ -13,6 +13,7 @@ import { APP_CONFIG } from '@/config/appConfig';
 import toast from 'react-hot-toast';
 import DefaultPasswordManager from '@/components/settings/DefaultPasswordManager';
 import GeminiApiKeyManager from '@/components/settings/GeminiApiKeyManager';
+import StockInApproverManager from '@/components/settings/StockInApproverManager';
 import { useTranslation } from '@/i18n';
 import LanguageSwitcher from '@/components/common/LanguageSwitcher';
 
@@ -510,6 +511,8 @@ const Settings = () => {
                 </div>
               )}
             </form>
+
+            <StockInApproverManager canManage={canUpdate || isSuperAdmin} />
           </CardContent>
         )}
       </Card>

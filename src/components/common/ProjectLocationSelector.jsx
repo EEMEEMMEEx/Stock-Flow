@@ -25,6 +25,7 @@ export const ProjectLocationSelector = ({
   className = '',
   disabled = false,
   showCount = true,
+  hideProjectName = false,
   size: _size = 'default'
 }) => {
   const { t } = useTranslation();
@@ -103,30 +104,40 @@ export const ProjectLocationSelector = ({
             -- {t('stockIn.selectProject')} & {t('common.location')} --
           </option>
         )}
-        {groupedProjects.map(group => {
-          if (group.locations.length === 1) {
-            const loc = group.locations[0];
-            const fullLabel = `${group.project_code ? `[${group.project_code}] ` : ''}${group.name}${loc.location ? ` — ${loc.location}` : ''}${loc.description ? ` (${loc.description})` : ''}`;
-            return (
-              <option key={loc.id} value={loc.id}>
-                {fullLabel}
-              </option>
-            );
-          }
-
-          return (
-            <optgroup
-              key={group.key}
-              label={`${t('common.project')}: ${group.project_code ? `[${group.project_code}] ` : ''}${group.name}`}
-            >
-              {group.locations.map(loc => (
+        {hideProjectName
+          ? (projects || []).map(loc => {
+              const labelText = loc.location || t('common.location');
+              const fullLabel = `${loc.project_code ? `[${loc.project_code}] ` : ''}${labelText}${loc.description ? ` (${loc.description})` : ''}`;
+              return (
                 <option key={loc.id} value={loc.id}>
-                  {loc.location || t('common.location')} {loc.description ? `(${loc.description})` : ''}
+                  {fullLabel}
                 </option>
-              ))}
-            </optgroup>
-          );
-        })}
+              );
+            })
+          : groupedProjects.map(group => {
+              if (group.locations.length === 1) {
+                const loc = group.locations[0];
+                const fullLabel = `${group.project_code ? `[${group.project_code}] ` : ''}${group.name}${loc.location ? ` — ${loc.location}` : ''}${loc.description ? ` (${loc.description})` : ''}`;
+                return (
+                  <option key={loc.id} value={loc.id}>
+                    {fullLabel}
+                  </option>
+                );
+              }
+
+              return (
+                <optgroup
+                  key={group.key}
+                  label={`${t('common.project')}: ${group.project_code ? `[${group.project_code}] ` : ''}${group.name}`}
+                >
+                  {group.locations.map(loc => (
+                    <option key={loc.id} value={loc.id}>
+                      {loc.location || t('common.location')} {loc.description ? `(${loc.description})` : ''}
+                    </option>
+                  ))}
+                </optgroup>
+              );
+            })}
       </select>
 
       {/* Selected Summary Card */}
@@ -139,8 +150,12 @@ export const ProjectLocationSelector = ({
                   [{selectedRecord.project_code}]
                 </span>
               )}
-              <span>{selectedRecord.name}</span>
-              <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+              {!hideProjectName && (
+                <>
+                  <span>{selectedRecord.name}</span>
+                  <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                </>
+              )}
               <span className="text-emerald-700 dark:text-emerald-300 font-bold flex items-center gap-1">
                 <Building2 className="w-3.5 h-3.5 inline shrink-0" />
                 <span>{selectedRecord.location || t('common.location')}</span>

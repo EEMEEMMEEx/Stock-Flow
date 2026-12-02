@@ -1,7 +1,7 @@
 {
   "name": "stock-flow-app",
   "private": true,
-  "version": "1.41.0",
+  "version": "1.43.0",
   "type": "module",
   "engines": {
     "node": "24.x"
@@ -11,7 +11,7 @@
     "tunnel": "cloudflared tunnel --url http://localhost:5173",
     "build": "vite build",
     "lint": "eslint .",
-    "test": "node --test src/lib/orderHistoryAuth.test.js src/lib/__tests__/chunkErrorRecovery.test.js src/lib/__tests__/geminiApiKeyStorage.test.js src/lib/__tests__/superPermissionsSync.test.js src/lib/stockInSearch.test.js src/lib/stockInSubmission.test.js src/lib/stockInImport.test.js src/lib/stockInCatalogSearch.test.js src/lib/__tests__/webPushCrypto.test.js src/lib/__tests__/webPushDispatch.test.js src/lib/scrapSerial.test.js src/lib/superRevert.test.js src/lib/checkoutDisplay.test.js src/lib/withdrawalStock.test.js src/lib/__tests__/r2Storage.test.js src/lib/balanceReportPdfData.test.js src/lib/reportPdfData.test.js src/lib/itemValidation.test.js",
+    "test": "node --test src/lib/orderHistoryAuth.test.js src/lib/__tests__/chunkErrorRecovery.test.js src/lib/__tests__/geminiApiKeyStorage.test.js src/lib/__tests__/superPermissionsSync.test.js src/lib/stockInSearch.test.js src/lib/stockInSubmission.test.js src/lib/stockInImport.test.js src/lib/stockInCatalogSearch.test.js src/lib/stockInApprovers.test.js src/lib/stockInReceiptPdfData.test.js src/lib/__tests__/webPushCrypto.test.js src/lib/__tests__/webPushDispatch.test.js src/lib/scrapSerial.test.js src/lib/superRevert.test.js src/lib/checkoutDisplay.test.js src/lib/withdrawalStock.test.js src/lib/__tests__/r2Storage.test.js src/lib/balanceReportPdfData.test.js src/lib/reportPdfData.test.js src/lib/itemValidation.test.js",
     "test:e2e": "playwright test",
     "test:order-history-auth": "node --test src/lib/orderHistoryAuth.test.js",
     "test:chunk-recovery": "node --test src/lib/__tests__/chunkErrorRecovery.test.js",
@@ -23,6 +23,7 @@
     "verify:reports-pdf-warehouse": "node scripts/verify-reports-pdf-warehouse.mjs",
     "verify:balance-report-pdf": "node scripts/verify-balance-report-pdf.mjs",
     "verify:all-reports-pdf": "node scripts/verify-all-reports-pdf.mjs",
+    "verify:stock-in-receipt-pdf": "node scripts/verify-stock-in-receipt-pdf.mjs",
     "verify:notifications": "node scripts/verify-notification-targets.mjs",
     "verify:runtime-guards": "node scripts/verify-runtime-guards.mjs",
     "verify:checkout-pdf-guards": "node scripts/verify-checkout-pdf-guards.mjs",
@@ -70,6 +71,8 @@
     "verify:migration-111": "node scripts/verify-migration-111.mjs",
     "apply:migration-112": "node scripts/apply-migration-112.mjs",
     "verify:migration-112": "node scripts/verify-migration-112.mjs",
+    "apply:migration-113": "node scripts/apply-migration-113.mjs",
+    "verify:migration-113": "node scripts/verify-migration-113.mjs",
     "test:stock-in-submission": "node --test src/lib/stockInSubmission.test.js",
     "test:stock-in-import": "node --test src/lib/stockInImport.test.js",
     "test:web-push": "node --test src/lib/__tests__/webPushCrypto.test.js src/lib/__tests__/webPushDispatch.test.js",

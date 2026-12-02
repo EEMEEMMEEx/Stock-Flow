@@ -185,6 +185,7 @@ export const StockInImportPreviewModal = ({
               size="sm"
               label={t('stockIn.csvImport.chooseProjectDestination')}
               showSummaryCard={false}
+              hideProjectName={true}
             />
 
             <div className="pt-2 border-t border-border/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">

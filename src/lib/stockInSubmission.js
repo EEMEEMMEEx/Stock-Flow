@@ -175,6 +175,16 @@ export const STOCK_IN_STATUSES = Object.freeze({
   REJECTED: 'rejected',
 });
 
+const HIDDEN_STOCK_IN_PROJECT_NAME_PATTERN = /^\s*dopa-dtrs\s*\|\s*uso-shf\s*$/i;
+
+export function getStockInWarehouseName(project) {
+  const location = trimOrNull(project?.location);
+  if (location) return location;
+  const name = trimOrNull(project?.name);
+  if (!name || HIDDEN_STOCK_IN_PROJECT_NAME_PATTERN.test(name)) return '';
+  return name;
+}
+
 export function normalizeAttachmentsPayload(attachments = []) {
   if (!Array.isArray(attachments)) return [];
   return attachments

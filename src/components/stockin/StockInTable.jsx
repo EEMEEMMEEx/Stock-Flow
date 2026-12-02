@@ -11,7 +11,10 @@ import {
 } from 'lucide-react';
 import { useTranslation } from '@/i18n';
 import { formatI18nDate } from '@/lib/i18n-format';
-import { normalizeAttachmentsPayload } from '@/lib/stockInSubmission';
+import {
+  getStockInWarehouseName,
+  normalizeAttachmentsPayload,
+} from '@/lib/stockInSubmission';
 
 const STATUS_STYLE_MAP = {
   completed: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
@@ -110,12 +113,7 @@ export const StockInTable = ({
                               [{order.projects.project_code}]
                             </span>
                           ) : null}
-                          {order.projects?.name}
-                          {order.projects?.location && (
-                            <span className="text-xs text-muted-foreground font-normal ml-2">
-                              ({order.projects.location})
-                            </span>
-                          )}
+                          {getStockInWarehouseName(order.projects) || '-'}
                         </div>
 
                         <div className="flex items-center gap-2 flex-wrap mt-1">

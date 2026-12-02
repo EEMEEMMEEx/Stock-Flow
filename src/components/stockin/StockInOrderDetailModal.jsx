@@ -20,7 +20,10 @@ import {
 import { useTranslation } from '@/i18n';
 import { formatI18nDate } from '@/lib/i18n-format';
 import { resolveStorageUrl } from '@/lib/r2Storage';
-import { normalizeAttachmentsPayload } from '@/lib/stockInSubmission';
+import {
+  getStockInWarehouseName,
+  normalizeAttachmentsPayload,
+} from '@/lib/stockInSubmission';
 
 const STATUS_BADGE_MAP = {
   completed: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
@@ -113,7 +116,7 @@ export const StockInOrderDetailModal = ({
                     [{selectedOrder.projects.project_code}]
                   </span>
                 ) : ''}
-                {selectedOrder?.projects?.name || '-'}
+                {getStockInWarehouseName(selectedOrder?.projects) || '-'}
               </span>
             </div>
             <div className="space-y-1">

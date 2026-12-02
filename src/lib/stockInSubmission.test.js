@@ -7,6 +7,7 @@ import {
   classifyStockInRpcError,
   computeCsvIdempotencyKey,
   createManualIdempotencyKey,
+  getStockInWarehouseName,
   normalizeAttachmentsPayload,
   rejectStockInOrderViaRpc,
   STOCK_IN_STATUSES,
@@ -251,4 +252,29 @@ test('normalizeAttachmentsPayload & workflow RPCs forward status, attachments, a
     ['submit_stock_in_for_approval', 'approve_stock_in_order', 'reject_stock_in_order']
   );
   assert.equal(calls[3].params.p_reason, 'Wrong quantity');
+});
+
+test('getStockInWarehouseName prefers location and hides DOPA-DTRS | USO-SHF project label', () => {
+  assert.equal(
+    getStockInWarehouseName({
+      project_code: '20317-9999, 25310-9999',
+      name: 'DOPA-DTRS | USO-SHF',
+      location: 'คลัง EMS (SAP)',
+    }),
+    'คลัง EMS (SAP)'
+  );
+  assert.equal(
+    getStockInWarehouseName({
+      name: 'DOPA-DTRS | USO-SHF',
+      location: '',
+    }),
+    ''
+  );
+  assert.equal(
+    getStockInWarehouseName({
+      name: 'Custom Project',
+      location: null,
+    }),
+    'Custom Project'
+  );
 });
