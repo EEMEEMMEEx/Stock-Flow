@@ -139,3 +139,49 @@ test('annotateItemsWithMasterMatch flags matched SKU, matched name, new items, a
   assert.equal(items[3].match_status, 'new');
   assert.equal(items[3].similar_item, null);
 });
+
+test('multi-S/N CSV & Excel rows parse cleanly in both auto-detection and custom mapping modes', async () => {
+  const csvText =
+    'ลำดับ,Part No.,ประเภท,รายการ,รุ่น/ยี่ห้อ,คลัง Factory C,คงเหลือ,S/N,หมายเหตุ\n' +
+    '1,0290-0322-1,PARENT,"PMT2 Power Supply",PMT-12V350W2BI,3,3,"p612350br0253401a8g, p612350br0253401aag; p612350br0253401abg",Batch A\n' +
+    '2,0290-0322-2,PARENT,"Single S/N Item",M-1,1,1,sn-single-01,\n' +
+    '3,0290-0322-3,PARENT,"No S/N Item",M-2,5,5,-,Optional\n';
+
+  const csvParsed = await parseSpreadsheetArrayBuffer(new TextEncoder().encode(csvText).buffer, 'multi.csv');
+  const auto = parseSheetWithAutoOrMapping(csvParsed.sheets.CSV);
+  assert.equal(auto.mode, 'auto');
+  assert.equal(auto.autoResult.items.length, 3);
+  assert.deepEqual(auto.autoResult.items[0].serial_numbers, [
+    'P612350BR0253401A8G',
+    'P612350BR0253401AAG',
+    'P612350BR0253401ABG',
+  ]);
+  assert.equal(
+    auto.autoResult.items[0].serial_number,
+    'P612350BR0253401A8G\nP612350BR0253401AAG\nP612350BR0253401ABG'
+  );
+  assert.deepEqual(auto.autoResult.items[1].serial_numbers, ['SN-SINGLE-01']);
+  assert.equal(auto.autoResult.items[1].serial_number, 'SN-SINGLE-01');
+  assert.deepEqual(auto.autoResult.items[2].serial_numbers, []);
+  assert.equal(auto.autoResult.items[2].serial_number, '');
+
+  const wb = XLSX.utils.book_new();
+  const sheet = XLSX.utils.aoa_to_sheet([
+    ['SKU', 'Name', 'Qty', 'Serial Numbers'],
+    ['PSU-1', 'Power Supply', '3', 'sn-x1\nsn-x2   sn-x3'],
+    ['CBL-1', 'Single Serial Cable', '1', 'sn-only-1'],
+  ]);
+  XLSX.utils.book_append_sheet(wb, sheet, 'Sheet1');
+  const buf = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
+  const xlsxParsed = await parseSpreadsheetArrayBuffer(buf, 'multi.xlsx');
+  const headerInfo = detectSpreadsheetHeader(xlsxParsed.sheets.Sheet1);
+  const mapped = parseStockRowsWithMapping(xlsxParsed.sheets.Sheet1, {
+    headerRowIndex: headerInfo.headerRowIndex,
+    mapping: headerInfo.suggestedMapping,
+  });
+
+  assert.deepEqual(mapped.items[0].serial_numbers, ['SN-X1', 'SN-X2', 'SN-X3']);
+  assert.equal(mapped.items[0].serial_number, 'SN-X1\nSN-X2\nSN-X3');
+  assert.deepEqual(mapped.items[1].serial_numbers, ['SN-ONLY-1']);
+  assert.equal(mapped.items[1].serial_number, 'SN-ONLY-1');
+});

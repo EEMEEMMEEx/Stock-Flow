@@ -264,7 +264,7 @@ export default {
     "actions": "Actions",
     "viewDetails": "View Details",
     "orderDetailsTitle": "Stock In Order Details",
-    "searchPlaceholder": "Search SKU, item name, receiver, order #...",
+    "searchPlaceholder": "Search SKU, item name, S/N, receiver, order #...",
     "matchedItem": "Matched Item",
     "noOrdersFoundSearch": "No stock receipts match your search",
     "noOrdersFoundDesc": "Try checking for spelling errors or search with different keywords",
@@ -326,7 +326,8 @@ export default {
         "model": "Model",
         "quantity": "Quantity",
         "unit": "Unit",
-        "category": "Category"
+        "category": "Category",
+        "serialNumbers": "Serial Numbers (S/N)"
       }
     },
     "manualDialog": {
@@ -353,7 +354,10 @@ export default {
       "typeParent": "Parent",
       "typeChild": "Child",
       "skuPlaceholder": "e.g. SKU-001",
-      "extraDetails": "Additional details (Unit / S/N / Part No. / Notes)"
+      "extraDetails": "Additional details (Unit / S/N / Part No. / Notes)",
+      "editDraftTitle": "Edit Draft Stock-In Receipt",
+      "editDraftSubtitle": "Edit items, serial numbers (S/N), or submit for approval / complete receipt",
+      "editingDraftBadge": "Editing Draft"
     },
     "toasts": {
       "submitting": "Creating stock in order...",
@@ -387,6 +391,8 @@ export default {
     "workflow": {
       "allStatuses": "All Statuses",
       "saveDraft": "Save Draft",
+      "editDraft": "Edit Draft",
+      "updateDraft": "Update Draft",
       "submitForApproval": "Submit for Approval",
       "approveAndPost": "Approve & Post Stock",
       "rejectOrder": "Reject / Cancel",
@@ -409,6 +415,8 @@ export default {
       },
       "toasts": {
         "draftSaved": "Saved stock receipt as draft (stock balance unchanged)",
+        "draftUpdated": "Draft receipt updated successfully",
+        "draftSavedIncompleteSerialWarning": "Draft saved, but some items have fewer S/Ns than quantity (must match before submitting or completing)",
         "submittedForApproval": "Submitted stock receipt for approval",
         "approved": "Approved stock receipt and posted inventory balance",
         "rejected": "Stock receipt rejected / cancelled",
@@ -416,6 +424,33 @@ export default {
         "pdfGenerated": "Stock-in receipt PDF downloaded",
         "pdfFailed": "Failed to generate stock-in receipt PDF"
       }
+    },
+    "serials": {
+      "label": "Serial Numbers (S/N)",
+      "optionalHint": "Optional — if entered, count must match quantity before submit/complete",
+      "placeholder": "Type or paste multiple S/Ns (separated by newline, comma, semicolon, or space)",
+      "counterTooltip": "Entered S/N count vs receipt quantity",
+      "clearAll": "Clear all",
+      "removeSerialAria": "Remove S/N {{serial}}",
+      "normalizedPreview": "Parsed S/Ns ({{count}})",
+      "statusEmpty": "Optional (empty)",
+      "statusExact": "Matches qty",
+      "statusIncomplete": "Missing {{missing}} more",
+      "statusExceeds": "Exceeds qty by {{excess}}",
+      "draftIncompleteWarning": "Entered {{count}} / {{quantity}} S/Ns (allowed for draft, but must match quantity before submitting or completing)",
+      "submitMismatchError": "S/N count ({{count}}) must match quantity ({{quantity}}), or leave empty",
+      "exceedsError": "S/N count ({{count}}) exceeds quantity ({{quantity}})",
+      "duplicateInlineError": "Duplicate S/N in this line: {{serials}}",
+      "duplicateCrossLineError": "Duplicate S/N across lines in this receipt: {{serials}}",
+      "inStockClashError": "S/N already exists in inventory: {{serials}}",
+      "checkingInStock": "Checking S/Ns against inventory...",
+      "summaryBadge": "S/N {{count}}/{{quantity}}",
+      "totalSerialsBadge": "{{count}} S/N(s)",
+      "validationBannerTitle": "Serial Number (S/N) Validation Issues",
+      "toastDuplicateSerial": "Cannot save: duplicate S/N found: {{serials}}",
+      "toastInStockClash": "Cannot save: S/N already in inventory: {{serials}}",
+      "toastCountMismatch": "Cannot submit: S/N count does not match receipt quantity",
+      "toastCountExceeds": "Cannot save: one or more lines have more S/Ns than quantity"
     }
   },
   "items": {
@@ -457,7 +492,7 @@ export default {
       "children": "Children"
     },
     "filters": {
-      "searchPlaceholder": "Search by name, model, SKU, project, or description...",
+      "searchPlaceholder": "Search by name, model, SKU, S/N, project, or description...",
       "allCategoriesCount": "All Categories ({{count}})",
       "allProjectsLocations": "-- All Projects & Storage Locations --",
       "table": "Table",
@@ -600,7 +635,13 @@ export default {
       "by": "By:",
       "warehouse": "Warehouse",
       "staff": "Staff",
-      "confirmDeleteItem": "Confirm Delete Item"
+      "confirmDeleteItem": "Confirm Delete Item",
+      "stockInHistoryTab": "Stock-In & S/N",
+      "adjustmentsTab": "Stock Adjustments",
+      "searchSerialPlaceholder": "Search S/N, PO #, or supplier...",
+      "noStockInHistory": "No stock-in receipts found for this item",
+      "noSerialMatch": "No matching receipts or serial numbers found",
+      "serialCountBadge": "S/N ({{count}})"
     },
     "toasts": {
       "loadCatalogFailed": "Failed to load items catalog",
@@ -1411,7 +1452,7 @@ export default {
       "startDate": "Start Date",
       "endDate": "End Date",
       "searchStockIn": "Search (Supplier / PO / Item)",
-      "searchStockInPlaceholder": "Search supplier, PO #, item...",
+      "searchStockInPlaceholder": "Search supplier, PO #, item, S/N...",
       "withdrawalStatus": "Withdrawal Status",
       "allStatuses": "All Statuses",
       "category": "Category",
@@ -1452,6 +1493,7 @@ export default {
       "receivedDate": "Received Date",
       "project": "Project",
       "itemModel": "Item / Model",
+      "serialNumbers": "Serial Numbers (S/N)",
       "supplier": "Supplier",
       "poNumber": "PO #",
       "stockInQty": "Stock In Qty",
@@ -1546,6 +1588,7 @@ export default {
       "colReceivedDate": "Received Date",
       "colProject": "Project",
       "colItemName": "Item Name",
+      "colSerialNumbers": "Serial Numbers (S/N)",
       "colQuantity": "Quantity",
       "colUnit": "Unit",
       "colSupplier": "Supplier",
@@ -2286,6 +2329,7 @@ export default {
       "newWithdrawal": "New Withdrawal Request",
       "newCheckout": "New Checkout Request",
       "stockReceived": "Stock Received",
+      "stockInPendingApproval": "Stock-In Pending Approval",
       "approved": "Approved",
       "rejected": "Rejected",
       "completed": "Received",

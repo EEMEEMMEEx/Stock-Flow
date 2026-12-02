@@ -2,6 +2,7 @@ import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/render
 import { resolveWithdrawalRequester, resolveCheckoutBorrower, resolveDocumentNumber } from '@/lib/pdf-signatures';
 import { hasResolvableWarehouse, resolveWarehouseName } from '@/lib/withdrawalStock';
 import { resolveStorageUrl } from '@/lib/r2Storage';
+import { extractItemSerials, formatSerialsInline } from '@/lib/stockInSerials';
 import { buildInventoryBalanceReportData, formatReportQuantity } from '@/lib/balanceReportPdfData';
 import {
   buildGoodsReceiptReportData,
@@ -977,12 +978,20 @@ export const StockReportPDF = ({
       if (type === 'stock_in') {
         const projName = row.projects?.project_code ? `[${row.projects.project_code}] ${row.projects?.name}` : (row.projects?.name || '-');
         const supplierPo = [row.supplier, row.po_number].filter(Boolean).join(' / ') || '-';
+        const rowSerials = extractItemSerials(row);
         return (
-          <View key={idx} style={rowStyle} wrap={false}>
+          <View key={idx} style={rowStyle} wrap={rowSerials.length > 10}>
             <View style={[reportStyles.td, { width: '5%' }]}><Text style={reportStyles.tdTextCenter}>{idx + 1}</Text></View>
             <View style={[reportStyles.td, { width: '13%' }]}><Text style={reportStyles.tdTextCenter}>{row.received_date || '-'}</Text></View>
             <View style={[reportStyles.td, { width: '22%' }]}><Text style={reportStyles.tdText}>{projName}</Text></View>
-            <View style={[reportStyles.td, { width: '27%' }]}><Text style={reportStyles.tdTextBold}>{row.items?.name || '-'}</Text></View>
+            <View style={[reportStyles.td, { width: '27%' }]}>
+              <Text style={reportStyles.tdTextBold}>{row.items?.name || '-'}</Text>
+              {rowSerials.length > 0 ? (
+                <Text style={[reportStyles.tdText, { fontSize: 7.5, color: '#475569', marginTop: 1 }]}>
+                  {`S/N (${rowSerials.length}): ${formatSerialsInline(rowSerials)}`}
+                </Text>
+              ) : null}
+            </View>
             <View style={[reportStyles.td, { width: '11%' }]}><Text style={[reportStyles.tdTextCenter, reportStyles.stockInText]}>+{row.quantity || 0}</Text></View>
             <View style={[reportStyles.td, { width: '7%' }]}><Text style={reportStyles.tdTextCenter}>{row.items?.unit || '-'}</Text></View>
             <View style={[reportStyles.td, { width: '15%', borderRightWidth: 0 }]}><Text style={reportStyles.tdText}>{supplierPo}</Text></View>
@@ -1238,7 +1247,21 @@ export const GoodsReceiptReportPDF = ({
       key: 'itemName',
       label: 'รายการวัสดุ',
       width: '32%',
-      render: (item) => <Text style={sharedReportStyles.tdTextBold}>{item.itemName}</Text>,
+      render: (item) => (
+        <View>
+          <Text style={sharedReportStyles.tdTextBold}>{item.itemName}</Text>
+          {Array.isArray(item.serialNumbers) && item.serialNumbers.length > 0 ? (
+            <View style={{ marginTop: 2 }}>
+              <Text style={[sharedReportStyles.tdTextBold, { fontSize: 7.5, color: '#475569' }]}>
+                {`S/N (${item.serialNumbers.length}):`}
+              </Text>
+              <Text style={[sharedReportStyles.tdText, { fontSize: 7.5, color: '#475569', lineHeight: 1.2 }]}>
+                {formatSerialsInline(item.serialNumbers)}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      ),
     },
     {
       key: 'supplier',

@@ -5,6 +5,7 @@ import ReportEmptyState from './ReportEmptyState';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTranslation } from '@/i18n';
 import StatusBadge from '@/components/ui/StatusBadge';
+import { extractItemSerials } from '@/lib/stockInSerials';
 
 const ReportDataTable = ({
   activeTab,
@@ -87,6 +88,10 @@ const ReportDataTable = ({
                     <span>{t('reports.table.itemModel')}</span>
                     {renderSortIcon('items.name')}
                   </button>
+                </TableHead>
+
+                <TableHead className="font-bold text-xs text-foreground min-w-[220px]">
+                  {t('reports.table.serialNumbers')}
                 </TableHead>
 
                 <TableHead className="font-bold text-xs text-foreground">{t('reports.table.supplier')}</TableHead>
@@ -240,7 +245,7 @@ const ReportDataTable = ({
                       </div>
                     </TableCell>
 
-                    <TableCell>
+                    <TableCell className="align-top">
                       <div className="font-medium text-foreground">{row.items?.name}</div>
                       {row.model && (
                         <span className="text-xs text-muted-foreground">
@@ -249,10 +254,36 @@ const ReportDataTable = ({
                       )}
                     </TableCell>
 
-                    <TableCell className="text-muted-foreground">{row.supplier || '-'}</TableCell>
-                    <TableCell className="text-muted-foreground font-mono">{row.po_number || '-'}</TableCell>
+                    <TableCell className="align-top min-w-[220px] max-w-[360px]">
+                      {(() => {
+                        const serials = extractItemSerials(row);
+                        if (serials.length === 0) {
+                          return <span className="text-muted-foreground">-</span>;
+                        }
+                        return (
+                          <div className="space-y-1">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-semibold">
+                              S/N ({serials.length})
+                            </span>
+                            <div className="flex flex-wrap gap-1">
+                              {serials.map((sn, snIdx) => (
+                                <span
+                                  key={`${row.id || i}-sn-${snIdx}`}
+                                  className="inline-flex items-center px-1.5 py-0.5 rounded bg-muted border border-border/60 font-mono text-[11px] text-foreground break-all"
+                                >
+                                  {sn}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </TableCell>
 
-                    <TableCell className="text-right font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                    <TableCell className="align-top text-muted-foreground">{row.supplier || '-'}</TableCell>
+                    <TableCell className="align-top text-muted-foreground font-mono">{row.po_number || '-'}</TableCell>
+
+                    <TableCell className="align-top text-right font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
                       +{row.quantity?.toLocaleString()} {row.items?.unit}
                     </TableCell>
                   </>

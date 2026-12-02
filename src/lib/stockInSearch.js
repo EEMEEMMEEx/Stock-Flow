@@ -1,13 +1,4 @@
-/**
- * stockInSearch.js
- * Pure search tokenizer, matcher, and filter helper for Stock-In records.
- * Supports:
- * - Multi-word AND logic (all tokens must match somewhere in header or line items)
- * - Unicode NFC normalization for Thai and English
- * - Special characters (commas, hyphens, dots, quotes, slashes)
- * - Case-insensitive matching
- * - Extracts matched item names / SKUs for the UI Badge (ทางเลือก ข)
- */
+import { extractItemSerials, parseSerialInput } from './stockInSerials.js';
 
 /**
  * Tokenize search query string into clean lowercase search tokens
@@ -54,19 +45,44 @@ function getHeaderSearchStrings(order) {
     .map((val) => String(val).normalize('NFC').toLowerCase());
 }
 
+function getAllItemSerials(itemRow) {
+  if (!itemRow) return [];
+  const merged = [];
+  const seen = new Set();
+  const pushSerials = (list) => {
+    for (const sn of list) {
+      if (!seen.has(sn)) {
+        seen.add(sn);
+        merged.push(sn);
+      }
+    }
+  };
+
+  pushSerials(extractItemSerials(itemRow));
+  if (Array.isArray(itemRow.serial_numbers)) {
+    pushSerials(parseSerialInput(itemRow.serial_numbers).serials);
+  }
+  if (typeof itemRow.serial_number === 'string' && itemRow.serial_number.trim() !== '') {
+    pushSerials(parseSerialInput(itemRow.serial_number).serials);
+  }
+  return merged;
+}
+
 /**
- * Safely extract searchable text from line items
+ * Safely extract searchable text from line items including all serial numbers.
  * @param {object} itemRow
  * @returns {string[]}
  */
-function getItemSearchStrings(itemRow) {
+export function getItemSearchStrings(itemRow) {
   if (!itemRow) return [];
   const masterItem = itemRow.items || {};
+  const serials = getAllItemSerials(itemRow);
   return [
     itemRow.name,
     itemRow.sku,
     itemRow.model,
     itemRow.serial_number,
+    ...serials,
     itemRow.part_number,
     itemRow.notes,
     masterItem.name,
@@ -105,47 +121,89 @@ function tokenMatchesAny(token, strings) {
  * Check if an order matches all search tokens (AND logic)
  * @param {object} order
  * @param {string[]} tokens
- * @returns {{ matches: boolean, matchedSnippet: string | null }}
+ * @returns {{ matches: boolean, matchedSnippet: string | null, matchedSerials: string[] }}
  */
 export function matchOrderTokens(order, tokens) {
-  if (!order) return { matches: false, matchedSnippet: null };
+  if (!order) return { matches: false, matchedSnippet: null, matchedSerials: [] };
   if (!tokens || tokens.length === 0) {
-    return { matches: true, matchedSnippet: order.matched_items_snippet || null };
+    return { matches: true, matchedSnippet: order.matched_items_snippet || null, matchedSerials: [] };
   }
 
   const headerStrings = getHeaderSearchStrings(order);
   const lineItems = Array.isArray(order.stock_in_items) ? order.stock_in_items : [];
 
-  const itemStringsList = lineItems.map((item) => ({
-    displayName: getItemDisplayName(item),
-    strings: getItemSearchStrings(item),
-  }));
-
-  // Verify that EVERY token matches either header OR at least one line item
-  const matchedDisplayNames = new Set();
+  const itemEntries = lineItems.map((item) => {
+    const serials = getAllItemSerials(item);
+    return {
+      displayName: getItemDisplayName(item),
+      serials,
+      serialLowerPairs: serials.map((sn) => ({
+        original: sn,
+        lower: sn.normalize('NFC').toLowerCase(),
+      })),
+      strings: getItemSearchStrings(item),
+      matched: false,
+      matchedSerials: new Set(),
+    };
+  });
 
   for (const token of tokens) {
     let tokenMatched = tokenMatchesAny(token, headerStrings);
 
-    for (const item of itemStringsList) {
-      if (tokenMatchesAny(token, item.strings)) {
-        tokenMatched = true;
-        if (item.displayName) {
-          matchedDisplayNames.add(item.displayName);
+    for (const item of itemEntries) {
+      let itemHit = false;
+      for (const pair of item.serialLowerPairs) {
+        if (pair.lower.includes(token)) {
+          item.matchedSerials.add(pair.original);
+          itemHit = true;
         }
+      }
+      if (itemHit || tokenMatchesAny(token, item.strings)) {
+        tokenMatched = true;
+        item.matched = true;
       }
     }
 
     if (!tokenMatched) {
-      return { matches: false, matchedSnippet: null };
+      return { matches: false, matchedSnippet: null, matchedSerials: [] };
     }
   }
 
-  const snippet = matchedDisplayNames.size > 0
-    ? Array.from(matchedDisplayNames).join(', ')
+  const snippetParts = [];
+  const snippetSeen = new Set();
+  const matchedSerials = [];
+  const matchedSerialSet = new Set();
+
+  for (const item of itemEntries) {
+    if (!item.matched) continue;
+    const itemSerials = Array.from(item.matchedSerials);
+    for (const sn of itemSerials) {
+      if (!matchedSerialSet.has(sn)) {
+        matchedSerialSet.add(sn);
+        matchedSerials.push(sn);
+      }
+    }
+
+    let label = '';
+    if (item.displayName && itemSerials.length > 0) {
+      label = `${item.displayName} (S/N: ${itemSerials.join(', ')})`;
+    } else if (itemSerials.length > 0) {
+      label = `S/N: ${itemSerials.join(', ')}`;
+    } else if (item.displayName) {
+      label = item.displayName;
+    }
+
+    if (label && !snippetSeen.has(label)) {
+      snippetSeen.add(label);
+      snippetParts.push(label);
+    }
+  }
+
+  const snippet = snippetParts.length > 0
+    ? snippetParts.join(', ')
     : order.matched_items_snippet || null;
 
-  return { matches: true, matchedSnippet: snippet };
+  return { matches: true, matchedSnippet: snippet, matchedSerials };
 }
 
 /**
@@ -199,14 +257,13 @@ export function filterStockInOrders(orders, { search = '', projectId = '', dateF
       }
     }
 
-    // 3. Search Matching
-    const { matches, matchedSnippet } = matchOrderTokens(order, tokens);
+    const { matches, matchedSnippet, matchedSerials } = matchOrderTokens(order, tokens);
     if (!matches) return acc;
 
-    // Attach matched snippet to row for badge display
     acc.push({
       ...order,
       matched_items_snippet: matchedSnippet,
+      ...(matchedSerials.length > 0 ? { matched_serials: matchedSerials } : {}),
     });
 
     return acc;

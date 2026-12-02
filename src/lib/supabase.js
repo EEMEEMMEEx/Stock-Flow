@@ -30,6 +30,7 @@ const NOTIFICATION_SOURCE_TABLES = new Set([
 const READ_ONLY_RPC_PREFIXES = [
   'get_',
   'search_',
+  'check_',
   'admin_get_',
   'has_permission',
   'is_super_admin',

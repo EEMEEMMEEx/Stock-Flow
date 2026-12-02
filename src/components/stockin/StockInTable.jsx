@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Paperclip,
+  Pencil,
   Printer,
   RotateCcw,
   SearchX,
@@ -29,6 +30,8 @@ export const StockInTable = ({
   hasActiveFilters = false,
   onResetFilters,
   onViewOrder,
+  onEditDraft,
+  canEditDraftOrder,
   onPrintPdf,
   printingOrderId = null,
   currentPage = 1,
@@ -94,6 +97,10 @@ export const StockInTable = ({
                   const statusStyle = STATUS_STYLE_MAP[status] || STATUS_STYLE_MAP.completed;
                   const attachments = normalizeAttachmentsPayload(order.attachment_urls || []);
                   const isPrinting = printingOrderId === order.id;
+                  const showEditDraft =
+                    status === 'draft' &&
+                    typeof onEditDraft === 'function' &&
+                    (typeof canEditDraftOrder === 'function' ? canEditDraftOrder(order) : true);
 
                   return (
                     <TableRow key={order.id} className="hover:bg-muted/20">
@@ -156,6 +163,19 @@ export const StockInTable = ({
 
                       <TableCell className="text-right whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-1.5">
+                          {showEditDraft && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => onEditDraft(order)}
+                              aria-label={t('stockIn.workflow.editDraft')}
+                              className="h-8 min-h-[44px] sm:min-h-8 px-2.5 rounded-lg border-amber-500/40 text-amber-700 dark:text-amber-300 hover:bg-amber-500/10 gap-1.5 text-xs font-medium cursor-pointer"
+                            >
+                              <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>{t('stockIn.workflow.editDraft')}</span>
+                            </Button>
+                          )}
                           <Button
                             type="button"
                             variant="outline"
@@ -173,7 +193,7 @@ export const StockInTable = ({
                             variant="ghost"
                             size="sm"
                             onClick={() => onViewOrder?.(order)}
-                            className="cursor-pointer rounded-lg hover:bg-accent"
+                            className="cursor-pointer rounded-lg hover:bg-accent min-h-[44px] sm:min-h-8"
                           >
                             {t('stockIn.viewDetails', 'View Details')}
                           </Button>

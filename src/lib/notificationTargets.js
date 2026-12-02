@@ -38,6 +38,19 @@ export function resolveNotificationTarget(notification) {
     return withReferenceId('/scrap?tab=outbound_claim', referenceId);
   }
 
+  if (event.includes('stock_in')) {
+    if (event.includes('pending_approval')) {
+      return withReferenceId('/stock-in?status=pending_approval', referenceId);
+    }
+    if (event.includes('approved')) {
+      return withReferenceId('/stock-in?status=completed', referenceId);
+    }
+    if (event.includes('rejected')) {
+      return withReferenceId('/stock-in?status=rejected', referenceId);
+    }
+    return '/stock-in';
+  }
+
   // Unknown event without an explicit target: keep the previous behaviour of not navigating.
   return target || null;
 }

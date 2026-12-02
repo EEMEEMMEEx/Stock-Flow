@@ -6,7 +6,6 @@ import {
   ReportCorporateHeader,
   ReportMetadataGrid,
   ReportTableHeader,
-  ReportTableRow,
   ReportSummaryRow,
   ReportSignatureSection,
   ReportPageFooter,
@@ -84,9 +83,75 @@ const RECEIPT_COLUMNS = [
     key: 'remarks',
     label: 'S/N / หมายเหตุ',
     width: '23%',
-    render: (row) => <Text style={sharedReportStyles.tdText}>{row.remarks}</Text>,
+    render: (row) => {
+      const hasSerials = Array.isArray(row.serialNumbers) && row.serialNumbers.length > 0;
+      const hasOther = Array.isArray(row.otherRemarks) && row.otherRemarks.length > 0;
+      if (!hasSerials && !hasOther) {
+        return <Text style={sharedReportStyles.tdText}>-</Text>;
+      }
+      return (
+        <View>
+          {hasSerials ? (
+            <View>
+              <Text style={[sharedReportStyles.tdTextBold, { fontSize: 8, color: '#334155' }]}>
+                {`S/N (${row.serialNumbers.length}):`}
+              </Text>
+              {row.serialNumbers.map((sn, snIdx) => (
+                <Text
+                  key={`${row.id}-sn-${snIdx}`}
+                  style={[sharedReportStyles.tdText, { fontSize: 7.5, lineHeight: 1.2 }]}
+                >
+                  {sn}
+                </Text>
+              ))}
+            </View>
+          ) : null}
+          {hasOther ? (
+            <Text
+              style={[
+                sharedReportStyles.tdText,
+                hasSerials ? { marginTop: 2, color: '#475569' } : null,
+              ]}
+            >
+              {row.otherRemarks.join(' | ')}
+            </Text>
+          ) : null}
+        </View>
+      );
+    },
   },
 ];
+
+const WRAPPABLE_SERIAL_THRESHOLD = 10;
+
+const ReceiptTableRow = ({ columns, item, index, isEven }) => {
+  const allowWrap = (item.serialNumbers?.length || 0) > WRAPPABLE_SERIAL_THRESHOLD;
+  return (
+    <View
+      style={[
+        sharedReportStyles.tableRow,
+        isEven ? sharedReportStyles.tableRowEven : sharedReportStyles.tableRowOdd,
+      ]}
+      wrap={allowWrap}
+    >
+      {columns.map((col, idx) => {
+        const isLast = idx === columns.length - 1;
+        return (
+          <View
+            key={col.key}
+            style={[
+              sharedReportStyles.td,
+              { width: col.width },
+              isLast ? { borderRightWidth: 0 } : null,
+            ]}
+          >
+            {col.render(item, index)}
+          </View>
+        );
+      })}
+    </View>
+  );
+};
 
 export const StockInReceiptPDF = ({
   order,
@@ -215,6 +280,7 @@ export const StockInReceiptPDF = ({
 
   const leadingRows = data.rows.length > 1 ? data.rows.slice(0, -1) : [];
   const lastRow = data.rows.length > 0 ? data.rows[data.rows.length - 1] : null;
+  const lastRowCanWrap = (lastRow?.serialNumbers?.length || 0) > WRAPPABLE_SERIAL_THRESHOLD;
 
   return (
     <Document>
@@ -254,7 +320,7 @@ export const StockInReceiptPDF = ({
           ) : (
             <>
               {leadingRows.map((row, idx) => (
-                <ReportTableRow
+                <ReceiptTableRow
                   key={row.id}
                   columns={RECEIPT_COLUMNS}
                   item={row}
@@ -262,16 +328,29 @@ export const StockInReceiptPDF = ({
                   isEven={idx % 2 === 1}
                 />
               ))}
-              <View wrap={false}>
-                <ReportTableRow
-                  key={lastRow.id}
-                  columns={RECEIPT_COLUMNS}
-                  item={lastRow}
-                  index={data.rows.length - 1}
-                  isEven={(data.rows.length - 1) % 2 === 1}
-                />
-                {summaryRowEl}
-              </View>
+              {lastRowCanWrap ? (
+                <>
+                  <ReceiptTableRow
+                    key={lastRow.id}
+                    columns={RECEIPT_COLUMNS}
+                    item={lastRow}
+                    index={data.rows.length - 1}
+                    isEven={(data.rows.length - 1) % 2 === 1}
+                  />
+                  <View wrap={false}>{summaryRowEl}</View>
+                </>
+              ) : (
+                <View wrap={false}>
+                  <ReceiptTableRow
+                    key={lastRow.id}
+                    columns={RECEIPT_COLUMNS}
+                    item={lastRow}
+                    index={data.rows.length - 1}
+                    isEven={(data.rows.length - 1) % 2 === 1}
+                  />
+                  {summaryRowEl}
+                </View>
+              )}
             </>
           )}
         </View>

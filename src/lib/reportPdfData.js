@@ -6,6 +6,8 @@
  * warehouse/category mapping, and subtotal calculation is unit-tested via `node --test`.
  */
 
+import { extractItemSerials } from './stockInSerials.js';
+
 export const REPORT_WAREHOUSES = [
   {
     key: 'ems_sap',
@@ -530,6 +532,7 @@ export function buildGoodsReceiptReportData(
         poNumber || (orderId ? `SI-${String(orderId).slice(0, 8).toUpperCase()}` : '-');
       const supplier = String(row.supplier || '').trim() || '-';
       const receivedDateRaw = row.received_date || row.created_at || '';
+      const serialNumbers = extractItemSerials(row);
 
       return {
         id: row.id || row.item_id || '',
@@ -538,6 +541,7 @@ export function buildGoodsReceiptReportData(
         documentNumber,
         documentKey: documentNumber !== '-' ? documentNumber.toLowerCase() : '',
         itemName: row.items?.name || row.item_name || '-',
+        serialNumbers,
         supplier,
         supplierKey: supplier !== '-' ? supplier.toLowerCase() : '',
         unit: row.items?.unit || row.unit || '-',

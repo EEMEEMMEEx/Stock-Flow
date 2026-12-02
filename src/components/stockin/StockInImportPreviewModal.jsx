@@ -26,6 +26,7 @@ import { ProjectLocationSelector } from '@/components/common/ProjectLocationSele
 import { useTranslation } from '@/i18n';
 import { formatI18nNumber } from '@/lib/i18n-format';
 import { IMPORT_FIELD_SPECS } from '@/lib/stockInImport';
+import { extractItemSerials } from '@/lib/stockInSerials';
 
 export const StockInImportPreviewModal = ({
   open,
@@ -88,12 +89,14 @@ export const StockInImportPreviewModal = ({
       if (matchStatusFilter === 'matched' && item.match_status !== 'matched') return false;
       if (matchStatusFilter === 'new' && item.match_status !== 'new') return false;
       if (!query) return true;
+      const itemSerials = extractItemSerials(item);
       return (
         (item.name && item.name.toLowerCase().includes(query)) ||
         (item.sku && item.sku.toLowerCase().includes(query)) ||
         (item.model && item.model.toLowerCase().includes(query)) ||
         (item.part_number && item.part_number.toLowerCase().includes(query)) ||
-        (item.notes && item.notes.toLowerCase().includes(query))
+        (item.notes && item.notes.toLowerCase().includes(query)) ||
+        itemSerials.some((sn) => sn.toLowerCase().includes(query))
       );
     });
   }, [previewItems, matchStatusFilter, previewSearch]);
@@ -427,26 +430,27 @@ export const StockInImportPreviewModal = ({
           </div>
 
           <div className="border border-border rounded-xl overflow-hidden shadow-xs max-h-[40vh] overflow-y-auto overflow-x-auto">
-            <Table className="min-w-[820px]" aria-label={t('stockIn.csvImport.modalTitle')}>
+            <Table className="min-w-[920px]" aria-label={t('stockIn.csvImport.modalTitle')}>
               <TableHeader className="bg-muted/60 sticky top-0 z-10 backdrop-blur text-xs">
                 <TableRow className="border-b">
-                  <TableHead className="w-[5%] text-center">#</TableHead>
-                  <TableHead className="w-[14%]">{t('stockIn.csvImport.matchStatusCol')}</TableHead>
-                  <TableHead className="w-[8%]">{t('stockIn.csvImport.typeCol')}</TableHead>
-                  <TableHead className="w-[13%]">{t('stockIn.csvImport.previewTable.itemCode')}</TableHead>
-                  <TableHead className="w-[27%]">{t('stockIn.csvImport.previewTable.itemName')}</TableHead>
-                  <TableHead className="w-[12%]">{t('stockIn.csvImport.previewTable.model')}</TableHead>
-                  <TableHead className="w-[9%] text-right">
+                  <TableHead className="w-[4%] text-center">#</TableHead>
+                  <TableHead className="w-[12%]">{t('stockIn.csvImport.matchStatusCol')}</TableHead>
+                  <TableHead className="w-[7%]">{t('stockIn.csvImport.typeCol')}</TableHead>
+                  <TableHead className="w-[11%]">{t('stockIn.csvImport.previewTable.itemCode')}</TableHead>
+                  <TableHead className="w-[22%]">{t('stockIn.csvImport.previewTable.itemName')}</TableHead>
+                  <TableHead className="w-[10%]">{t('stockIn.csvImport.previewTable.model')}</TableHead>
+                  <TableHead className="w-[7%] text-right">
                     {t('stockIn.csvImport.previewTable.quantity')}
                   </TableHead>
-                  <TableHead className="w-[9%]">{t('stockIn.csvImport.fields.notes')}</TableHead>
+                  <TableHead className="w-[16%]">{t('stockIn.csvImport.previewTable.serialNumbers')}</TableHead>
+                  <TableHead className="w-[8%]">{t('stockIn.csvImport.fields.notes')}</TableHead>
                   <TableHead className="w-[3%] text-center">{t('common.delete')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="text-xs">
                 {filteredItems.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
                       {t('stockIn.csvImport.noItemsMatch')}
                     </TableCell>
                   </TableRow>
@@ -454,6 +458,9 @@ export const StockInImportPreviewModal = ({
                   filteredItems.map((item, idx) => {
                     const isChild = item.item_type === 'CHILD';
                     const isMatched = item.match_status === 'matched';
+                    const itemSerials = extractItemSerials(item);
+                    const qty = parseInt(item.quantity, 10) || 0;
+                    const snMismatch = itemSerials.length > 0 && itemSerials.length !== qty;
 
                     return (
                       <TableRow
@@ -545,11 +552,42 @@ export const StockInImportPreviewModal = ({
 
                         <TableCell className="text-muted-foreground">{item.model || '—'}</TableCell>
 
-                        <TableCell className="text-right font-mono font-bold text-emerald-600 dark:text-emerald-400 text-sm">
+                        <TableCell className="text-right font-mono font-bold text-emerald-600 dark:text-emerald-400 text-sm align-top">
                           +{item.quantity}
                         </TableCell>
 
-                        <TableCell className="text-xs text-muted-foreground truncate max-w-[130px]">
+                        <TableCell className="align-top text-xs">
+                          {itemSerials.length > 0 ? (
+                            <div className="space-y-1">
+                              <span
+                                className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold border ${
+                                  snMismatch
+                                    ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                                    : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                                }`}
+                              >
+                                {t('stockIn.serials.summaryBadge', {
+                                  count: itemSerials.length,
+                                  quantity: qty,
+                                })}
+                              </span>
+                              <div className="flex flex-wrap gap-1">
+                                {itemSerials.map((sn, snIdx) => (
+                                  <span
+                                    key={`${sn}-${snIdx}`}
+                                    className="inline-block px-1.5 py-0.5 rounded bg-muted/80 text-foreground border border-border/70 text-[10px] font-mono break-all"
+                                  >
+                                    {sn}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+
+                        <TableCell className="align-top text-xs text-muted-foreground break-words">
                           {item.notes || '—'}
                         </TableCell>
 

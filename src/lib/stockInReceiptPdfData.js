@@ -7,6 +7,7 @@ import {
   getStockInWarehouseName,
   normalizeAttachmentsPayload,
 } from './stockInSubmission.js';
+import { extractItemSerials, formatSerialsInline } from './stockInSerials.js';
 import { resolveStockInSignatures } from './pdf-signatures.js';
 import { resolveAssignedStockInApprover } from './stockInApprovers.js';
 
@@ -118,13 +119,17 @@ export function buildStockInReceiptPdfData(order = {}, items = [], options = {})
     const modelText = textOrDash(item?.model || item?.items?.model);
     const unitText = textOrDash(item?.items?.unit || item?.unit || 'ชิ้น');
 
-    const serialStr = item?.serial_number ? String(item.serial_number).trim() : '';
+    const serialNumbers = extractItemSerials(item);
+    const serialLabel =
+      serialNumbers.length > 0
+        ? `S/N (${serialNumbers.length}): ${formatSerialsInline(serialNumbers)}`
+        : '';
     const partStr = item?.part_number ? String(item.part_number).trim() : '';
-    const noteParts = [
-      serialStr ? `S/N: ${serialStr}` : '',
+    const otherRemarks = [
       partStr && partStr !== skuText ? `PN: ${partStr}` : '',
       rawNotes && rawNotes !== itemName ? rawNotes : '',
     ].filter(Boolean);
+    const noteParts = [serialLabel, ...otherRemarks].filter(Boolean);
 
     return {
       id: item?.id || `row-${idx}`,
@@ -138,6 +143,8 @@ export function buildStockInReceiptPdfData(order = {}, items = [], options = {})
       quantity,
       signedQuantity: formatSignedReportQuantity(quantity),
       unit: unitText,
+      serialNumbers,
+      otherRemarks,
       remarks: noteParts.length > 0 ? noteParts.join(' | ') : '-',
     };
   });

@@ -1,4 +1,5 @@
 import { parseCsvToRows, parseDopaStockRows } from './stock-in-parser.js';
+import { formatSerialsMultiline, parseSerialInput } from './stockInSerials.js';
 
 const normalizeText = (value) => String(value ?? '').trim();
 
@@ -86,9 +87,12 @@ const HEADER_MATCHERS = {
     h === 'serial_number' ||
     h === 'serialnumber' ||
     h === 'serial' ||
+    h === 'serialno' ||
+    h === 'serialno.' ||
     h === 's/n' ||
     h === 'sn' ||
-    h.includes('serial'),
+    h.includes('serial') ||
+    h.includes('ซีเรียล'),
   notes: (h) =>
     h === 'notes' ||
     h === 'note' ||
@@ -328,6 +332,7 @@ export function parseStockRowsWithMapping(rows = [], { headerRowIndex = 0, mappi
     const rawModel = getCol(row, 'model');
     const rawUnit = getCol(row, 'unit');
     const rawSerial = getCol(row, 'serial_number');
+    const parsedSerials = parseSerialInput(rawSerial === '-' ? '' : rawSerial);
     const rawNotes = getCol(row, 'notes');
     const rawParentSku = getCol(row, 'parent_sku');
     const rawUnitPrice = getCol(row, 'unit_price');
@@ -351,7 +356,8 @@ export function parseStockRowsWithMapping(rows = [], { headerRowIndex = 0, mappi
       quantity: validQty,
       original_qty: validQty,
       warehouse_quantities: {},
-      serial_number: rawSerial,
+      serial_numbers: parsedSerials.serials,
+      serial_number: formatSerialsMultiline(parsedSerials.serials),
       part_number: rawPart,
       notes: rawNotes,
       unit_price: rawUnitPrice ? Math.max(0, cleanNumber(rawUnitPrice)) : 0,

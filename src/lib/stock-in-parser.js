@@ -1,4 +1,5 @@
-// Native DOPA+USO & Canonical Multi-Section CSV/Spreadsheet Parser Engine
+import { formatSerialsMultiline, parseSerialInput } from './stockInSerials.js';
+
 export const parseCsvToRows = (csvText) => {
   if (typeof csvText !== 'string' || csvText.length === 0) return [];
 
@@ -100,6 +101,7 @@ export const parseDopaStockRows = (rawRows) => {
       qtyGeneralIdx: hClean.findIndex(h => h === 'quantity' || h === 'qty' || h === 'amount' || h === 'count' || h === 'จำนวน'),
       issuedQtyIdx: hClean.findIndex(h => h.includes('เบิก') || h === 'issued' || h === 'withdrawn'),
       notesIdx: hClean.findIndex(h => h === 'remark' || h === 'remarks' || h === 'notes' || h === 'note' || h === 'หมายเหตุ'),
+      serialIdx: hClean.findIndex(h => h === 'serial_number' || h === 'serialnumber' || h === 'serial' || h === 's/n' || h === 'sn' || h === 'serialno' || h === 'serialno.' || h.includes('serial') || h.includes('ซีเรียล')),
       skuIdx: hClean.findIndex(h => h === 'sku' || h.includes('รหัสวัสดุ') || h.includes('รหัส')),
       parentSkuIdx: hClean.findIndex(h => h === 'parent_sku' || h === 'parentsku' || h === 'parent_id'),
       warehouseMap: headerRow.reduce((acc, colName, idx) => {
@@ -137,6 +139,7 @@ export const parseDopaStockRows = (rawRows) => {
         qtyGeneralIdx: 6,
         issuedQtyIdx: 7,
         notesIdx: 9,
+        serialIdx: -1,
         skuIdx: -1,
         parentSkuIdx: -1,
         warehouseMap: {}
@@ -145,7 +148,7 @@ export const parseDopaStockRows = (rawRows) => {
 
     const {
       noIdx, partIdx, typeIdx, nameIdx, modelIdx,
-      qtyRemainingIdx, qtyGeneralIdx, notesIdx, skuIdx, parentSkuIdx, warehouseMap
+      qtyRemainingIdx, qtyGeneralIdx, notesIdx, serialIdx, skuIdx, parentSkuIdx, warehouseMap
     } = currentHeaderIndices;
 
     const getCol = (idx) => {
@@ -161,6 +164,8 @@ export const parseDopaStockRows = (rawRows) => {
     let rawName = getCol(nameIdx);
     const rawModel = getCol(modelIdx);
     const rawNotes = getCol(notesIdx);
+    const rawSerial = getCol(serialIdx);
+    const parsedSerials = parseSerialInput(rawSerial === '-' ? '' : rawSerial);
 
     // Fallback if name is at another position
     if (!rawName) {
@@ -235,7 +240,8 @@ export const parseDopaStockRows = (rawRows) => {
       quantity: validQty,
       original_qty: validQty,
       warehouse_quantities: warehouseValues,
-      serial_number: '',
+      serial_numbers: parsedSerials.serials,
+      serial_number: formatSerialsMultiline(parsedSerials.serials),
       part_number: rawPart || '',
       notes: rawNotes || ''
     };

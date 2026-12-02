@@ -203,6 +203,80 @@ test('TC-09: Combined Search + Warehouse / Project Filter', () => {
 test('TC-10: SQL Injection & Wildcard Sanitization', () => {
   const dangerousQuery = "'; DROP TABLE stock_in_orders; -- % _ ' OR '1'='1";
   const res = filterStockInOrders(mockOrders, { search: dangerousQuery });
-  // Should safely execute without throwing regex syntax error or corrupting data
   assert.ok(Array.isArray(res));
+});
+
+test('TC-11: Multi-S/N Search across stock_in_item_serials, serial_numbers, and legacy serial_number', () => {
+  const elevenSerials = [
+    'P612350BR0253401A8G',
+    'P612350BR0253401AAG',
+    'P612350BR0253401ABG',
+    'P612350BR0253401AEG',
+    'P612350BR0253401AFG',
+    'P612350BR0253401AHG',
+    'P612350BR0253401AJG',
+    'P612350BR0253401AKG',
+    'P612350BR0253401ALG',
+    'P612350BR0253401AMG',
+    'P612350BR0253401APG',
+  ];
+
+  const multiSnOrders = [
+    ...mockOrders,
+    {
+      id: 'ord-multi-sn',
+      project_id: 'proj-bkk',
+      supplier: 'บริษัท อีเลคทรอนิคส์ ซอร์ซ จำกัด',
+      stock_in_items: [
+        {
+          id: 'item-psu-11',
+          name: 'PMT2 Power Supply 348W,12VDC/29A',
+          sku: '0290-0322-1',
+          model: 'PMT-12V350W2BI',
+          stock_in_item_serials: elevenSerials.map((sn, idx) => ({
+            seq_no: idx + 1,
+            serial_number: sn,
+          })),
+        },
+      ],
+    },
+    {
+      id: 'ord-array-sn',
+      project_id: 'proj-cnx',
+      supplier: 'Array Vendor',
+      stock_in_items: [
+        {
+          id: 'item-arr',
+          name: 'UPS 3kVA',
+          sku: 'UPS-3K',
+          serial_numbers: ['UPS-2026-001', 'UPS-2026-002'],
+        },
+      ],
+    },
+  ];
+
+  for (const targetSn of [elevenSerials[0], elevenSerials[5], elevenSerials[10]]) {
+    const res = filterStockInOrders(multiSnOrders, { search: targetSn.toLowerCase() });
+    assert.equal(res.length, 1);
+    assert.equal(res[0].id, 'ord-multi-sn');
+    assert.ok(res[0].matched_items_snippet.includes('PMT2 Power Supply 348W,12VDC/29A'));
+    assert.ok(res[0].matched_items_snippet.includes(targetSn));
+    assert.deepEqual(res[0].matched_serials, [targetSn]);
+  }
+
+  const partialRes = filterStockInOrders(multiSnOrders, { search: '253401APG' });
+  assert.equal(partialRes.length, 1);
+  assert.equal(partialRes[0].id, 'ord-multi-sn');
+  assert.ok(partialRes[0].matched_items_snippet.includes('P612350BR0253401APG'));
+
+  const arrayRes = filterStockInOrders(multiSnOrders, { search: 'UPS-2026-002' });
+  assert.equal(arrayRes.length, 1);
+  assert.equal(arrayRes[0].id, 'ord-array-sn');
+  assert.ok(arrayRes[0].matched_items_snippet.includes('UPS 3kVA'));
+  assert.ok(arrayRes[0].matched_items_snippet.includes('UPS-2026-002'));
+
+  const legacyRes = filterStockInOrders(multiSnOrders, { search: 'SN-998877' });
+  assert.equal(legacyRes.length, 1);
+  assert.equal(legacyRes[0].id, 'ord-001');
+  assert.ok(legacyRes[0].matched_items_snippet.includes('SN-998877'));
 });

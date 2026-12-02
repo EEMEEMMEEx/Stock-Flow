@@ -12,6 +12,7 @@ import {
   FileText,
   Package,
   Paperclip,
+  Pencil,
   Printer,
   RefreshCw,
   Send,
@@ -24,6 +25,7 @@ import {
   getStockInWarehouseName,
   normalizeAttachmentsPayload,
 } from '@/lib/stockInSubmission';
+import { extractItemSerials } from '@/lib/stockInSerials';
 
 const STATUS_BADGE_MAP = {
   completed: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
@@ -39,7 +41,9 @@ export const StockInOrderDetailModal = ({
   canApprove = false,
   canReject = false,
   canSubmitDraft = false,
+  canEditDraft = false,
   workflowBusy = false,
+  onEditDraft,
   onSubmitDraftForApproval,
   onApproveOrder,
   onRejectOrder,
@@ -223,12 +227,12 @@ export const StockInOrderDetailModal = ({
             <Table className="min-w-[650px]" aria-label="Stock Receipt Details Table">
               <TableHeader className="bg-muted/60 sticky top-0 z-10 backdrop-blur text-xs">
                 <TableRow className="border-b">
-                  <TableHead className="w-[10%] font-bold">{t('stockIn.csvImport.typeCol')}</TableHead>
-                  <TableHead className="w-[38%] font-bold">{t('stockIn.csvImport.previewTable.itemName')}</TableHead>
-                  <TableHead className="w-[15%] font-bold">{t('stockIn.csvImport.previewTable.model')}</TableHead>
-                  <TableHead className="w-[10%] text-right font-bold">{t('stockIn.csvImport.previewTable.quantity')}</TableHead>
-                  <TableHead className="w-[8%] font-bold">{t('stockIn.csvImport.previewTable.unit')}</TableHead>
-                  <TableHead className="w-[19%] font-bold">S/N & Part No. / {t('stockIn.csvImport.fields.notes')}</TableHead>
+                  <TableHead className="w-[9%] font-bold">{t('stockIn.csvImport.typeCol')}</TableHead>
+                  <TableHead className="w-[30%] font-bold">{t('stockIn.csvImport.previewTable.itemName')}</TableHead>
+                  <TableHead className="w-[14%] font-bold">{t('stockIn.csvImport.previewTable.model')}</TableHead>
+                  <TableHead className="w-[8%] text-right font-bold">{t('stockIn.csvImport.previewTable.quantity')}</TableHead>
+                  <TableHead className="w-[7%] font-bold">{t('stockIn.csvImport.previewTable.unit')}</TableHead>
+                  <TableHead className="w-[32%] font-bold">S/N & Part No. / {t('stockIn.csvImport.fields.notes')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="text-xs">
@@ -245,6 +249,9 @@ export const StockInOrderDetailModal = ({
                       item.items?.name && item.items.name !== item.items?.sku
                         ? item.items.name
                         : item.notes || item.items?.name || item.items?.sku || '-';
+                    const serialList = extractItemSerials(item);
+                    const hasSerialMismatch =
+                      serialList.length > 0 && serialList.length !== (Number(item.quantity) || 0);
 
                     return (
                       <TableRow
@@ -308,17 +315,40 @@ export const StockInOrderDetailModal = ({
                           {item.items?.unit || t('common.defaultUnit', 'ชิ้น')}
                         </TableCell>
 
-                        <TableCell className="align-top text-muted-foreground font-mono text-xs space-y-0.5">
-                          {item.serial_number && (
-                            <div className="text-foreground">
-                              SN: <span className="font-bold">{item.serial_number}</span>
+                        <TableCell className="align-top text-muted-foreground font-mono text-xs space-y-1.5">
+                          {serialList.length > 0 && (
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span
+                                  className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                                    hasSerialMismatch
+                                      ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                                      : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                                  }`}
+                                >
+                                  {t('stockIn.serials.summaryBadge', {
+                                    count: serialList.length,
+                                    quantity: Number(item.quantity) || 0,
+                                  })}
+                                </span>
+                              </div>
+                              <div className="flex flex-wrap gap-1">
+                                {serialList.map((sn, snIdx) => (
+                                  <span
+                                    key={`${sn}-${snIdx}`}
+                                    className="inline-block px-1.5 py-0.5 rounded bg-muted/80 text-foreground border border-border/70 text-[11px] font-mono break-all"
+                                  >
+                                    {sn}
+                                  </span>
+                                ))}
+                              </div>
                             </div>
                           )}
-                          {item.part_number && <div>PN: {item.part_number}</div>}
+                          {item.part_number && <div className="break-words">PN: {item.part_number}</div>}
                           {item.notes && item.notes !== itemName && (
-                            <div className="text-muted-foreground font-sans">{item.notes}</div>
+                            <div className="text-muted-foreground font-sans break-words">{item.notes}</div>
                           )}
-                          {!item.serial_number && !item.part_number && (!item.notes || item.notes === itemName) && (
+                          {serialList.length === 0 && !item.part_number && (!item.notes || item.notes === itemName) && (
                             <span>-</span>
                           )}
                         </TableCell>
@@ -383,6 +413,19 @@ export const StockInOrderDetailModal = ({
               )}
               <span>{t('stockIn.workflow.printPdf')}</span>
             </Button>
+
+            {status === 'draft' && canEditDraft && typeof onEditDraft === 'function' && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={workflowBusy}
+                onClick={() => onEditDraft(selectedOrder, orderDetails)}
+                className="rounded-lg h-9 px-3 text-xs font-semibold gap-1.5 border-primary/40 text-primary hover:bg-primary/10 cursor-pointer"
+              >
+                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{t('stockIn.workflow.editDraft')}</span>
+              </Button>
+            )}
 
             {status === 'draft' && canSubmitDraft && (
               <Button

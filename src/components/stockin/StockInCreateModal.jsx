@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import {
+  AlertCircle,
   Check,
   ChevronDown,
   ChevronUp,
@@ -11,6 +12,7 @@ import {
   ExternalLink,
   FileText,
   Paperclip,
+  Pencil,
   Plus,
   RefreshCw,
   Save,
@@ -21,10 +23,12 @@ import {
 } from 'lucide-react';
 import { ProjectLocationSelector } from '@/components/common/ProjectLocationSelector';
 import { MasterItemCombobox } from '@/components/stockin/MasterItemCombobox';
+import { MultiSerialInput } from '@/components/stockin/MultiSerialInput';
 import { useTranslation } from '@/i18n';
 import { resolveStorageUrl } from '@/lib/r2Storage';
 import { STOCK_IN_STATUSES } from '@/lib/stockInSubmission';
 import { findExactMasterMatch } from '@/lib/stockInCatalogSearch';
+import { validateFormSerials } from '@/lib/stockInSerials';
 
 const MAX_ATTACHMENTS = 5;
 
@@ -32,6 +36,7 @@ const hasSecondaryValues = (row) =>
   Boolean(
     row.item_type === 'CHILD' ||
       row.serial_number ||
+      (Array.isArray(row.serial_numbers) && row.serial_numbers.length > 0) ||
       row.part_number ||
       row.notes ||
       row.parent_sku ||
@@ -41,6 +46,7 @@ const hasSecondaryValues = (row) =>
 export const StockInCreateModal = ({
   open,
   onOpenChange,
+  editingOrderId = null,
   projects = [],
   masterItems = [],
   masterItemsLoading = false,
@@ -62,17 +68,35 @@ export const StockInCreateModal = ({
   onUpdateLineItem,
   onSelectMasterItem,
   onUnlinkMasterItem,
+  inStockClashMap = null,
+  checkingSerials = false,
+  serialSubmitAttempted = false,
   isSubmitting = false,
   onSubmitWithStatus,
 }) => {
   const { t } = useTranslation();
   const attachmentInputRef = useRef(null);
   const [expandedRows, setExpandedRows] = useState({});
+  const isEditingDraft = Boolean(editingOrderId);
 
   const totalItemsCount = lineItems.length;
   const totalQuantitySum = lineItems.reduce(
     (acc, row) => acc + (parseInt(row.quantity, 10) || 0),
     0
+  );
+
+  const serialValidation = useMemo(
+    () =>
+      validateFormSerials(lineItems, {
+        mode: serialSubmitAttempted ? 'submit' : 'draft',
+        existingInStockMap: inStockClashMap,
+      }),
+    [lineItems, serialSubmitAttempted, inStockClashMap]
+  );
+
+  const totalSerialsCount = useMemo(
+    () => serialValidation.rowResults.reduce((sum, r) => sum + (r.count || 0), 0),
+    [serialValidation]
   );
 
   const matchCounts = useMemo(() => {
@@ -93,13 +117,19 @@ export const StockInCreateModal = ({
     lineItems.length > 0 &&
     !lineItems.some((item) => !item.name && !item.sku);
 
-  const isRowExpanded = (row) => {
+  const isRowExpanded = (row, rowIndex) => {
+    const rowResult = serialValidation.rowResults[rowIndex];
+    if (serialSubmitAttempted && rowResult && !rowResult.valid) return true;
+    if (rowResult && (rowResult.clashingSerials?.length > 0 || rowResult.duplicates?.length > 0 || rowResult.crossRowDuplicates?.length > 0)) {
+      return true;
+    }
     if (expandedRows[row.tempId] !== undefined) return expandedRows[row.tempId];
+    if (isEditingDraft && lineItems.length <= 3) return true;
     return hasSecondaryValues(row);
   };
 
-  const toggleRowExpanded = (row) => {
-    const currentlyOpen = isRowExpanded(row);
+  const toggleRowExpanded = (row, rowIndex) => {
+    const currentlyOpen = isRowExpanded(row, rowIndex);
     setExpandedRows((prev) => ({ ...prev, [row.tempId]: !currentlyOpen }));
   };
 
@@ -126,11 +156,23 @@ export const StockInCreateModal = ({
           <DialogHeader className="border-b border-border pb-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <DialogTitle className="text-lg font-medium tracking-normal text-foreground">
-                  {t('stockIn.manualDialog.title')}
-                </DialogTitle>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <DialogTitle className="text-lg font-medium tracking-normal text-foreground">
+                    {isEditingDraft
+                      ? t('stockIn.manualDialog.editDraftTitle')
+                      : t('stockIn.manualDialog.title')}
+                  </DialogTitle>
+                  {isEditingDraft && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                      <Pencil className="w-3 h-3" aria-hidden="true" />
+                      <span>{t('stockIn.manualDialog.editingDraftBadge')}</span>
+                    </span>
+                  )}
+                </div>
                 <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                  {t('stockIn.subtitle')}
+                  {isEditingDraft
+                    ? t('stockIn.manualDialog.editDraftSubtitle')
+                    : t('stockIn.subtitle')}
                 </DialogDescription>
               </div>
 
@@ -398,16 +440,36 @@ export const StockInCreateModal = ({
                     </div>
 
                     <div className="space-y-2 max-h-[42vh] overflow-y-auto pr-1">
-                      {lineItems.map((row) => {
+                      {lineItems.map((row, rowIndex) => {
                         const isChild = row.item_type === 'CHILD';
-                        const expanded = isRowExpanded(row);
+                        const expanded = isRowExpanded(row, rowIndex);
+                        const rowSerialResult = serialValidation.rowResults[rowIndex];
+                        const rowCrossDups = (rowSerialResult?.crossRowDuplicates || []).map((d) =>
+                          typeof d === 'string' ? d : d.serial
+                        );
+                        const rowClashes = rowSerialResult?.clashingSerials || [];
+                        const rowSerialCount = rowSerialResult?.count || 0;
+                        const rowQty = Math.max(0, parseInt(row.quantity, 10) || 0);
+                        const rowHasHardError = Boolean(
+                          rowSerialResult &&
+                            (!rowSerialResult.valid ||
+                              rowClashes.length > 0 ||
+                              rowCrossDups.length > 0)
+                        );
+                        const rowSnBadgeClass = rowHasHardError
+                          ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
+                          : rowSerialCount === rowQty && rowQty > 0
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                            : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30';
 
                         return (
                           <div
                             key={row.tempId}
-                            className={`rounded-lg border border-border p-3 transition-colors ${
-                              isChild ? 'bg-muted/25 ml-4' : 'bg-card'
-                            }`}
+                            className={`rounded-lg border p-3 transition-colors ${
+                              rowHasHardError
+                                ? 'border-rose-500/50'
+                                : 'border-border'
+                            } ${isChild ? 'bg-muted/25 ml-4' : 'bg-card'}`}
                           >
                             <div className="grid grid-cols-[100px_minmax(220px,1fr)_136px_136px_88px_72px] gap-2 items-center">
                               <select
@@ -482,7 +544,7 @@ export const StockInCreateModal = ({
                                   type="button"
                                   variant="ghost"
                                   size="icon"
-                                  onClick={() => toggleRowExpanded(row)}
+                                  onClick={() => toggleRowExpanded(row, rowIndex)}
                                   aria-label={t('stockIn.manualDialog.extraDetails')}
                                   title={t('stockIn.manualDialog.extraDetails')}
                                   className="h-8 w-8 text-muted-foreground hover:text-foreground rounded-md cursor-pointer"
@@ -506,93 +568,109 @@ export const StockInCreateModal = ({
                               </div>
                             </div>
 
+                            {!expanded && rowSerialCount > 0 && (
+                              <div className="mt-2 flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleRowExpanded(row, rowIndex)}
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold border cursor-pointer ${rowSnBadgeClass}`}
+                                >
+                                  {t('stockIn.serials.summaryBadge', {
+                                    count: rowSerialCount,
+                                    quantity: rowQty,
+                                  })}
+                                </button>
+                              </div>
+                            )}
+
                             {expanded && (
-                              <div
-                                className={`grid gap-2 pt-3 mt-3 border-t border-border/60 ${
-                                  isChild ? 'grid-cols-5' : 'grid-cols-4'
-                                }`}
-                              >
-                                {isChild && (
+                              <div className="pt-3 mt-3 border-t border-border/60 space-y-3">
+                                <div
+                                  className={`grid gap-2 ${
+                                    isChild ? 'grid-cols-4' : 'grid-cols-3'
+                                  }`}
+                                >
+                                  {isChild && (
+                                    <label className="space-y-1 text-xs">
+                                      <span className="text-muted-foreground block">
+                                        {t('stockIn.csvImport.fields.parent_sku')}
+                                      </span>
+                                      <Input
+                                        placeholder={t('stockIn.csvImport.fields.parent_sku')}
+                                        value={row.parent_sku}
+                                        onChange={(e) =>
+                                          onUpdateLineItem?.(
+                                            row.tempId,
+                                            'parent_sku',
+                                            e.target.value
+                                          )
+                                        }
+                                        className="h-8 text-xs font-mono rounded-md bg-background"
+                                      />
+                                    </label>
+                                  )}
+
                                   <label className="space-y-1 text-xs">
                                     <span className="text-muted-foreground block">
-                                      {t('stockIn.csvImport.fields.parent_sku')}
+                                      {t('stockIn.csvImport.fields.unit')}
                                     </span>
                                     <Input
-                                      placeholder={t('stockIn.csvImport.fields.parent_sku')}
-                                      value={row.parent_sku}
+                                      placeholder={t('common.defaultUnit', 'ชิ้น')}
+                                      value={row.unit || ''}
+                                      onChange={(e) =>
+                                        onUpdateLineItem?.(row.tempId, 'unit', e.target.value)
+                                      }
+                                      className="h-8 text-xs rounded-md bg-background"
+                                    />
+                                  </label>
+
+                                  <label className="space-y-1 text-xs">
+                                    <span className="text-muted-foreground block">
+                                      {t('stockIn.csvImport.fields.part_number')}
+                                    </span>
+                                    <Input
+                                      placeholder="Part No."
+                                      value={row.part_number}
                                       onChange={(e) =>
                                         onUpdateLineItem?.(
                                           row.tempId,
-                                          'parent_sku',
+                                          'part_number',
                                           e.target.value
                                         )
                                       }
                                       className="h-8 text-xs font-mono rounded-md bg-background"
                                     />
                                   </label>
-                                )}
 
-                                <label className="space-y-1 text-xs">
-                                  <span className="text-muted-foreground block">
-                                    {t('stockIn.csvImport.fields.unit')}
-                                  </span>
-                                  <Input
-                                    placeholder={t('common.defaultUnit', 'ชิ้น')}
-                                    value={row.unit || ''}
-                                    onChange={(e) =>
-                                      onUpdateLineItem?.(row.tempId, 'unit', e.target.value)
-                                    }
-                                    className="h-8 text-xs rounded-md bg-background"
-                                  />
-                                </label>
+                                  <label className="space-y-1 text-xs">
+                                    <span className="text-muted-foreground block">
+                                      {t('stockIn.csvImport.fields.notes')}
+                                    </span>
+                                    <Input
+                                      placeholder={t('stockIn.csvImport.fields.notes')}
+                                      value={row.notes}
+                                      onChange={(e) =>
+                                        onUpdateLineItem?.(row.tempId, 'notes', e.target.value)
+                                      }
+                                      className="h-8 text-xs rounded-md bg-background"
+                                    />
+                                  </label>
+                                </div>
 
-                                <label className="space-y-1 text-xs">
-                                  <span className="text-muted-foreground block">S/N</span>
-                                  <Input
-                                    placeholder="S/N"
-                                    value={row.serial_number}
-                                    onChange={(e) =>
-                                      onUpdateLineItem?.(
-                                        row.tempId,
-                                        'serial_number',
-                                        e.target.value
-                                      )
+                                <div className="pt-2 border-t border-border/40">
+                                  <MultiSerialInput
+                                    id={`desktop-sn-${row.tempId}`}
+                                    value={row.serial_number || ''}
+                                    quantity={row.quantity}
+                                    onChange={(nextRaw) =>
+                                      onUpdateLineItem?.(row.tempId, 'serial_number', nextRaw)
                                     }
-                                    className="h-8 text-xs font-mono rounded-md bg-background"
+                                    crossRowDuplicates={rowCrossDups}
+                                    inStockClashes={rowClashes}
+                                    showSubmitError={serialSubmitAttempted}
+                                    disabled={isSubmitting}
                                   />
-                                </label>
-
-                                <label className="space-y-1 text-xs">
-                                  <span className="text-muted-foreground block">
-                                    {t('stockIn.csvImport.fields.part_number')}
-                                  </span>
-                                  <Input
-                                    placeholder="Part No."
-                                    value={row.part_number}
-                                    onChange={(e) =>
-                                      onUpdateLineItem?.(
-                                        row.tempId,
-                                        'part_number',
-                                        e.target.value
-                                      )
-                                    }
-                                    className="h-8 text-xs font-mono rounded-md bg-background"
-                                  />
-                                </label>
-
-                                <label className="space-y-1 text-xs">
-                                  <span className="text-muted-foreground block">
-                                    {t('stockIn.csvImport.fields.notes')}
-                                  </span>
-                                  <Input
-                                    placeholder={t('stockIn.csvImport.fields.notes')}
-                                    value={row.notes}
-                                    onChange={(e) =>
-                                      onUpdateLineItem?.(row.tempId, 'notes', e.target.value)
-                                    }
-                                    className="h-8 text-xs rounded-md bg-background"
-                                  />
-                                </label>
+                                </div>
                               </div>
                             )}
                           </div>
@@ -605,14 +683,32 @@ export const StockInCreateModal = ({
                   <div className="md:hidden space-y-3">
                     {lineItems.map((row, idx) => {
                       const isChild = row.item_type === 'CHILD';
-                      const expanded = isRowExpanded(row);
+                      const expanded = isRowExpanded(row, idx);
+                      const rowSerialResult = serialValidation.rowResults[idx];
+                      const rowCrossDups = (rowSerialResult?.crossRowDuplicates || []).map((d) =>
+                        typeof d === 'string' ? d : d.serial
+                      );
+                      const rowClashes = rowSerialResult?.clashingSerials || [];
+                      const rowSerialCount = rowSerialResult?.count || 0;
+                      const rowQty = Math.max(0, parseInt(row.quantity, 10) || 0);
+                      const rowHasHardError = Boolean(
+                        rowSerialResult &&
+                          (!rowSerialResult.valid ||
+                            rowClashes.length > 0 ||
+                            rowCrossDups.length > 0)
+                      );
+                      const rowSnBadgeClass = rowHasHardError
+                        ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
+                        : rowSerialCount === rowQty && rowQty > 0
+                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                          : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30';
 
                       return (
                         <div
                           key={row.tempId}
-                          className={`rounded-lg border border-border p-4 space-y-3 ${
-                            isChild ? 'bg-muted/25 ml-3' : 'bg-card'
-                          }`}
+                          className={`rounded-lg border p-4 space-y-3 ${
+                            rowHasHardError ? 'border-rose-500/50' : 'border-border'
+                          } ${isChild ? 'bg-muted/25 ml-3' : 'bg-card'}`}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
@@ -697,102 +793,119 @@ export const StockInCreateModal = ({
 
                           <button
                             type="button"
-                            onClick={() => toggleRowExpanded(row)}
-                            className="w-full min-h-[44px] px-2 flex items-center justify-between text-xs font-medium text-muted-foreground hover:text-foreground rounded-md border border-border/60 transition-colors cursor-pointer"
+                            onClick={() => toggleRowExpanded(row, idx)}
+                            className="w-full min-h-[44px] px-2 flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground hover:text-foreground rounded-md border border-border/60 transition-colors cursor-pointer"
                           >
-                            <span>{t('stockIn.manualDialog.extraDetails')}</span>
-                            {expanded ? (
-                              <ChevronUp className="w-4 h-4" strokeWidth={1.5} />
-                            ) : (
-                              <ChevronDown className="w-4 h-4" strokeWidth={1.5} />
-                            )}
+                            <span className="truncate">{t('stockIn.manualDialog.extraDetails')}</span>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {rowSerialCount > 0 && (
+                                <span
+                                  className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-mono font-semibold border ${rowSnBadgeClass}`}
+                                >
+                                  {t('stockIn.serials.summaryBadge', {
+                                    count: rowSerialCount,
+                                    quantity: rowQty,
+                                  })}
+                                </span>
+                              )}
+                              {expanded ? (
+                                <ChevronUp className="w-4 h-4" strokeWidth={1.5} />
+                              ) : (
+                                <ChevronDown className="w-4 h-4" strokeWidth={1.5} />
+                              )}
+                            </div>
                           </button>
 
                           {expanded && (
-                            <div className="grid grid-cols-2 gap-3 pt-1">
-                              <label className="space-y-1 text-xs">
-                                <span className="text-muted-foreground block">
-                                  {t('stockIn.csvImport.fields.model')}
-                                </span>
-                                <Input
-                                  placeholder={t('stockIn.csvImport.fields.model')}
-                                  value={row.model}
-                                  onChange={(e) =>
-                                    onUpdateLineItem?.(row.tempId, 'model', e.target.value)
-                                  }
-                                  className="h-10 text-xs rounded-md bg-background"
-                                />
-                              </label>
-
-                              <label className="space-y-1 text-xs">
-                                <span className="text-muted-foreground block">
-                                  {t('stockIn.csvImport.fields.unit')}
-                                </span>
-                                <Input
-                                  placeholder={t('common.defaultUnit', 'ชิ้น')}
-                                  value={row.unit || ''}
-                                  onChange={(e) =>
-                                    onUpdateLineItem?.(row.tempId, 'unit', e.target.value)
-                                  }
-                                  className="h-10 text-xs rounded-md bg-background"
-                                />
-                              </label>
-
-                              {isChild && (
-                                <label className="space-y-1 text-xs col-span-2">
+                            <div className="space-y-3 pt-1">
+                              <div className="grid grid-cols-2 gap-3">
+                                <label className="space-y-1 text-xs">
                                   <span className="text-muted-foreground block">
-                                    {t('stockIn.csvImport.fields.parent_sku')}
+                                    {t('stockIn.csvImport.fields.model')}
                                   </span>
                                   <Input
-                                    placeholder={t('stockIn.csvImport.fields.parent_sku')}
-                                    value={row.parent_sku}
+                                    placeholder={t('stockIn.csvImport.fields.model')}
+                                    value={row.model}
                                     onChange={(e) =>
-                                      onUpdateLineItem?.(row.tempId, 'parent_sku', e.target.value)
+                                      onUpdateLineItem?.(row.tempId, 'model', e.target.value)
+                                    }
+                                    className="h-10 text-xs rounded-md bg-background"
+                                  />
+                                </label>
+
+                                <label className="space-y-1 text-xs">
+                                  <span className="text-muted-foreground block">
+                                    {t('stockIn.csvImport.fields.unit')}
+                                  </span>
+                                  <Input
+                                    placeholder={t('common.defaultUnit', 'ชิ้น')}
+                                    value={row.unit || ''}
+                                    onChange={(e) =>
+                                      onUpdateLineItem?.(row.tempId, 'unit', e.target.value)
+                                    }
+                                    className="h-10 text-xs rounded-md bg-background"
+                                  />
+                                </label>
+
+                                {isChild && (
+                                  <label className="space-y-1 text-xs col-span-2">
+                                    <span className="text-muted-foreground block">
+                                      {t('stockIn.csvImport.fields.parent_sku')}
+                                    </span>
+                                    <Input
+                                      placeholder={t('stockIn.csvImport.fields.parent_sku')}
+                                      value={row.parent_sku}
+                                      onChange={(e) =>
+                                        onUpdateLineItem?.(row.tempId, 'parent_sku', e.target.value)
+                                      }
+                                      className="h-10 text-xs font-mono rounded-md bg-background"
+                                    />
+                                  </label>
+                                )}
+
+                                <label className="space-y-1 text-xs col-span-2">
+                                  <span className="text-muted-foreground block">
+                                    {t('stockIn.csvImport.fields.part_number')}
+                                  </span>
+                                  <Input
+                                    placeholder="Part No."
+                                    value={row.part_number}
+                                    onChange={(e) =>
+                                      onUpdateLineItem?.(row.tempId, 'part_number', e.target.value)
                                     }
                                     className="h-10 text-xs font-mono rounded-md bg-background"
                                   />
                                 </label>
-                              )}
 
-                              <label className="space-y-1 text-xs">
-                                <span className="text-muted-foreground block">S/N</span>
-                                <Input
-                                  placeholder="S/N"
-                                  value={row.serial_number}
-                                  onChange={(e) =>
-                                    onUpdateLineItem?.(row.tempId, 'serial_number', e.target.value)
-                                  }
-                                  className="h-10 text-xs font-mono rounded-md bg-background"
-                                />
-                              </label>
+                                <label className="space-y-1 text-xs col-span-2">
+                                  <span className="text-muted-foreground block">
+                                    {t('stockIn.csvImport.fields.notes')}
+                                  </span>
+                                  <Input
+                                    placeholder={t('stockIn.csvImport.fields.notes')}
+                                    value={row.notes}
+                                    onChange={(e) =>
+                                      onUpdateLineItem?.(row.tempId, 'notes', e.target.value)
+                                    }
+                                    className="h-10 text-xs rounded-md bg-background"
+                                  />
+                                </label>
+                              </div>
 
-                              <label className="space-y-1 text-xs">
-                                <span className="text-muted-foreground block">
-                                  {t('stockIn.csvImport.fields.part_number')}
-                                </span>
-                                <Input
-                                  placeholder="Part No."
-                                  value={row.part_number}
-                                  onChange={(e) =>
-                                    onUpdateLineItem?.(row.tempId, 'part_number', e.target.value)
+                              <div className="pt-2 border-t border-border/50">
+                                <MultiSerialInput
+                                  id={`mobile-sn-${row.tempId}`}
+                                  value={row.serial_number || ''}
+                                  quantity={row.quantity}
+                                  onChange={(nextRaw) =>
+                                    onUpdateLineItem?.(row.tempId, 'serial_number', nextRaw)
                                   }
-                                  className="h-10 text-xs font-mono rounded-md bg-background"
+                                  crossRowDuplicates={rowCrossDups}
+                                  inStockClashes={rowClashes}
+                                  showSubmitError={serialSubmitAttempted}
+                                  disabled={isSubmitting}
                                 />
-                              </label>
-
-                              <label className="space-y-1 text-xs col-span-2">
-                                <span className="text-muted-foreground block">
-                                  {t('stockIn.csvImport.fields.notes')}
-                                </span>
-                                <Input
-                                  placeholder={t('stockIn.csvImport.fields.notes')}
-                                  value={row.notes}
-                                  onChange={(e) =>
-                                    onUpdateLineItem?.(row.tempId, 'notes', e.target.value)
-                                  }
-                                  className="h-10 text-xs rounded-md bg-background"
-                                />
-                              </label>
+                              </div>
                             </div>
                           )}
                         </div>
@@ -803,13 +916,26 @@ export const StockInCreateModal = ({
               )}
 
               {/* Summary Strip */}
-              <div className="flex items-center justify-between rounded-lg bg-muted/30 px-4 py-3 border border-border text-sm">
-                <span className="text-muted-foreground">
-                  {t('stockIn.totalItems')}:{' '}
-                  <span className="font-mono font-medium tabular-nums text-foreground">
-                    {totalItemsCount}
+              <div className="flex items-center justify-between gap-2 flex-wrap rounded-lg bg-muted/30 px-4 py-3 border border-border text-sm">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <span className="text-muted-foreground">
+                    {t('stockIn.totalItems')}:{' '}
+                    <span className="font-mono font-medium tabular-nums text-foreground">
+                      {totalItemsCount}
+                    </span>
                   </span>
-                </span>
+                  {totalSerialsCount > 0 && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-mono font-medium bg-muted text-foreground border border-border">
+                      {t('stockIn.serials.totalSerialsBadge', { count: totalSerialsCount })}
+                    </span>
+                  )}
+                  {checkingSerials && (
+                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                      <RefreshCw className="w-3 h-3 animate-spin" aria-hidden="true" />
+                      <span>{t('stockIn.serials.checkingInStock')}</span>
+                    </span>
+                  )}
+                </div>
                 <span className="text-muted-foreground">
                   {t('stockIn.totalUnits')}:{' '}
                   <span className="font-mono font-medium tabular-nums text-foreground">
@@ -817,6 +943,39 @@ export const StockInCreateModal = ({
                   </span>
                 </span>
               </div>
+
+              {!serialValidation.valid && (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300 space-y-1"
+                >
+                  <div className="font-semibold flex items-center gap-1.5">
+                    <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>{t('stockIn.serials.validationBannerTitle')}</span>
+                  </div>
+                  {serialValidation.duplicateSerials.length > 0 && (
+                    <div className="break-words">
+                      • {t('stockIn.serials.duplicateInlineError', {
+                        serials: serialValidation.duplicateSerials.join(', '),
+                      })}
+                    </div>
+                  )}
+                  {serialValidation.clashingSerials.length > 0 && (
+                    <div className="break-words">
+                      • {t('stockIn.serials.inStockClashError', {
+                        serials: serialValidation.clashingSerials.join(', '),
+                      })}
+                    </div>
+                  )}
+                  {serialValidation.errors.some((e) => e.code === 'count_exceeds_quantity') && (
+                    <div>• {t('stockIn.serials.toastCountExceeds')}</div>
+                  )}
+                  {serialSubmitAttempted &&
+                    serialValidation.errors.some((e) => e.code === 'count_mismatch') && (
+                      <div>• {t('stockIn.serials.toastCountMismatch')}</div>
+                    )}
+                </div>
+              )}
             </section>
           </div>
 
@@ -839,7 +998,11 @@ export const StockInCreateModal = ({
                 className="h-9 px-3 rounded-md font-medium text-xs gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Save className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
-                <span>{t('stockIn.workflow.saveDraft')}</span>
+                <span>
+                  {isEditingDraft
+                    ? t('stockIn.workflow.updateDraft')
+                    : t('stockIn.workflow.saveDraft')}
+                </span>
               </Button>
 
               <Button

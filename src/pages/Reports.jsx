@@ -6,6 +6,13 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { useTranslation } from '@/i18n';
+import { extractItemSerials, formatSerialsInline } from '@/lib/stockInSerials';
+
+const isMissingSerialRelationError = (error) => {
+  if (!error) return false;
+  const msg = `${error.message || ''} ${error.details || ''} ${error.hint || ''}`.toLowerCase();
+  return error.code === 'PGRST200' || error.code === '42P01' || msg.includes('stock_in_item_serials');
+};
 
 // Subcomponents
 import ReportHeader from '@/components/reports/ReportHeader';
@@ -82,34 +89,45 @@ const Reports = () => {
     setCurrentPage(1);
     try {
       if (currentTab === 'stock_in') {
-        let query = supabase
-          .from('stock_in_orders')
-          .select(
+        const runStockInQuery = async (includeSerialRelation) => {
+          const serialRelationSelect = includeSerialRelation
+            ? ', stock_in_item_serials(serial_number, seq_no)'
+            : '';
+          let query = supabase
+            .from('stock_in_orders')
+            .select(
+              `
+              id, received_date, supplier, po_number, project_id,
+              projects!inner(name, project_code, location, description),
+              stock_in_items!inner(
+                id, item_id, quantity, unit_price, model, item_type, parent_sku, serial_number${serialRelationSelect},
+                items!item_id(id, name, sku, model, unit)
+              )
             `
-            received_date, supplier, po_number, project_id,
-            projects!inner(name, project_code, location, description),
-            stock_in_items!inner(
-              quantity, unit_price, model, item_type, parent_sku,
-              items!item_id(name, model, unit)
             )
-          `
-          )
-          .order('received_date', { ascending: false });
+            .order('received_date', { ascending: false });
 
-        if (currentFilters.project_id) query = query.eq('project_id', currentFilters.project_id);
-        if (currentFilters.start_date) query = query.gte('received_date', currentFilters.start_date);
-        if (currentFilters.end_date) query = query.lte('received_date', currentFilters.end_date);
-        if (currentFilters.search) {
-          query = query.or(`supplier.ilike.%${currentFilters.search}%,po_number.ilike.%${currentFilters.search}%`);
+          if (currentFilters.project_id) query = query.eq('project_id', currentFilters.project_id);
+          if (currentFilters.start_date) query = query.gte('received_date', currentFilters.start_date);
+          if (currentFilters.end_date) query = query.lte('received_date', currentFilters.end_date);
+          return query;
+        };
+
+        let { data, error } = await runStockInQuery(true);
+        if (error && isMissingSerialRelationError(error)) {
+          ({ data, error } = await runStockInQuery(false));
         }
-
-        const { data, error } = await query;
         if (error && error.code !== '42P01') throw error;
 
         const flatData = [];
         data?.forEach((order) => {
           order.stock_in_items?.forEach((item) => {
+            const serialNumbers = extractItemSerials(item);
             flatData.push({
+              id: item.id,
+              order_id: order.id,
+              project_id: order.project_id,
+              item_id: item.item_id,
               received_date: order.received_date,
               projects: order.projects,
               supplier: order.supplier,
@@ -118,6 +136,9 @@ const Reports = () => {
               model: item.model || item.items?.model || '',
               item_type: item.item_type,
               parent_sku: item.parent_sku,
+              serial_number: item.serial_number || null,
+              stock_in_item_serials: item.stock_in_item_serials || [],
+              serial_numbers: serialNumbers,
               items: item.items
             });
           });
@@ -323,7 +344,11 @@ const Reports = () => {
             (row.supplier && row.supplier.toLowerCase().includes(searchLower)) ||
             (row.po_number && row.po_number.toLowerCase().includes(searchLower)) ||
             (row.items?.name && row.items.name.toLowerCase().includes(searchLower)) ||
-            (row.model && row.model.toLowerCase().includes(searchLower))
+            (row.items?.sku && row.items.sku.toLowerCase().includes(searchLower)) ||
+            (row.model && row.model.toLowerCase().includes(searchLower)) ||
+            (row.serial_number && row.serial_number.toLowerCase().includes(searchLower)) ||
+            (Array.isArray(row.serial_numbers) &&
+              row.serial_numbers.some((sn) => sn.toLowerCase().includes(searchLower)))
           );
         } else if (activeTab === 'withdrawals') {
           return (
@@ -393,6 +418,9 @@ const Reports = () => {
           [t('reports.export.colReceivedDate')]: r.received_date,
           [t('reports.export.colProject')]: r.projects?.name,
           [t('reports.export.colItemName')]: r.items?.name,
+          [t('reports.export.colSerialNumbers')]: r.serial_numbers?.length
+            ? formatSerialsInline(r.serial_numbers)
+            : '-',
           [t('reports.export.colQuantity')]: r.quantity,
           [t('reports.export.colUnit')]: r.items?.unit,
           [t('reports.export.colSupplier')]: r.supplier || '-',
@@ -494,20 +522,32 @@ const Reports = () => {
         );
       } else if (activeTab === 'stock_in') {
         const allStockInRows = [];
+        let includeSerialRelation = true;
         for (let from = 0; ; from += PAGE_SIZE) {
-          const { data: batch, error: stockInError } = await supabase
-            .from('stock_in_orders')
-            .select(`
-              id, received_date, supplier, po_number, project_id,
-              projects:project_id(name, project_code, location, description),
-              stock_in_items!inner(
-                id, item_id, quantity, unit_price, model, item_type, parent_sku,
-                items!item_id(id, name, model, unit, category_id, categories(id, name))
-              )
-            `)
-            .order('received_date', { ascending: false })
-            .order('id', { ascending: true })
-            .range(from, from + PAGE_SIZE - 1);
+          const fetchBatch = async (withRelation) => {
+            const serialRelationSelect = withRelation
+              ? ', stock_in_item_serials(serial_number, seq_no)'
+              : '';
+            return supabase
+              .from('stock_in_orders')
+              .select(`
+                id, received_date, supplier, po_number, project_id,
+                projects:project_id(name, project_code, location, description),
+                stock_in_items!inner(
+                  id, item_id, quantity, unit_price, model, item_type, parent_sku, serial_number${serialRelationSelect},
+                  items!item_id(id, name, sku, model, unit, category_id, categories(id, name))
+                )
+              `)
+              .order('received_date', { ascending: false })
+              .order('id', { ascending: true })
+              .range(from, from + PAGE_SIZE - 1);
+          };
+
+          let { data: batch, error: stockInError } = await fetchBatch(includeSerialRelation);
+          if (stockInError && includeSerialRelation && isMissingSerialRelationError(stockInError)) {
+            includeSerialRelation = false;
+            ({ data: batch, error: stockInError } = await fetchBatch(false));
+          }
 
           if (stockInError && stockInError.code !== '42P01') throw stockInError;
           if (!batch || batch.length === 0) break;
@@ -526,6 +566,9 @@ const Reports = () => {
                 model: item.model || item.items?.model || '',
                 item_type: item.item_type,
                 parent_sku: item.parent_sku,
+                serial_number: item.serial_number || null,
+                stock_in_item_serials: item.stock_in_item_serials || [],
+                serial_numbers: extractItemSerials(item),
                 items: item.items,
               });
             });

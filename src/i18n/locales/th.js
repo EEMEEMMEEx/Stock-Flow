@@ -264,7 +264,7 @@ export default {
     "actions": "การจัดการ",
     "viewDetails": "ดูรายละเอียด",
     "orderDetailsTitle": "รายละเอียดใบรับเข้าพัสดุ",
-    "searchPlaceholder": "ค้นหา SKU, ชื่อพัสดุ, ผู้รับ, เลขที่ใบรับเข้า...",
+    "searchPlaceholder": "ค้นหา SKU, ชื่อพัสดุ, S/N, ผู้รับ, เลขที่ใบรับเข้า...",
     "matchedItem": "พบพัสดุ",
     "noOrdersFoundSearch": "ไม่พบใบรับเข้าพัสดุที่ตรงกับคำค้นหา",
     "noOrdersFoundDesc": "ลองตรวจสอบตัวสะกดหรือค้นหาด้วยคำอื่น",
@@ -326,7 +326,8 @@ export default {
         "model": "รุ่น / สเปก",
         "quantity": "จำนวน",
         "unit": "หน่วย",
-        "category": "หมวดหมู่"
+        "category": "หมวดหมู่",
+        "serialNumbers": "หมายเลขเครื่อง (S/N)"
       }
     },
     "manualDialog": {
@@ -353,7 +354,10 @@ export default {
       "typeParent": "รายการหลัก",
       "typeChild": "รายการย่อย",
       "skuPlaceholder": "เช่น SKU-001",
-      "extraDetails": "รายละเอียดเพิ่มเติม (หน่วย / S/N / Part No. / หมายเหตุ)"
+      "extraDetails": "รายละเอียดเพิ่มเติม (หน่วย / S/N / Part No. / หมายเหตุ)",
+      "editDraftTitle": "แก้ไขแบบร่างใบรับเข้าพัสดุ",
+      "editDraftSubtitle": "แก้ไขรายการพัสดุ หมายเลขเครื่อง (S/N) หรือส่งขออนุมัติ / เสร็จสิ้นการรับเข้า",
+      "editingDraftBadge": "กำลังแก้ไขแบบร่าง"
     },
     "toasts": {
       "submitting": "กำลังสร้างใบรับเข้าพัสดุ...",
@@ -387,6 +391,8 @@ export default {
     "workflow": {
       "allStatuses": "ทุกสถานะ",
       "saveDraft": "บันทึกแบบร่าง",
+      "editDraft": "แก้ไขแบบร่าง",
+      "updateDraft": "บันทึกการแก้ไขแบบร่าง",
       "submitForApproval": "ส่งขออนุมัติ",
       "approveAndPost": "อนุมัติและรับเข้าคลัง",
       "rejectOrder": "ปฏิเสธ / ยกเลิก",
@@ -409,6 +415,8 @@ export default {
       },
       "toasts": {
         "draftSaved": "บันทึกใบรับเข้าเป็นแบบร่างแล้ว (ยังไม่เพิ่มยอดสต็อก)",
+        "draftUpdated": "บันทึกการแก้ไขแบบร่างเรียบร้อยแล้ว",
+        "draftSavedIncompleteSerialWarning": "บันทึกแบบร่างแล้ว แต่ยังมีรายการที่กรอก S/N ไม่ครบจำนวน (ต้องกรอกให้ครบก่อนส่งขออนุมัติหรือเสร็จสิ้นการรับเข้า)",
         "submittedForApproval": "ส่งใบรับเข้าขออนุมัติเรียบร้อยแล้ว",
         "approved": "อนุมัติใบรับเข้าและเพิ่มยอดสต็อกเข้าคลังเรียบร้อยแล้ว",
         "rejected": "ปฏิเสธ / ยกเลิกใบรับเข้าเรียบร้อยแล้ว",
@@ -416,6 +424,33 @@ export default {
         "pdfGenerated": "สร้างไฟล์ PDF ใบรับเข้าพัสดุเรียบร้อยแล้ว",
         "pdfFailed": "ไม่สามารถสร้างไฟล์ PDF ใบรับเข้าได้"
       }
+    },
+    "serials": {
+      "label": "หมายเลขเครื่อง (S/N)",
+      "optionalHint": "ไม่บังคับ — หากระบุ ต้องครบตามจำนวนก่อนส่งอนุมัติ/รับเข้า",
+      "placeholder": "พิมพ์หรือวางหลาย S/N ได้เลย (คั่นด้วยการขึ้นบรรทัดใหม่, จุลภาค , หรือเว้นวรรค)",
+      "counterTooltip": "จำนวน S/N ที่กรอกเทียบกับจำนวนรับเข้า",
+      "clearAll": "ล้างทั้งหมด",
+      "removeSerialAria": "ลบ S/N {{serial}}",
+      "normalizedPreview": "รายการ S/N ที่ระบบอ่านได้ ({{count}})",
+      "statusEmpty": "ไม่ระบุ (ไม่บังคับ)",
+      "statusExact": "ครบตามจำนวน",
+      "statusIncomplete": "ยังขาดอีก {{missing}} หมายเลข",
+      "statusExceeds": "เกินจำนวนรับเข้า {{excess}} หมายเลข",
+      "draftIncompleteWarning": "กรอก S/N แล้ว {{count}} / {{quantity}} (บันทึกแบบร่างได้ แต่ต้องกรอกให้ครบก่อนส่งขออนุมัติหรือเสร็จสิ้นการรับเข้า)",
+      "submitMismatchError": "จำนวน S/N ไม่ตรงกับจำนวนรับเข้า ({{count}} / {{quantity}}) กรุณากรอกให้ครบหรือล้างออกทั้งหมด",
+      "exceedsError": "จำนวน S/N เกินจำนวนรับเข้า ({{count}} / {{quantity}})",
+      "duplicateInlineError": "พบ S/N ซ้ำในรายการนี้: {{serials}}",
+      "duplicateCrossLineError": "พบ S/N ซ้ำกับรายการอื่นในใบรับเข้านี้: {{serials}}",
+      "inStockClashError": "พบ S/N ที่มีอยู่ในคลังแล้ว: {{serials}}",
+      "checkingInStock": "กำลังตรวจสอบ S/N ซ้ำในคลัง...",
+      "summaryBadge": "S/N {{count}}/{{quantity}}",
+      "totalSerialsBadge": "S/N {{count}} หมายเลข",
+      "validationBannerTitle": "พบข้อผิดพลาดเกี่ยวกับหมายเลขเครื่อง (S/N)",
+      "toastDuplicateSerial": "ไม่สามารถบันทึกได้ พบ S/N ซ้ำกัน: {{serials}}",
+      "toastInStockClash": "ไม่สามารถบันทึกได้ พบ S/N ที่มีอยู่ในคลังแล้ว: {{serials}}",
+      "toastCountMismatch": "ไม่สามารถส่งได้ จำนวน S/N ไม่ตรงกับจำนวนรับเข้า (กรุณาตรวจสอบรายการที่แจ้งเตือน)",
+      "toastCountExceeds": "ไม่สามารถบันทึกได้ มีรายการที่กรอก S/N เกินจำนวนรับเข้า"
     }
   },
   "items": {
@@ -457,7 +492,7 @@ export default {
       "children": "รายการย่อย"
     },
     "filters": {
-      "searchPlaceholder": "ค้นหาด้วยชื่อ, รุ่น, SKU, โครงการ หรือรายละเอียด...",
+      "searchPlaceholder": "ค้นหาด้วยชื่อ, รุ่น, SKU, S/N, โครงการ หรือรายละเอียด...",
       "allCategoriesCount": "ทุกหมวดหมู่ ({{count}})",
       "allProjectsLocations": "-- ทุกโครงการและสถานที่จัดเก็บ --",
       "table": "ตาราง",
@@ -600,7 +635,13 @@ export default {
       "by": "โดย:",
       "warehouse": "คลังสินค้า",
       "staff": "เจ้าหน้าที่",
-      "confirmDeleteItem": "ยืนยันการลบอุปกรณ์"
+      "confirmDeleteItem": "ยืนยันการลบอุปกรณ์",
+      "stockInHistoryTab": "ประวัติรับเข้า & S/N",
+      "adjustmentsTab": "ประวัติปรับยอดสต็อก",
+      "searchSerialPlaceholder": "ค้นหา S/N, เลข PO หรือผู้จัดจำหน่าย...",
+      "noStockInHistory": "ไม่มีประวัติการรับเข้าพัสดุสำหรับรายการนี้",
+      "noSerialMatch": "ไม่พบรายการหรือ S/N ที่ตรงกับคำค้นหา",
+      "serialCountBadge": "S/N ({{count}})"
     },
     "toasts": {
       "loadCatalogFailed": "ไม่สามารถโหลดแคตตาล็อกพัสดุได้",
@@ -1411,7 +1452,7 @@ export default {
       "startDate": "วันที่เริ่มต้น",
       "endDate": "วันที่สิ้นสุด",
       "searchStockIn": "ค้นหา (ผู้จัดจำหน่าย / เลขที่ PO / พัสดุ)",
-      "searchStockInPlaceholder": "ค้นหาผู้จัดจำหน่าย, เลข PO, ชื่อพัสดุ...",
+      "searchStockInPlaceholder": "ค้นหาผู้จัดจำหน่าย, เลข PO, ชื่อพัสดุ, S/N...",
       "withdrawalStatus": "สถานะการเบิก",
       "allStatuses": "ทุกสถานะ",
       "category": "หมวดหมู่",
@@ -1452,6 +1493,7 @@ export default {
       "receivedDate": "วันที่รับเข้า",
       "project": "โครงการ",
       "itemModel": "รายการพัสดุ / รุ่น",
+      "serialNumbers": "หมายเลขเครื่อง (S/N)",
       "supplier": "ผู้จัดจำหน่าย",
       "poNumber": "เลขที่ PO",
       "stockInQty": "จำนวนรับเข้า",
@@ -1546,6 +1588,7 @@ export default {
       "colReceivedDate": "วันที่รับเข้า",
       "colProject": "โครงการ",
       "colItemName": "ชื่อพัสดุ",
+      "colSerialNumbers": "หมายเลขเครื่อง (S/N)",
       "colQuantity": "จำนวน",
       "colUnit": "หน่วย",
       "colSupplier": "ผู้จัดจำหน่าย",
@@ -2285,6 +2328,7 @@ export default {
       "newWithdrawal": "คำขอเบิกใหม่",
       "newCheckout": "คำขอยืมใหม่",
       "stockReceived": "รับพัสดุเข้าคลัง",
+      "stockInPendingApproval": "รออนุมัติรับเข้า",
       "approved": "อนุมัติแล้ว",
       "rejected": "ปฏิเสธ",
       "completed": "รับของแล้ว",

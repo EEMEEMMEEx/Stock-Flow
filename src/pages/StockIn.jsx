@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ArrowDownToLine, Upload, Plus, Search, X, RotateCcw } from 'lucide-react';
+import { AlertTriangle, ArrowDownToLine, Upload, Plus, Search, X, RotateCcw } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import toast from 'react-hot-toast';
 
@@ -25,6 +25,7 @@ import { uploadFileWithKey } from '@/lib/r2Storage';
 import {
   approveStockInOrderViaRpc,
   buildStockInPayload,
+  checkExistingStockInSerialsViaRpc,
   classifyStockInRpcError,
   computeCsvIdempotencyKey,
   createManualIdempotencyKey,
@@ -34,7 +35,15 @@ import {
   STOCK_IN_STATUSES,
   submitStockInForApprovalViaRpc,
   submitStockInViaRpc,
+  updateStockInDraftViaRpc,
 } from '@/lib/stockInSubmission';
+import {
+  buildStockInCsvTemplate,
+  extractItemSerials,
+  formatSerialsMultiline,
+  parseSerialInput,
+  validateFormSerials,
+} from '@/lib/stockInSerials';
 import {
   canUserApproveStockIn,
   resolveAssignedStockInApprover,
@@ -59,6 +68,7 @@ const createEmptyRow = (item_type = 'PARENT', parent_sku = '') => ({
   unit: '',
   quantity: 1,
   serial_number: '',
+  serial_numbers: [],
   part_number: '',
   notes: '',
 });
@@ -113,13 +123,18 @@ const StockIn = () => {
 
   // Create Modal state
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [editingOrderId, setEditingOrderId] = useState(null);
   const [formData, setFormData] = useState({ project_id: '', supplier: '', po_number: '', notes: '' });
   const [lineItems, setLineItems] = useState([]);
   const [attachments, setAttachments] = useState([]);
   const [isUploadingAttachment, setIsUploadingAttachment] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [inStockClashMap, setInStockClashMap] = useState(() => new Map());
+  const [checkingSerials, setCheckingSerials] = useState(false);
+  const [serialSubmitAttempted, setSerialSubmitAttempted] = useState(false);
   const manualSubmissionKeyRef = useRef(createManualIdempotencyKey());
   const submissionLockRef = useRef(false);
+  const serialCheckSeqRef = useRef(0);
 
   // Import state
   const fileInputRef = useRef(null);
@@ -154,6 +169,19 @@ const StockIn = () => {
   const [orderDetails, setOrderDetails] = useState([]);
   const [workflowBusy, setWorkflowBusy] = useState(false);
   const [printingOrderId, setPrintingOrderId] = useState(null);
+  const lastSyncedStatusRef = useRef(statusFilter);
+  const handledDeepLinkIdRef = useRef(null);
+
+  const urlStatusParam = searchParams.get('status') || 'all';
+  const urlOrderIdParam = searchParams.get('id') || '';
+
+  useEffect(() => {
+    if (urlStatusParam !== lastSyncedStatusRef.current) {
+      lastSyncedStatusRef.current = urlStatusParam;
+      setStatusFilter(urlStatusParam);
+      setCurrentPage(1);
+    }
+  }, [urlStatusParam]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -164,6 +192,7 @@ const StockIn = () => {
   }, [searchInput]);
 
   useEffect(() => {
+    lastSyncedStatusRef.current = statusFilter;
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -261,14 +290,24 @@ const StockIn = () => {
         return;
       }
 
-      const { data: fallbackData, error: fallbackError } = await supabase
+      let fallbackRes = await supabase
         .from('stock_in_orders')
         .select(
-          '*, projects(id, name, project_code, location, description), profiles!created_by(full_name), stock_in_items(id, model, serial_number, part_number, items(id, name, sku, model, description))'
+          '*, projects(id, name, project_code, location, description), profiles!created_by(full_name), stock_in_items(id, model, serial_number, part_number, stock_in_item_serials(id, serial_number, seq_no), items!stock_in_items_item_id_fkey(id, name, sku, model, description))'
         )
         .order('created_at', { ascending: false });
 
-      if (fallbackError) throw fallbackError;
+      if (fallbackRes.error) {
+        fallbackRes = await supabase
+          .from('stock_in_orders')
+          .select(
+            '*, projects(id, name, project_code, location, description), profiles!created_by(full_name), stock_in_items(id, model, serial_number, part_number, items(id, name, sku, model, description))'
+          )
+          .order('created_at', { ascending: false });
+      }
+
+      if (fallbackRes.error) throw fallbackRes.error;
+      const fallbackData = fallbackRes.data;
 
       const filtered = filterStockInOrders(fallbackData || [], {
         search: debouncedSearch,
@@ -308,10 +347,66 @@ const StockIn = () => {
 
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
+  const allFormSerialsKey = useMemo(() => {
+    const unique = new Set();
+    for (const row of lineItems) {
+      for (const sn of parseSerialInput(row.serial_number || row.serial_numbers || '').uniqueSerials) {
+        unique.add(sn);
+      }
+    }
+    return Array.from(unique).sort().join('\n');
+  }, [lineItems]);
+
+  useEffect(() => {
+    if (!isCreateDialogOpen) return;
+    const serialList = allFormSerialsKey ? allFormSerialsKey.split('\n') : [];
+    if (serialList.length === 0) {
+      setInStockClashMap(new Map());
+      setCheckingSerials(false);
+      return;
+    }
+
+    const reqSeq = ++serialCheckSeqRef.current;
+    const timer = setTimeout(async () => {
+      try {
+        setCheckingSerials(true);
+        const { clashMap } = await checkExistingStockInSerialsViaRpc({
+          supabaseClient: supabase,
+          serialNumbers: serialList,
+          excludeOrderId: editingOrderId || null,
+        });
+        if (serialCheckSeqRef.current === reqSeq) {
+          setInStockClashMap(clashMap);
+        }
+      } catch (err) {
+        console.error('checkExistingStockInSerials error:', err);
+      } finally {
+        if (serialCheckSeqRef.current === reqSeq) {
+          setCheckingSerials(false);
+        }
+      }
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [isCreateDialogOpen, allFormSerialsKey, editingOrderId]);
+
+  const handleCreateDialogOpenChange = (open) => {
+    setIsCreateDialogOpen(open);
+    if (!open) {
+      setEditingOrderId(null);
+      setSerialSubmitAttempted(false);
+      setInStockClashMap(new Map());
+      setCheckingSerials(false);
+    }
+  };
+
   // Create Dialog & Line Item handlers
   const handleOpenCreateDialog = () => {
     const defaultProjId = projects[0]?.id || '';
     manualSubmissionKeyRef.current = createManualIdempotencyKey();
+    setEditingOrderId(null);
+    setSerialSubmitAttempted(false);
+    setInStockClashMap(new Map());
     setIsFormFromCsv(false);
     setFormData({ project_id: defaultProjId, supplier: '', po_number: '', notes: '' });
     setAttachments([]);
@@ -339,12 +434,22 @@ const StockIn = () => {
 
   const handleUpdateLineItem = (tempId, field, value) => {
     manualSubmissionKeyRef.current = createManualIdempotencyKey();
+    if (field === 'serial_number' || field === 'quantity') {
+      setSerialSubmitAttempted(false);
+    }
     setLineItems((prev) =>
       prev.map((row) => {
         if (row.tempId !== tempId) return row;
         if (field === 'quantity') {
           const parsed = parseInt(value, 10);
           return { ...row, quantity: isNaN(parsed) ? '' : parsed };
+        }
+        if (field === 'serial_number') {
+          return {
+            ...row,
+            serial_number: value,
+            serial_numbers: parseSerialInput(value).serials,
+          };
         }
         if (field === 'name' || field === 'sku') {
           return { ...row, [field]: value, item_id: null };
@@ -427,17 +532,7 @@ const StockIn = () => {
   };
 
   const handleDownloadCsvTemplate = () => {
-    const bom = '\uFEFF';
-    const csvContent =
-      bom +
-      `ลำดับ,Part No.,,รายการ,รุ่น/ยี่ห้อ,คลัง Factory C,คลัง EMS (SAP),เบิกใช้งาน,คงเหลือ,หมายเหตุ\n` +
-      `1,,PARENT,ตู้ชุดDMO-GW+ขาตั้ง (ตั้งนอกอาคาร), -,7,,,7,ส่งมอบกรมการปกครอง DMO\n` +
-      `,,CHILD,    - Support ขายึด SC-489 (2ชุด/1ตู้), -,3,,,3,\n` +
-      `,,CHILD,    - Lightning_arrestor NF-NF,Comsolution,5,,,5,\n` +
-      `1,30207-0024-04412,,สายอากาศ SC-488-HF1LDF(D00),Sinclar/Base,,6,,6,\n` +
-      `2,30207-0024-01779,,สายอากาศ Yagi 406-SF1SNF (ABK),Sinclar/Fixed,10,5,,15,\n` +
-      `3,30207-0024-01903,,CellFlex cable 1/2" (500m.),Comsolution,2317,1000,,3317,2317 อยู่โรงสีรอขอย้ายเข้า EMS\n`;
-
+    const csvContent = buildStockInCsvTemplate();
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -701,8 +796,20 @@ const StockIn = () => {
   const handleApplyPreviewToForm = () => {
     if (annotatedPreview.items.length === 0) return;
     manualSubmissionKeyRef.current = createManualIdempotencyKey();
+    setEditingOrderId(null);
+    setSerialSubmitAttempted(false);
+    setInStockClashMap(new Map());
     setIsFormFromCsv(true);
-    setLineItems(annotatedPreview.items);
+    setLineItems(
+      annotatedPreview.items.map((item) => {
+        const serials = extractItemSerials(item);
+        return {
+          ...item,
+          serial_numbers: serials,
+          serial_number: formatSerialsMultiline(serials),
+        };
+      })
+    );
     setFormData((prev) => ({
       ...prev,
       project_id: previewProjectId || prev.project_id || projects[0]?.id || '',
@@ -718,23 +825,110 @@ const StockIn = () => {
     if (!previewProjectId) return toast.error(t('stockIn.toasts.selectWarehouseFirst'));
     if (annotatedPreview.items.length === 0) return toast.error(t('stockIn.toasts.noItemsSelected'));
 
+    const normalizedPreviewItems = annotatedPreview.items.map((item) => {
+      const serials = extractItemSerials(item);
+      return {
+        ...item,
+        serial_numbers: serials,
+        serial_number: formatSerialsMultiline(serials),
+      };
+    });
+
+    setEditingOrderId(null);
     setFormData((prev) => ({ ...prev, project_id: previewProjectId }));
-    setLineItems(annotatedPreview.items);
-    await executeStockInSubmission(previewProjectId, annotatedPreview.items, {
+    setLineItems(normalizedPreviewItems);
+    await executeStockInSubmission(previewProjectId, normalizedPreviewItems, {
       isCsvImport: true,
       status: STOCK_IN_STATUSES.COMPLETED,
+      overrideEditingOrderId: null,
     });
+  };
+
+  const showClassifiedRpcError = (error, fallbackKey = 'stockIn.toasts.createFailed') => {
+    const classified = classifyStockInRpcError(error);
+    if (classified.category === 'idempotency_conflict') {
+      manualSubmissionKeyRef.current = createManualIdempotencyKey();
+    }
+    if (classified.category === 'duplicate_serial') {
+      toast.error(
+        t('stockIn.serials.toastDuplicateSerial', {
+          serials: (classified.serials || []).join(', ') || error?.message || '',
+        })
+      );
+      return;
+    }
+    if (classified.category === 'serial_in_stock_conflict') {
+      toast.error(
+        t('stockIn.serials.toastInStockClash', {
+          serials: (classified.serials || []).join(', ') || error?.message || '',
+        })
+      );
+      return;
+    }
+    if (classified.category === 'serial_count_mismatch') {
+      if (classified.count !== undefined && classified.quantity !== undefined) {
+        toast.error(
+          t('stockIn.serials.submitMismatchError', {
+            count: classified.count,
+            quantity: classified.quantity,
+          })
+        );
+      } else {
+        toast.error(t('stockIn.serials.toastCountMismatch'));
+      }
+      return;
+    }
+    const errorToastKeyMap = {
+      duplicate_po: 'stockIn.toasts.duplicatePo',
+      permission_denied: 'stockIn.toasts.permissionDenied',
+      inactive_project: 'stockIn.toasts.inactiveProject',
+      invalid_item: 'stockIn.toasts.invalidItem',
+      idempotency_conflict: 'stockIn.toasts.idempotencyConflict',
+      rpc_unavailable: 'stockIn.toasts.rpcUnavailable',
+    };
+    toast.error(t(errorToastKeyMap[classified.category] || fallbackKey));
   };
 
   const executeStockInSubmission = async (
     projectId,
     itemsToSubmit,
-    { isCsvImport = false, status = STOCK_IN_STATUSES.COMPLETED } = {}
+    {
+      isCsvImport = false,
+      status = STOCK_IN_STATUSES.COMPLETED,
+      overrideEditingOrderId,
+    } = {}
   ) => {
     if (submissionLockRef.current || isSubmitting) return false;
 
     if (!projectId) {
       toast.error(t('stockIn.toasts.selectWarehouseFirst'));
+      return false;
+    }
+
+    const activeEditingOrderId =
+      overrideEditingOrderId !== undefined ? overrideEditingOrderId : editingOrderId;
+    const isDraftTarget = status === STOCK_IN_STATUSES.DRAFT;
+    const validationMode = isDraftTarget ? 'draft' : 'submit';
+
+    if (!isDraftTarget) {
+      setSerialSubmitAttempted(true);
+    }
+
+    const preCheck = validateFormSerials(itemsToSubmit, { mode: validationMode });
+    if (preCheck.duplicateSerials.length > 0) {
+      toast.error(
+        t('stockIn.serials.toastDuplicateSerial', {
+          serials: preCheck.duplicateSerials.join(', '),
+        })
+      );
+      return false;
+    }
+    if (preCheck.errors.some((e) => e.code === 'count_exceeds_quantity')) {
+      toast.error(t('stockIn.serials.toastCountExceeds'));
+      return false;
+    }
+    if (!isDraftTarget && preCheck.errors.some((e) => e.code === 'count_mismatch')) {
+      toast.error(t('stockIn.serials.toastCountMismatch'));
       return false;
     }
 
@@ -766,22 +960,69 @@ const StockIn = () => {
       submissionLockRef.current = true;
       setIsSubmitting(true);
 
-      const result = await submitStockInViaRpc({
-        supabaseClient: supabase,
-        projectId,
-        supplier: formData.supplier || null,
-        poNumber: formData.po_number || null,
-        notes: formData.notes || null,
-        items: payloadResult.items,
-        idempotencyKey,
-        status,
-        attachments,
-      });
+      if (preCheck.allUniqueSerials.length > 0) {
+        const clashCheck = await checkExistingStockInSerialsViaRpc({
+          supabaseClient: supabase,
+          serialNumbers: preCheck.allUniqueSerials,
+          excludeOrderId: activeEditingOrderId || null,
+        });
+        setInStockClashMap(clashCheck.clashMap);
+        const fullCheck = validateFormSerials(itemsToSubmit, {
+          mode: validationMode,
+          existingInStockMap: clashCheck.clashMap,
+        });
+        if (fullCheck.clashingSerials.length > 0) {
+          toast.error(
+            t('stockIn.serials.toastInStockClash', {
+              serials: fullCheck.clashingSerials.join(', '),
+            })
+          );
+          return false;
+        }
+      }
+
+      const result = activeEditingOrderId
+        ? await updateStockInDraftViaRpc({
+            supabaseClient: supabase,
+            orderId: activeEditingOrderId,
+            projectId,
+            supplier: formData.supplier || null,
+            poNumber: formData.po_number || null,
+            notes: formData.notes || null,
+            items: payloadResult.items,
+            status,
+            attachments,
+          })
+        : await submitStockInViaRpc({
+            supabaseClient: supabase,
+            projectId,
+            supplier: formData.supplier || null,
+            poNumber: formData.po_number || null,
+            notes: formData.notes || null,
+            items: payloadResult.items,
+            idempotencyKey,
+            status,
+            attachments,
+          });
+
+      const hasIncompleteDraftWarning =
+        isDraftTarget && preCheck.warnings.some((w) => w.code === 'incomplete_count');
 
       if (result.duplicate) {
         toast.success(t('stockIn.toasts.duplicateIgnored'));
       } else if (result.status === STOCK_IN_STATUSES.DRAFT) {
-        toast.success(t('stockIn.workflow.toasts.draftSaved'));
+        if (hasIncompleteDraftWarning) {
+          toast(t('stockIn.workflow.toasts.draftSavedIncompleteSerialWarning'), {
+            duration: 6000,
+            icon: <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />,
+          });
+        } else {
+          toast.success(
+            activeEditingOrderId
+              ? t('stockIn.workflow.toasts.draftUpdated')
+              : t('stockIn.workflow.toasts.draftSaved')
+          );
+        }
       } else if (result.status === STOCK_IN_STATUSES.PENDING_APPROVAL) {
         toast.success(t('stockIn.workflow.toasts.submittedForApproval'));
       } else {
@@ -789,6 +1030,9 @@ const StockIn = () => {
       }
 
       manualSubmissionKeyRef.current = createManualIdempotencyKey();
+      setEditingOrderId(null);
+      setSerialSubmitAttempted(false);
+      setInStockClashMap(new Map());
       setIsFormFromCsv(false);
       setAttachments([]);
       setIsCreateDialogOpen(false);
@@ -797,19 +1041,7 @@ const StockIn = () => {
       return true;
     } catch (error) {
       console.error('StockIn Submit Error:', error);
-      const { category } = classifyStockInRpcError(error);
-      if (category === 'idempotency_conflict') {
-        manualSubmissionKeyRef.current = createManualIdempotencyKey();
-      }
-      const errorToastKeyMap = {
-        duplicate_po: 'stockIn.toasts.duplicatePo',
-        permission_denied: 'stockIn.toasts.permissionDenied',
-        inactive_project: 'stockIn.toasts.inactiveProject',
-        invalid_item: 'stockIn.toasts.invalidItem',
-        idempotency_conflict: 'stockIn.toasts.idempotencyConflict',
-        rpc_unavailable: 'stockIn.toasts.rpcUnavailable',
-      };
-      toast.error(t(errorToastKeyMap[category] || 'stockIn.toasts.createFailed'));
+      showClassifiedRpcError(error, 'stockIn.toasts.createFailed');
       return false;
     } finally {
       submissionLockRef.current = false;
@@ -817,29 +1049,188 @@ const StockIn = () => {
     }
   };
 
-  const fetchOrderItemsById = async (orderId) => {
-    const { data, error } = await supabase
+  const fetchOrderItemsById = useCallback(async (orderId) => {
+    let res = await supabase
       .from('stock_in_items')
-      .select('*, items!item_id(name, model, unit, sku)')
+      .select('*, items!stock_in_items_item_id_fkey(id, name, model, unit, sku), stock_in_item_serials(id, serial_number, seq_no)')
       .eq('order_id', orderId);
-    if (error) throw error;
-    return data || [];
-  };
 
-  const viewOrderDetails = async (order) => {
+    if (res.error) {
+      res = await supabase
+        .from('stock_in_items')
+        .select('*, items!item_id(id, name, model, unit, sku)')
+        .eq('order_id', orderId);
+    }
+
+    if (res.error) throw res.error;
+    return res.data || [];
+  }, []);
+
+  const viewOrderDetails = useCallback(
+    async (order) => {
+      try {
+        const itemsList = await fetchOrderItemsById(order.id);
+        setOrderDetails(itemsList);
+        setSelectedOrder(order);
+      } catch (error) {
+        console.error('viewOrderDetails error:', error);
+        toast.error(t('stockIn.toasts.loadDetailsFailed'));
+      }
+    },
+    [fetchOrderItemsById, t]
+  );
+
+  useEffect(() => {
+    if (!urlOrderIdParam) {
+      handledDeepLinkIdRef.current = null;
+      return;
+    }
+    if (handledDeepLinkIdRef.current === urlOrderIdParam) return;
+    handledDeepLinkIdRef.current = urlOrderIdParam;
+
+    let cancelled = false;
+    const openDeepLinkedOrder = async () => {
+      try {
+        const existingOrder = orders.find((o) => o.id === urlOrderIdParam);
+        let targetOrder = existingOrder || null;
+
+        if (!targetOrder) {
+          const { data, error } = await supabase
+            .from('stock_in_orders')
+            .select(
+              '*, projects(id, name, project_code, location, description), profiles!created_by(full_name)'
+            )
+            .eq('id', urlOrderIdParam)
+            .maybeSingle();
+          if (error) throw error;
+          if (data) {
+            targetOrder = {
+              ...data,
+              attachment_urls: normalizeAttachmentsPayload(data.attachment_urls || []),
+            };
+          }
+        }
+
+        if (!cancelled && targetOrder) {
+          await viewOrderDetails(targetOrder);
+        }
+      } catch (error) {
+        console.error('openDeepLinkedOrder error:', error);
+      } finally {
+        if (!cancelled) {
+          setSearchParams(
+            (prev) => {
+              const next = new URLSearchParams(prev);
+              next.delete('id');
+              return next;
+            },
+            { replace: true }
+          );
+        }
+      }
+    };
+
+    openDeepLinkedOrder();
+    return () => {
+      cancelled = true;
+    };
+  }, [urlOrderIdParam, orders, viewOrderDetails, setSearchParams]);
+
+  const handleOpenEditDraft = async (order, preloadedItems = null) => {
+    if (!order || order.status !== STOCK_IN_STATUSES.DRAFT) return;
     try {
-      const itemsList = await fetchOrderItemsById(order.id);
-      setOrderDetails(itemsList);
-      setSelectedOrder(order);
+      const itemsList = preloadedItems || (await fetchOrderItemsById(order.id));
+      const mappedRows =
+        itemsList.length > 0
+          ? itemsList.map((item, idx) => {
+              const serials = extractItemSerials(item);
+              const itemName = item.items?.name || item.notes || '';
+              return {
+                tempId: `${item.id || idx}-${Date.now()}-${Math.random()}`,
+                item_id: item.item_id || item.items?.id || null,
+                no: idx + 1,
+                item_type: item.item_type || (item.parent_sku ? 'CHILD' : 'PARENT'),
+                sku: item.items?.sku || '',
+                parent_sku: item.parent_sku || '',
+                name: itemName,
+                model: item.model || item.items?.model || '',
+                unit: item.items?.unit || '',
+                quantity: Number(item.quantity) || 1,
+                serial_number: formatSerialsMultiline(serials),
+                serial_numbers: serials,
+                part_number: item.part_number || '',
+                notes: item.notes && item.notes !== itemName ? item.notes : '',
+              };
+            })
+          : [createEmptyRow()];
+
+      setSelectedOrder(null);
+      manualSubmissionKeyRef.current = createManualIdempotencyKey();
+      setEditingOrderId(order.id);
+      setSerialSubmitAttempted(false);
+      setInStockClashMap(new Map());
+      setIsFormFromCsv(false);
+      setFormData({
+        project_id: order.project_id || order.projects?.id || '',
+        supplier: order.supplier || '',
+        po_number: order.po_number || '',
+        notes: order.notes || '',
+      });
+      setAttachments(normalizeAttachmentsPayload(order.attachment_urls || []));
+      setLineItems(mappedRows);
+      setIsCreateDialogOpen(true);
+      if (masterItemsForMatch.length === 0) {
+        fetchMasterItemsForMatching();
+      }
     } catch (error) {
-      console.error('viewOrderDetails error:', error);
+      console.error('handleOpenEditDraft error:', error);
       toast.error(t('stockIn.toasts.loadDetailsFailed'));
     }
+  };
+
+  const validateExistingOrderSerialsBeforeTransition = async (orderId) => {
+    const itemsList =
+      selectedOrder?.id === orderId && orderDetails.length > 0
+        ? orderDetails
+        : await fetchOrderItemsById(orderId);
+
+    const preCheck = validateFormSerials(itemsList, { mode: 'submit' });
+    if (preCheck.duplicateSerials.length > 0) {
+      toast.error(
+        t('stockIn.serials.toastDuplicateSerial', {
+          serials: preCheck.duplicateSerials.join(', '),
+        })
+      );
+      return false;
+    }
+    if (preCheck.errors.some((e) => e.code === 'count_mismatch' || e.code === 'count_exceeds_quantity')) {
+      toast.error(t('stockIn.serials.toastCountMismatch'));
+      return false;
+    }
+    if (preCheck.allUniqueSerials.length > 0) {
+      const clashCheck = await checkExistingStockInSerialsViaRpc({
+        supabaseClient: supabase,
+        serialNumbers: preCheck.allUniqueSerials,
+        excludeOrderId: orderId,
+      });
+      if (clashCheck.clashes.length > 0) {
+        toast.error(
+          t('stockIn.serials.toastInStockClash', {
+            serials: clashCheck.clashes.map((c) => c.serial_number).join(', '),
+          })
+        );
+        return false;
+      }
+    }
+    return true;
   };
 
   const handleSubmitDraftForApproval = async (orderId) => {
     try {
       setWorkflowBusy(true);
+      const ok = await validateExistingOrderSerialsBeforeTransition(orderId);
+      if (!ok) return;
+
       await submitStockInForApprovalViaRpc({ supabaseClient: supabase, orderId });
       toast.success(t('stockIn.workflow.toasts.submittedForApproval'));
       setSelectedOrder((prev) =>
@@ -848,7 +1239,7 @@ const StockIn = () => {
       await fetchOrders();
     } catch (error) {
       console.error('submit_stock_in_for_approval error:', error);
-      toast.error(error.message || t('stockIn.workflow.toasts.actionFailed'));
+      showClassifiedRpcError(error, 'stockIn.workflow.toasts.actionFailed');
     } finally {
       setWorkflowBusy(false);
     }
@@ -857,6 +1248,9 @@ const StockIn = () => {
   const handleApproveOrder = async (orderId) => {
     try {
       setWorkflowBusy(true);
+      const ok = await validateExistingOrderSerialsBeforeTransition(orderId);
+      if (!ok) return;
+
       await approveStockInOrderViaRpc({ supabaseClient: supabase, orderId });
       toast.success(t('stockIn.workflow.toasts.approved'));
       setSelectedOrder((prev) =>
@@ -871,7 +1265,7 @@ const StockIn = () => {
       await fetchOrders();
     } catch (error) {
       console.error('approve_stock_in_order error:', error);
-      toast.error(error.message || t('stockIn.workflow.toasts.actionFailed'));
+      showClassifiedRpcError(error, 'stockIn.workflow.toasts.actionFailed');
     } finally {
       setWorkflowBusy(false);
     }
@@ -1006,6 +1400,14 @@ const StockIn = () => {
     canApproveOrders ||
     (selectedOrder?.status === STOCK_IN_STATUSES.DRAFT && selectedOrder?.created_by === user?.id);
   const canSubmitSelectedDraft = can('stock_in.create') || canApproveOrders;
+  const canEditDraftOrder = (order) =>
+    Boolean(
+      order?.status === STOCK_IN_STATUSES.DRAFT &&
+        (can('stock_in.create') ||
+          can('stock_in.update') ||
+          isStockInAdmin ||
+          order?.created_by === user?.id)
+    );
 
   const hasActiveFilters =
     Boolean(debouncedSearch.trim()) || warehouseFilter !== 'all' || statusFilter !== 'all';
@@ -1154,6 +1556,8 @@ const StockIn = () => {
         hasActiveFilters={hasActiveFilters}
         onResetFilters={handleResetFilters}
         onViewOrder={viewOrderDetails}
+        onEditDraft={handleOpenEditDraft}
+        canEditDraftOrder={canEditDraftOrder}
         onPrintPdf={(order) => handlePrintReceiptPdf(order)}
         printingOrderId={printingOrderId}
         currentPage={currentPage}
@@ -1206,7 +1610,8 @@ const StockIn = () => {
       {/* Direct Receipt Create Modal (with R2 Attachments & Draft/Approval Workflow) */}
       <StockInCreateModal
         open={isCreateDialogOpen}
-        onOpenChange={setIsCreateDialogOpen}
+        onOpenChange={handleCreateDialogOpenChange}
+        editingOrderId={editingOrderId}
         projects={projects}
         masterItems={masterItemsForMatch}
         masterItemsLoading={masterItemsLoading}
@@ -1240,6 +1645,9 @@ const StockIn = () => {
         onUpdateLineItem={handleUpdateLineItem}
         onSelectMasterItem={handleSelectMasterItem}
         onUnlinkMasterItem={handleUnlinkMasterItem}
+        inStockClashMap={inStockClashMap}
+        checkingSerials={checkingSerials}
+        serialSubmitAttempted={serialSubmitAttempted}
         isSubmitting={isSubmitting}
         onSubmitWithStatus={(targetStatus) =>
           executeStockInSubmission(formData.project_id, lineItems, {
@@ -1257,7 +1665,9 @@ const StockIn = () => {
         canApprove={canApproveOrders}
         canReject={canRejectSelectedOrder}
         canSubmitDraft={canSubmitSelectedDraft}
+        canEditDraft={canEditDraftOrder(selectedOrder)}
         workflowBusy={workflowBusy}
+        onEditDraft={handleOpenEditDraft}
         onSubmitDraftForApproval={handleSubmitDraftForApproval}
         onApproveOrder={handleApproveOrder}
         onRejectOrder={handleRejectOrder}

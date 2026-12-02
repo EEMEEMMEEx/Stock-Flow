@@ -23,6 +23,13 @@ import { uploadFileToR2, resolveStorageUrl, extractStorageKey, handleStorageImag
 import { useTranslation } from '@/i18n';
 import { isSchemaMismatchError, cleanRpcMessage } from '@/lib/rpcErrors';
 import { validateItemEditPayload } from '@/lib/itemValidation';
+import { extractItemSerials } from '@/lib/stockInSerials';
+
+const isMissingSerialRelationError = (error) => {
+  if (!error) return false;
+  const msg = `${error.message || ''} ${error.details || ''} ${error.hint || ''}`.toLowerCase();
+  return error.code === 'PGRST200' || error.code === '42P01' || msg.includes('stock_in_item_serials');
+};
 
 const Items = () => {
   const { can, canAny, profile } = useAuth();
@@ -73,6 +80,7 @@ const Items = () => {
   const [isHistoryDialogOpen, setIsHistoryDialogOpen] = useState(false);
   const [selectedItemForHistory, setSelectedItemForHistory] = useState(null);
   const [adjustmentHistoryLogs, setAdjustmentHistoryLogs] = useState([]);
+  const [stockInHistoryEntries, setStockInHistoryEntries] = useState([]);
   const [loadingHistoryLogs, setLoadingHistoryLogs] = useState(false);
 
   const canAdjustStock = can('items.adjust_stock') && allowDirectStockAdjustment;
@@ -130,8 +138,7 @@ const Items = () => {
         setRefreshing(true);
       }
 
-      // Parallelize Supabase requests across items, stock_balance, and active projects
-      const [itemsRes, stockRes, projectsRes] = await Promise.all([
+      const [itemsRes, stockRes, projectsRes, serialsRes, legacySerialsRes] = await Promise.all([
         supabase
           .from('items')
           .select('id, name, model, sku, source, vendor, item_type, parent_sku, parent_id, seq_no, unit, description, notes, image_url, category_id, categories(name)')
@@ -142,7 +149,17 @@ const Items = () => {
         supabase
           .from('projects')
           .select('id, name, project_code, location, description, status')
-          .eq('status', 'active')
+          .eq('status', 'active'),
+        supabase
+          .from('stock_in_item_serials')
+          .select('item_id, project_id, serial_number, seq_no, stock_in_orders!inner(status)')
+          .neq('stock_in_orders.status', 'rejected')
+          .order('seq_no', { ascending: true }),
+        supabase
+          .from('stock_in_items')
+          .select('item_id, serial_number, stock_in_orders!inner(project_id, status)')
+          .not('serial_number', 'is', null)
+          .neq('stock_in_orders.status', 'rejected')
       ]);
 
       if (itemsRes.error) throw itemsRes.error;
@@ -150,6 +167,37 @@ const Items = () => {
       const iData = itemsRes.data || [];
       const bData = stockRes.data || [];
       const pData = projectsRes.data || [];
+
+      const serialsByRecordKey = new Map();
+      const addSerialToRecord = (itemId, projectId, sn) => {
+        if (!itemId || !projectId || !sn) return;
+        const key = `${itemId}_${projectId}`;
+        let list = serialsByRecordKey.get(key);
+        if (!list) {
+          list = [];
+          serialsByRecordKey.set(key, list);
+        }
+        if (!list.includes(sn)) {
+          list.push(sn);
+        }
+      };
+
+      if (!serialsRes.error && Array.isArray(serialsRes.data)) {
+        serialsRes.data.forEach((row) => {
+          extractItemSerials({ serial_number: row.serial_number }).forEach((sn) => {
+            addSerialToRecord(row.item_id, row.project_id, sn);
+          });
+        });
+      }
+
+      if (!legacySerialsRes.error && Array.isArray(legacySerialsRes.data)) {
+        legacySerialsRes.data.forEach((row) => {
+          const projId = row.stock_in_orders?.project_id;
+          extractItemSerials({ serial_number: row.serial_number }).forEach((sn) => {
+            addSerialToRecord(row.item_id, projId, sn);
+          });
+        });
+      }
 
       setProjectsList(pData);
       setRawStockBalances(bData);
@@ -218,6 +266,7 @@ const Items = () => {
           unit: item.unit || b.unit || 'ชิ้น',
           description: item.description || item.notes || '',
           image_url: item.image_url || '',
+          serial_numbers: serialsByRecordKey.get(recordKey) || [],
           originalItem: item
         });
       });
@@ -256,6 +305,7 @@ const Items = () => {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'items' }, triggerDebouncedFetch)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'stock_in_orders' }, triggerDebouncedFetch)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'stock_in_items' }, triggerDebouncedFetch)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'stock_in_item_serials' }, triggerDebouncedFetch)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'stock_transactions' }, triggerDebouncedFetch)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'system_settings' }, () => {
         fetchSettings();
@@ -330,29 +380,81 @@ const Items = () => {
     setIsHistoryDialogOpen(true);
     setLoadingHistoryLogs(true);
     try {
-      const { data, error } = await supabase
-        .from('stock_adjustment_logs')
-        .select(`
-          id,
-          previous_quantity,
-          new_quantity,
-          difference,
-          reason,
-          created_at,
-          projects:project_id (name, location, project_code),
-          profiles:created_by (full_name)
-        `)
-        .eq('item_id', item.id)
-        .order('created_at', { ascending: false });
+      const fetchStockInHistory = async (withSerialRelation) => {
+        const serialRel = withSerialRelation
+          ? ', stock_in_item_serials(id, serial_number, seq_no)'
+          : '';
+        return supabase
+          .from('stock_in_items')
+          .select(`
+            id,
+            order_id,
+            item_id,
+            quantity,
+            model,
+            serial_number,
+            notes,
+            created_at${serialRel},
+            stock_in_orders!inner(
+              id,
+              project_id,
+              received_date,
+              supplier,
+              po_number,
+              status,
+              created_at,
+              projects:project_id (name, location, project_code)
+            )
+          `)
+          .eq('item_id', item.id)
+          .order('created_at', { ascending: false });
+      };
 
-      if (!error && data) {
-        setAdjustmentHistoryLogs(data);
+      const [logsRes, stockInPrimaryRes] = await Promise.all([
+        supabase
+          .from('stock_adjustment_logs')
+          .select(`
+            id,
+            previous_quantity,
+            new_quantity,
+            difference,
+            reason,
+            created_at,
+            projects:project_id (name, location, project_code),
+            profiles:created_by (full_name)
+          `)
+          .eq('item_id', item.id)
+          .order('created_at', { ascending: false }),
+        fetchStockInHistory(true)
+      ]);
+
+      let stockInRes = stockInPrimaryRes;
+      if (stockInRes.error && isMissingSerialRelationError(stockInRes.error)) {
+        stockInRes = await fetchStockInHistory(false);
+      }
+
+      setAdjustmentHistoryLogs(!logsRes.error && logsRes.data ? logsRes.data : []);
+
+      if (!stockInRes.error && Array.isArray(stockInRes.data)) {
+        const normalizedEntries = stockInRes.data
+          .map((row) => ({
+            ...row,
+            serial_numbers: extractItemSerials(row),
+            order: row.stock_in_orders || null,
+          }))
+          .sort((a, b) => {
+            const dateA = a.order?.received_date || a.order?.created_at || a.created_at || '';
+            const dateB = b.order?.received_date || b.order?.created_at || b.created_at || '';
+            return String(dateB).localeCompare(String(dateA));
+          });
+        setStockInHistoryEntries(normalizedEntries);
       } else {
-        setAdjustmentHistoryLogs([]);
+        setStockInHistoryEntries([]);
       }
     } catch (err) {
-      console.warn('[Items] Failed to fetch stock adjustment logs:', err);
+      console.warn('[Items] Failed to fetch item stock history:', err);
       setAdjustmentHistoryLogs([]);
+      setStockInHistoryEntries([]);
     } finally {
       setLoadingHistoryLogs(false);
     }
@@ -751,7 +853,9 @@ const Items = () => {
         (item.vendor && item.vendor.toLowerCase().includes(q)) ||
         (item.description && item.description.toLowerCase().includes(q)) ||
         (item.project_display && item.project_display.toLowerCase().includes(q)) ||
-        (item.category_name && item.category_name.toLowerCase().includes(q))
+        (item.category_name && item.category_name.toLowerCase().includes(q)) ||
+        (Array.isArray(item.serial_numbers) &&
+          item.serial_numbers.some((sn) => sn.toLowerCase().includes(q)))
       );
     };
 
@@ -1411,9 +1515,36 @@ const Items = () => {
                               </span>
                             ) : null}
 
-                            <span className="line-clamp-2 text-sm font-bold text-foreground">
-                              {item.name}
-                            </span>
+                            <div className="min-w-0">
+                              <span className="line-clamp-2 text-sm font-bold text-foreground">
+                                {item.name}
+                              </span>
+                              {Array.isArray(item.serial_numbers) && item.serial_numbers.length > 0 && (() => {
+                                const q = searchQuery.toLowerCase().trim();
+                                const matchedSerials = q
+                                  ? item.serial_numbers.filter((sn) => sn.toLowerCase().includes(q))
+                                  : [];
+                                return (
+                                  <div className="mt-1 flex flex-wrap items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => openAdjustmentHistoryDialog(item)}
+                                      className="inline-flex items-center px-1.5 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 text-[10px] font-semibold font-mono transition-colors cursor-pointer"
+                                    >
+                                      {t('items.dialogs.serialCountBadge', { count: item.serial_numbers.length })}
+                                    </button>
+                                    {matchedSerials.map((sn) => (
+                                      <span
+                                        key={`${item.recordKey}-match-${sn}`}
+                                        className="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-[10px] font-mono break-all"
+                                      >
+                                        {sn}
+                                      </span>
+                                    ))}
+                                  </div>
+                                );
+                              })()}
+                            </div>
                           </div>
                         )}
                       </TableCell>
@@ -1590,6 +1721,28 @@ const Items = () => {
                         {item.model && item.model !== '-' && <span>{t('items.table.model')}: {item.model}</span>}
                         {item.sku && item.sku !== '-' && <span>SKU: {item.sku}</span>}
                       </div>
+                      {Array.isArray(item.serial_numbers) && item.serial_numbers.length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => openAdjustmentHistoryDialog(item)}
+                            className="inline-flex items-center px-1.5 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 text-[10px] font-semibold font-mono transition-colors cursor-pointer"
+                          >
+                            {t('items.dialogs.serialCountBadge', { count: item.serial_numbers.length })}
+                          </button>
+                          {searchQuery.trim() &&
+                            item.serial_numbers
+                              .filter((sn) => sn.toLowerCase().includes(searchQuery.toLowerCase().trim()))
+                              .map((sn) => (
+                                <span
+                                  key={`${item.recordKey}-card-match-${sn}`}
+                                  className="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-[10px] font-mono break-all"
+                                >
+                                  {sn}
+                                </span>
+                              ))}
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -1721,6 +1874,28 @@ const Items = () => {
                         {item.model && item.model !== '-' && <span>{t('items.table.model')}: {item.model}</span>}
                         {item.sku && item.sku !== '-' && <span>SKU: {item.sku}</span>}
                       </div>
+                      {Array.isArray(item.serial_numbers) && item.serial_numbers.length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => openAdjustmentHistoryDialog(item)}
+                            className="inline-flex items-center px-1.5 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 text-[10px] font-semibold font-mono transition-colors cursor-pointer"
+                          >
+                            {t('items.dialogs.serialCountBadge', { count: item.serial_numbers.length })}
+                          </button>
+                          {searchQuery.trim() &&
+                            item.serial_numbers
+                              .filter((sn) => sn.toLowerCase().includes(searchQuery.toLowerCase().trim()))
+                              .map((sn) => (
+                                <span
+                                  key={`${item.recordKey}-card-match-${sn}`}
+                                  className="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-[10px] font-mono break-all"
+                                >
+                                  {sn}
+                                </span>
+                              ))}
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -2187,13 +2362,15 @@ const Items = () => {
         currentProfile={profile}
       />
 
-      {/* Stock Adjustment Audit History Dialog */}
+      {/* Stock Card & Adjustment Audit History Dialog */}
       <ItemStockHistoryDialog
         open={isHistoryDialogOpen}
         onOpenChange={setIsHistoryDialogOpen}
         selectedItem={selectedItemForHistory}
         loading={loadingHistoryLogs}
         logs={adjustmentHistoryLogs}
+        stockInEntries={stockInHistoryEntries}
+        initialSearch={searchQuery}
       />
     </div>
   );

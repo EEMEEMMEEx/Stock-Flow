@@ -115,6 +115,30 @@ const notificationPresentation = (eventType, t) => {
         badge: t('notifications.badges.overdue'),
         badgeClass: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
       };
+    case 'stock_in.pending_approval':
+    case 'stock_in_pending_approval':
+      return {
+        icon: Clock,
+        className: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/20',
+        badge: t('notifications.badges.stockInPendingApproval', 'รออนุมัติรับเข้า'),
+        badgeClass: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
+      };
+    case 'stock_in.approved':
+    case 'stock_in_approved':
+      return {
+        icon: ClipboardCheck,
+        className: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/20',
+        badge: t('notifications.badges.approved'),
+        badgeClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+      };
+    case 'stock_in.rejected':
+    case 'stock_in_rejected':
+      return {
+        icon: CircleAlert,
+        className: 'bg-destructive/15 text-destructive border-destructive/20',
+        badge: t('notifications.badges.rejected'),
+        badgeClass: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'
+      };
     case 'stock.received':
     case 'stock_received':
       return {
@@ -227,6 +251,7 @@ const NotificationBell = () => {
         const type = n.event_type || '';
         return (
           type.includes('submitted') ||
+          type.includes('pending_approval') ||
           type.includes('overdue') ||
           type.includes('low_stock') ||
           type.includes('caim')
@@ -241,7 +266,11 @@ const NotificationBell = () => {
       const type = n.event_type || '';
       return (
         !n.read_at &&
-        (type.includes('submitted') || type.includes('overdue') || type.includes('low_stock') || type.includes('caim'))
+        (type.includes('submitted') ||
+          type.includes('pending_approval') ||
+          type.includes('overdue') ||
+          type.includes('low_stock') ||
+          type.includes('caim'))
       );
     }).length;
   }, [notifications]);

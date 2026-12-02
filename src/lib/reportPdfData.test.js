@@ -476,4 +476,42 @@ describe('reportPdfData (shared builders for Reports #1, #2, #4)', () => {
 
     assert.equal(report.grandTotal.totalMissing, 2);
   });
+
+  it('Report #1 (Goods Receipt): preserves all 11 S/Ns ordered by seq_no without truncation', () => {
+    const elevenSerials = [
+      'P612350BR0253401A8G',
+      'P612350BR0253401AAG',
+      'P612350BR0253401ABG',
+      'P612350BR0253401AEG',
+      'P612350BR0253401AFG',
+      'P612350BR0253401AHG',
+      'P612350BR0253401AJG',
+      'P612350BR0253401AKG',
+      'P612350BR0253401ALG',
+      'P612350BR0253401AMG',
+      'P612350BR0253401APG',
+    ];
+    const report = buildGoodsReceiptReportData(
+      [
+        {
+          id: 'si-11',
+          order_id: 'ord-11',
+          project_id: 'p1',
+          received_date: '2026-12-02',
+          po_number: 'PO-11',
+          supplier: 'บริษัท อีเลคทรอนิคส์ ซอร์ซ จำกัด',
+          quantity: 11,
+          stock_in_item_serials: elevenSerials
+            .map((serial_number, idx) => ({ serial_number, seq_no: idx + 1 }))
+            .reverse(),
+          items: { name: 'PMT2 Power Supply 348W,12VDC/29A', unit: 'ชิ้น', category_id: 'c6' },
+        },
+      ],
+      { projects: SAMPLE_PROJECTS, categories: SAMPLE_CATEGORIES }
+    );
+
+    const othersCat = report.warehouses[0].categories.find((c) => c.key === 'others');
+    assert.equal(othersCat.items.length, 1);
+    assert.deepEqual(othersCat.items[0].serialNumbers, elevenSerials);
+  });
 });
