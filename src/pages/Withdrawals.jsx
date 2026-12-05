@@ -118,6 +118,7 @@ const Withdrawals = () => {
   // Revert Modal State (SUPER Role)
   const [isRevertModalOpen, setIsRevertModalOpen] = useState(false);
   const [revertTarget, setRevertTarget] = useState(null);
+  const [processingOrderId, setProcessingOrderId] = useState(null);
 
   // Aggregate item balances based on selected project location
   const mapItemsForProject = (allItems, allBalances, projectId, projectList = []) => {
@@ -624,12 +625,12 @@ const Withdrawals = () => {
 
   // Submit Requisition Order
   const handleSubmitOrder = async ({ projectId, purpose, deliveryAddress }) => {
-    if (cart.length === 0) return;
+    if (cart.length === 0) return false;
 
     if (!profile?.signature_url) {
       toast.error(t('profile.signatureRequired', 'กรุณาเพิ่มลายเซ็นก่อนทำรายการ'));
       setShowSigModal(true);
-      return;
+      return false;
     }
 
     const targetProjectId = (projectId && projectId !== 'all')
@@ -638,7 +639,7 @@ const Withdrawals = () => {
 
     if (!targetProjectId) {
       toast.error(t('withdrawals.toasts.selectLocation'));
-      return;
+      return false;
     }
 
     try {
@@ -686,9 +687,11 @@ const Withdrawals = () => {
       setCart([]);
       fetchData();
       setActiveTab('orders');
+      return true;
     } catch (error) {
       console.error('Submit Requisition Error:', error);
       toast.error(t('withdrawals.toasts.submitFailed'));
+      return false;
     } finally {
       setIsSubmitting(false);
     }
@@ -701,10 +704,11 @@ const Withdrawals = () => {
     if (!profile?.signature_url) {
       toast.error(t('profile.signatureRequired', 'กรุณาเพิ่มลายเซ็นก่อนทำรายการ'));
       setShowSigModal(true);
-      return;
+      return false;
     }
 
     setIsProcessing(true);
+    setProcessingOrderId(orderId);
     const toastId = toast.loading(t('withdrawals.toasts.approving'));
     try {
       const { data, error } = await supabase.rpc('approve_inventory_request', {
@@ -772,6 +776,7 @@ const Withdrawals = () => {
       return false;
     } finally {
       setIsProcessing(false);
+      setProcessingOrderId(null);
     }
   };
 
@@ -823,8 +828,9 @@ const Withdrawals = () => {
 
   // Complete Order via Supabase RPC
   const handleCompleteOrder = async (orderId, remarks = null) => {
-    if (isProcessing) return;
+    if (isProcessing) return false;
     setIsProcessing(true);
+    setProcessingOrderId(orderId);
     const toastId = toast.loading(t('withdrawals.toasts.completing'));
     try {
       const { error } = await supabase.rpc('complete_inventory_request', {
@@ -839,14 +845,17 @@ const Withdrawals = () => {
       if (selectedOrder?.id === orderId) {
         setSelectedOrder(prev => ({ ...prev, status: 'completed' }));
       }
+      return true;
     } catch (error) {
       console.error('Complete Error:', error);
       const cleanErrMsg = error.message
         ? error.message.replace(/.*(?:EXCEPTION|Error|P0001):\s*/i, '')
         : 'Failed to confirm receipt of items';
       toast.error(cleanErrMsg, { id: toastId, duration: 6000 });
+      return false;
     } finally {
       setIsProcessing(false);
+      setProcessingOrderId(null);
     }
   };
 
@@ -1183,6 +1192,7 @@ const Withdrawals = () => {
           onOpenRejectModal={openRejectModal}
           onOpenCancelModal={openCancelModal}
           onCompleteOrder={handleCompleteOrder}
+          processingOrderId={processingOrderId}
           canRevertAction={canRevertAction}
           onOpenRevertModal={openRevertModal}
         />
@@ -1215,9 +1225,9 @@ const Withdrawals = () => {
           setIsDetailsModalOpen(false);
         }}
         onOpenCancelModal={openCancelModal}
-        onCompleteOrder={(orderId) => {
-          handleCompleteOrder(orderId);
-          setIsDetailsModalOpen(false);
+        onCompleteOrder={async (orderId) => {
+          const completed = await handleCompleteOrder(orderId);
+          if (completed) setIsDetailsModalOpen(false);
         }}
         onDownloadPDF={handleDownloadPDF}
         onDownloadDispatchPDF={handleDownloadDispatchPDF}

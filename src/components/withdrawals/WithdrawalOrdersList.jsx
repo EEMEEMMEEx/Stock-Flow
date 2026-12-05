@@ -3,10 +3,18 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter
+} from '@/components/ui/dialog';
 import { 
   ArrowUpFromLine, CheckCircle2, Clock, 
   FileText, Search, Copy, 
-  Check, Eye, Download, RotateCcw, FileSpreadsheet, Ban
+  Check, Eye, Download, RotateCcw, FileSpreadsheet, Ban, Loader2
 } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
@@ -35,6 +43,7 @@ const WithdrawalOrdersList = ({
   onOpenRejectModal,
   onOpenCancelModal,
   onCompleteOrder,
+  processingOrderId = null,
   canRevertAction = false,
   onOpenRevertModal
 }) => {
@@ -42,6 +51,22 @@ const WithdrawalOrdersList = ({
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [copiedId, setCopiedId] = useState(null);
+  const [confirmAction, setConfirmAction] = useState(null);
+
+  const isConfirmProcessing = Boolean(
+    confirmAction && processingOrderId === confirmAction.order?.id
+  );
+
+  const handleConfirmMutation = async () => {
+    if (!confirmAction?.order || isConfirmProcessing) return;
+    const { type, order } = confirmAction;
+    if (type === 'approve' && onApproveOrder) {
+      await onApproveOrder(order.id);
+    } else if (type === 'complete' && onCompleteOrder) {
+      await onCompleteOrder(order.id);
+    }
+    setConfirmAction(null);
+  };
 
   // Filter orders
   const filteredOrders = useMemo(() => {
@@ -443,10 +468,14 @@ const WithdrawalOrdersList = ({
                             <Button
                               type="button"
                               size="xs"
-                              className="h-8 px-2.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-2xs"
-                              onClick={() => onApproveOrder(order.id)}
+                              disabled={processingOrderId === order.id}
+                              className="h-8 px-2.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-2xs gap-1 disabled:opacity-50"
+                              onClick={() => setConfirmAction({ type: 'approve', order })}
                             >
-                              {t('withdrawals.approveOrder', 'Approve')}
+                              {processingOrderId === order.id && (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                              )}
+                              <span>{t('withdrawals.approveOrder', 'Approve')}</span>
                             </Button>
                           )}
                           {canReject && (
@@ -454,7 +483,8 @@ const WithdrawalOrdersList = ({
                               type="button"
                               variant="destructive"
                               size="xs"
-                              className="h-8 px-2.5 rounded-lg text-xs font-semibold cursor-pointer"
+                              disabled={processingOrderId === order.id}
+                              className="h-8 px-2.5 rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-50"
                               onClick={() => onOpenRejectModal(order)}
                             >
                               {t('common.rejected', 'Reject')}
@@ -467,10 +497,14 @@ const WithdrawalOrdersList = ({
                         <Button
                           type="button"
                           size="xs"
-                          className="h-8 px-2.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer shadow-2xs"
-                          onClick={() => onCompleteOrder(order.id)}
+                          disabled={processingOrderId === order.id}
+                          className="h-8 px-2.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer shadow-2xs gap-1 disabled:opacity-50"
+                          onClick={() => setConfirmAction({ type: 'complete', order })}
                         >
-                          {t('withdrawals.confirmReceipt', 'Confirm Receipt')}
+                          {processingOrderId === order.id && (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                          )}
+                          <span>{t('withdrawals.confirmReceipt', 'Confirm Receipt')}</span>
                         </Button>
                       )}
 
@@ -543,6 +577,82 @@ const WithdrawalOrdersList = ({
           </TableBody>
         </Table>
       </Card>
+
+      {/* Confirmation Dialog for Stock-Mutating Row Actions */}
+      <Dialog
+        open={Boolean(confirmAction)}
+        onOpenChange={(open) => {
+          if (!open && !isConfirmProcessing) setConfirmAction(null);
+        }}
+      >
+        <DialogContent className="w-[calc(100%-2rem)] sm:max-w-md rounded-xl bg-card border border-border shadow-xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base font-bold text-foreground">
+              <CheckCircle2 className={confirmAction?.type === 'approve' ? 'w-5 h-5 text-emerald-500' : 'w-5 h-5 text-primary'} />
+              {confirmAction?.type === 'approve'
+                ? t('withdrawals.confirmApproveTitle')
+                : t('withdrawals.confirmCompleteTitle')}
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground pt-1">
+              {confirmAction?.type === 'approve'
+                ? t('withdrawals.confirmApproveDesc')
+                : t('withdrawals.confirmCompleteDesc')}
+            </DialogDescription>
+          </DialogHeader>
+
+          {confirmAction?.order && (
+            <div className="rounded-lg border border-border/70 bg-muted/40 p-3 text-xs space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">{t('withdrawals.orderId', 'Order ID')}:</span>
+                <span className="font-mono font-bold text-foreground">
+                  #{confirmAction.order.id?.split('-')[0]?.toUpperCase()}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">{t('common.project', 'Project')}:</span>
+                <span className="font-medium text-foreground text-right truncate">
+                  {confirmAction.order.projects?.name || '—'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">{t('withdrawals.requester', 'Requester')}:</span>
+                <span className="font-medium text-foreground text-right truncate">
+                  {confirmAction.order.profiles?.full_name || '—'}
+                </span>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isConfirmProcessing}
+              onClick={() => setConfirmAction(null)}
+              className="cursor-pointer"
+            >
+              {t('common.cancel', 'Cancel')}
+            </Button>
+            <Button
+              type="button"
+              disabled={isConfirmProcessing}
+              onClick={handleConfirmMutation}
+              className={
+                confirmAction?.type === 'approve'
+                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer gap-1.5'
+                  : 'bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer gap-1.5'
+              }
+            >
+              {isConfirmProcessing && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+              <span>
+                {confirmAction?.type === 'approve'
+                  ? t('withdrawals.approveOrder', 'Approve')
+                  : t('withdrawals.confirmReceipt', 'Confirm Receipt')}
+              </span>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

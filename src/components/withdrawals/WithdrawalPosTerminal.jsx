@@ -683,9 +683,11 @@ const WithdrawalPosTerminal = ({
             onRemoveFromCart={onRemoveFromCart}
             onClearCart={onClearCart}
             onUpdateItemDetails={onUpdateItemDetails}
-            onSubmitOrder={(orderParams) => {
-              setIsMobileCartOpen(false);
-              onSubmitOrder(orderParams);
+            onSubmitOrder={async (orderParams) => {
+              const submitted = await onSubmitOrder(orderParams);
+              if (submitted) {
+                setIsMobileCartOpen(false);
+              }
             }}
             isSubmitting={isSubmitting}
           />

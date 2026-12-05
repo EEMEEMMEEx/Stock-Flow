@@ -1,4 +1,4 @@
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@/i18n';
 
 /**
  * UserStatusDot
@@ -67,14 +67,13 @@ export const UserStatusDot = ({
       className={`inline-flex items-center justify-center rounded-full ${currentSize.wrapper} ${haloClass} select-none shrink-0 transition-all ${className}`}
       title={tooltipTitle}
       aria-label={tooltipTitle}
-      role="status"
     >
       <span
+        aria-hidden="true"
         className={`rounded-full ${currentSize.dot} ${dotColor} ${
           hasPulse ? 'motion-safe:animate-pulse' : ''
         } shadow-xs shrink-0`}
       />
-      <span className="sr-only">{tooltipTitle}</span>
     </span>
   );
 };

@@ -43,6 +43,14 @@ export default {
     "cancelled": "ยกเลิกแล้ว",
     "inStock": "มีในสต็อก",
     "outOfStock": "สินค้าหมด",
+    "showPassword": "แสดงรหัสผ่าน",
+    "hidePassword": "ซ่อนรหัสผ่าน",
+    "retry": "ลองใหม่อีกครั้ง",
+    "pagination": "การแบ่งหน้า",
+    "rowsPerPage": "จำนวนแถวต่อหน้า",
+    "previous": "หน้าก่อนหน้า",
+    "firstPage": "หน้าแรก",
+    "lastPage": "หน้าสุดท้าย",
     "lowStock": "ใกล้หมด",
     "yes": "ใช่",
     "no": "ไม่ใช่",
@@ -137,7 +145,8 @@ export default {
     "collapseSidebar": "ย่อแถบเมนู",
     "openNavigation": "เปิดเมนูนำทาง",
     "closeNavigation": "ปิดเมนูนำทาง",
-    "switchLanguage": "เปลี่ยนภาษา"
+    "switchLanguage": "เปลี่ยนภาษา",
+    "headerControls": "แถบควบคุมด้านบน"
   },
   "auth": {
     "signIn": "เข้าสู่ระบบ",
@@ -737,6 +746,10 @@ export default {
     "confirmReject": "ยืนยันการปฏิเสธ",
     "rejectSuccess": "ปฏิเสธคำขอเบิกเรียบร้อย",
     "approveOrder": "อนุมัติคำขอ",
+    "confirmApproveTitle": "ยืนยันการอนุมัติใบเบิกพัสดุ",
+    "confirmApproveDesc": "การอนุมัติจะตัดยอดสต็อกจากคลังต้นทางทันที คุณต้องการดำเนินการต่อหรือไม่?",
+    "confirmCompleteTitle": "ยืนยันการรับพัสดุเสร็จสิ้น",
+    "confirmCompleteDesc": "ยืนยันว่าได้รับพัสดุครบถ้วนและปิดสถานะใบเบิกนี้เป็นเสร็จสิ้นหรือไม่?",
     "approveSuccess": "อนุมัติคำขอเบิกสำเร็จ",
     "completeOrder": "จ่ายพัสดุเสร็จสิ้น",
     "completeSuccess": "จ่ายพัสดุและตัดยอดสต็อกเรียบร้อย",
@@ -2011,7 +2024,7 @@ export default {
     "changePasswordTab": "เปลี่ยนรหัสผ่าน",
     "changePasswordTitle": "เปลี่ยนรหัสผ่านเข้าสู่ระบบ",
     "newPassword": "รหัสผ่านใหม่",
-    "passwordMinHint": "ความยาวอย่างน้อย 6 ตัวอักษร",
+    "passwordMinHint": "อย่างน้อย 12 ตัวอักษร (ตัวใหญ่, ตัวเล็ก, ตัวเลข, อักขระพิเศษ)",
     "confirmPassword": "ยืนยันรหัสผ่านใหม่",
     "confirmPasswordPlaceholder": "กรอกรหัสผ่านใหม่อีกครั้ง",
     "updatingPassword": "กำลังเปลี่ยนรหัสผ่าน...",
@@ -2046,7 +2059,7 @@ export default {
       "profileUpdated": "อัปเดตข้อมูลโปรไฟล์เรียบร้อยแล้ว",
       "profileUpdateFailed": "ไม่สามารถอัปเดตข้อมูลโปรไฟล์ได้",
       "passwordRequired": "กรุณากรอกรหัสผ่านใหม่",
-      "passwordTooShort": "รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 6 ตัวอักษร",
+      "passwordTooShort": "รหัสผ่านใหม่ต้องมีอย่างน้อย 12 ตัวอักษรและตรงตามนโยบายความปลอดภัย",
       "passwordsDoNotMatch": "รหัสผ่านใหม่และการยืนยันไม่ตรงกัน",
       "passwordChanged": "เปลี่ยนรหัสผ่านเรียบร้อยแล้ว",
       "passwordChangeFailed": "ไม่สามารถเปลี่ยนรหัสผ่านได้",
@@ -2607,7 +2620,9 @@ export default {
     "sendToInternalRepairAction": "ส่งซ่อมภายใน",
     "sendToInternalRepairTitle": "ส่งเข้าคิวซ่อมภายในคลัง",
     "sentToInternalRepairSuccess": "ย้ายอุปกรณ์เข้าคิวซ่อมภายในเรียบร้อยแล้ว",
-    "sentToInternalRepairFailed": "เกิดข้อผิดพลาดในการย้ายเข้าคิวซ่อมภายใน"
+    "sentToInternalRepairFailed": "เกิดข้อผิดพลาดในการย้ายเข้าคิวซ่อมภายใน",
+    "confirmInternalRepairTitle": "ยืนยันส่งเข้าคิวซ่อมภายใน",
+    "confirmInternalRepairDesc": "คุณต้องการย้ายอุปกรณ์รายการนี้เข้าสู่คิวซ่อมภายในคลังใช่หรือไม่? สถานะการซ่อมจะถูกเปลี่ยนทันที"
   },
   "maintenance": {
     "title": "ระบบกำลังปิดปรับปรุงชั่วคราว",
@@ -2643,5 +2658,13 @@ export default {
     "phoneCopied": "คัดลอกเบอร์โทรศัพท์แล้ว",
     "emailCopied": "คัดลอกอีเมลแล้ว",
     "copyFailed": "คัดลอกไม่สำเร็จ"
+  },
+  "pwa": {
+    "installTitle": "ติดตั้งแอปพลิเคชัน",
+    "installDesc": "ติดตั้งแอปลงบนหน้าจอหลักเพื่อเข้าใช้งานได้รวดเร็วและลื่นไหลยิ่งขึ้นบนมือถือ",
+    "iosTitle": "วิธีติดตั้งบน iOS:",
+    "iosInstructions": "แตะปุ่มแชร์ (Share) ด้านล่างแล้วเลือก",
+    "iosAddToHome": "เพิ่มไปยังหน้าจอโฮม",
+    "installNow": "ติดตั้งเลย"
   }
 };

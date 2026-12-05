@@ -1,10 +1,13 @@
 import { lazy, Suspense, useState, useEffect } from 'react';
 import { Bot } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/contexts/AuthContext';
 
 const StockFlowCopilotModal = lazy(() => import('./StockFlowCopilotModal'));
 
 export default function StockFlowCopilotFab() {
+  const { can } = useAuth();
+  const canViewSettings = can('settings.view');
   const [open, setOpen] = useState(false);
   const [copilotEnabled, setCopilotEnabled] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -17,6 +20,7 @@ export default function StockFlowCopilotFab() {
   useEffect(() => {
     let isMounted = true;
     const syncCopilotState = async () => {
+      if (!canViewSettings) return;
       try {
         const { data } = await supabase.rpc('admin_get_system_settings');
         if (isMounted && data && data.enable_copilot !== undefined) {
@@ -47,7 +51,7 @@ export default function StockFlowCopilotFab() {
       window.removeEventListener('stockflow:copilot-toggle', handleToggleEvent);
       window.removeEventListener('stockflow:settings-updated', syncCopilotState);
     };
-  }, []);
+  }, [canViewSettings]);
 
   // Keyboard shortcut Ctrl+K / Cmd+K to toggle StockFlow Copilot
   useEffect(() => {

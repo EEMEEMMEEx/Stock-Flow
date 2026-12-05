@@ -3,7 +3,12 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from '@/components/ui/dropdown-menu';
 import { 
   Search, History, CheckCircle2, Eye, User, 
   Building2, FileText, Infinity as InfinityIcon, Ban, RotateCcw, Clock,
@@ -581,8 +586,8 @@ const CheckoutHistoryList = ({
 
                     {/* Secondary Actions in '⋯' Menu */}
                     {hasSecondaryActions && (
-                      <DropdownMenu.Root>
-                        <DropdownMenu.Trigger asChild>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
                           <Button
                             variant="outline"
                             size="sm"
@@ -592,37 +597,29 @@ const CheckoutHistoryList = ({
                           >
                             <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
                           </Button>
-                        </DropdownMenu.Trigger>
-                        <DropdownMenu.Portal>
-                          <DropdownMenu.Content
-                            align="end"
-                            sideOffset={6}
-                            className="z-50 min-w-[11rem] overflow-hidden rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl outline-none"
-                          >
-                            {/* If revert was primary, View Details is secondary in menu */}
-                            {isRevertPrimary && (
-                              <DropdownMenu.Item
-                                onSelect={() => onOpenDetailModal(order)}
-                                className="flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold rounded-lg hover:bg-muted cursor-pointer min-h-[44px] outline-none"
-                              >
-                                <Eye className="w-4 h-4 text-muted-foreground shrink-0" />
-                                <span>{t('checkouts.viewDetailsPrint')}</span>
-                              </DropdownMenu.Item>
-                            )}
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" sideOffset={6} className="min-w-[11rem]">
+                          {isRevertPrimary && (
+                            <DropdownMenuItem
+                              onSelect={() => onOpenDetailModal(order)}
+                              className="py-2.5 text-xs font-semibold min-h-[44px]"
+                            >
+                              <Eye className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                              <span>{t('checkouts.viewDetailsPrint')}</span>
+                            </DropdownMenuItem>
+                          )}
 
-                            {/* Cancel Order (SUPER) - ONLY on non-cancelled, non-rejected orders */}
-                            {canCancelThisOrder && (
-                              <DropdownMenu.Item
-                                onSelect={() => onOpenCancelModal && onOpenCancelModal(order)}
-                                className="flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold text-rose-600 dark:text-rose-400 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer min-h-[44px] outline-none"
-                              >
-                                <Ban className="w-4 h-4 shrink-0" />
-                                <span>{t('checkouts.cancelOrder', 'ยกเลิกรายการ (SUPER)')}</span>
-                              </DropdownMenu.Item>
-                            )}
-                          </DropdownMenu.Content>
-                        </DropdownMenu.Portal>
-                      </DropdownMenu.Root>
+                          {canCancelThisOrder && (
+                            <DropdownMenuItem
+                              onSelect={() => onOpenCancelModal && onOpenCancelModal(order)}
+                              className="py-2.5 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 focus:bg-rose-50 dark:focus:bg-rose-950/40 focus:text-rose-600 dark:focus:text-rose-400 min-h-[44px]"
+                            >
+                              <Ban className="w-4 h-4 shrink-0" aria-hidden="true" />
+                              <span>{t('checkouts.cancelOrder', 'ยกเลิกรายการ (SUPER)')}</span>
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     )}
                   </div>
                 </div>

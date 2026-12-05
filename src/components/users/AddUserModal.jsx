@@ -206,7 +206,7 @@ const AddUserModal = ({ isOpen, onClose, onSave, projects = [], roles = [] }) =>
                 <Shield className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                 <div>
                   <strong className="font-semibold block text-sm mb-0.5">Default Temporary Password</strong>
-                  The system will automatically assign default temporary password <code className="font-mono font-bold px-1.5 py-0.5 rounded bg-muted text-foreground border border-border">F0rth2026@dtrs</code>. Users must change their password on first login (First-Time Login — Password Change Required).
+                  The system will automatically assign the active default temporary password configured in <span className="font-semibold text-foreground">Settings → Default Password</span>. Share it securely with the new user. Users must change their password on first login (First-Time Login — Password Change Required).
                 </div>
               </div>
 

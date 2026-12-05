@@ -18,6 +18,7 @@ import {
   Building2,
   User,
   FileImage,
+  Package,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
@@ -107,7 +108,9 @@ const CheckoutReturnReviewModal = ({
         ['consumed', 'damaged', 'needs_repair'].includes(r.condition)
       );
       if (claimEligibleReturns.length > 0) {
-        toast(t('checkouts.toasts.claimReviewRequired'), { icon: '📦' });
+        toast(t('checkouts.toasts.claimReviewRequired'), {
+          icon: <Package className="w-4 h-4 text-amber-500 shrink-0" aria-hidden="true" />,
+        });
       }
 
       if (onConfirmSuccess) {

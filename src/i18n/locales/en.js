@@ -43,6 +43,14 @@ export default {
     "cancelled": "Cancelled",
     "inStock": "In Stock",
     "outOfStock": "Out of Stock",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "retry": "Try Again",
+    "pagination": "Pagination",
+    "rowsPerPage": "Rows per page",
+    "previous": "Previous page",
+    "firstPage": "First page",
+    "lastPage": "Last page",
     "lowStock": "Low Stock",
     "yes": "Yes",
     "no": "No",
@@ -137,7 +145,8 @@ export default {
     "collapseSidebar": "Collapse sidebar",
     "openNavigation": "Open navigation",
     "closeNavigation": "Close navigation",
-    "switchLanguage": "Language"
+    "switchLanguage": "Language",
+    "headerControls": "Header controls"
   },
   "auth": {
     "signIn": "Sign In",
@@ -737,6 +746,10 @@ export default {
     "confirmReject": "Confirm Rejection",
     "rejectSuccess": "Requisition rejected",
     "approveOrder": "Approve Order",
+    "confirmApproveTitle": "Confirm Requisition Approval",
+    "confirmApproveDesc": "Approving this requisition will immediately deduct stock from the assigned warehouse. Are you sure you want to proceed?",
+    "confirmCompleteTitle": "Confirm Material Receipt",
+    "confirmCompleteDesc": "Confirm that all requested items have been received and mark this requisition as completed?",
     "approveSuccess": "Requisition approved successfully",
     "completeOrder": "Fulfill & Dispatch",
     "completeSuccess": "Requisition completed and stock deducted",
@@ -2011,7 +2024,7 @@ export default {
     "changePasswordTab": "Change Password",
     "changePasswordTitle": "Change Login Password",
     "newPassword": "New Password",
-    "passwordMinHint": "At least 6 characters",
+    "passwordMinHint": "At least 12 characters (A-Z, a-z, 0-9, symbol)",
     "confirmPassword": "Confirm New Password",
     "confirmPasswordPlaceholder": "Re-enter new password",
     "updatingPassword": "Updating password...",
@@ -2046,7 +2059,7 @@ export default {
       "profileUpdated": "Profile updated successfully",
       "profileUpdateFailed": "Failed to update profile",
       "passwordRequired": "Please enter a new password",
-      "passwordTooShort": "New password must be at least 6 characters",
+      "passwordTooShort": "New password must be at least 12 characters and meet security policy",
       "passwordsDoNotMatch": "New password and confirmation do not match",
       "passwordChanged": "Password changed successfully",
       "passwordChangeFailed": "Failed to change password",
@@ -2607,7 +2620,9 @@ export default {
     "sendToInternalRepairAction": "Internal Repair",
     "sendToInternalRepairTitle": "Send to in-house repair queue",
     "sentToInternalRepairSuccess": "Item moved to internal repair queue successfully",
-    "sentToInternalRepairFailed": "Failed to move item to internal repair queue"
+    "sentToInternalRepairFailed": "Failed to move item to internal repair queue",
+    "confirmInternalRepairTitle": "Confirm Transfer to Internal Repair",
+    "confirmInternalRepairDesc": "Move this returned item into the in-house repair queue? This updates its repair workflow status immediately."
   },
   "maintenance": {
     "title": "System Under Maintenance",
@@ -2643,5 +2658,13 @@ export default {
     "phoneCopied": "Phone number copied",
     "emailCopied": "Email copied",
     "copyFailed": "Copy failed"
+  },
+  "pwa": {
+    "installTitle": "Install App",
+    "installDesc": "Install the app for faster access and a smoother mobile experience.",
+    "iosTitle": "iOS Installation:",
+    "iosInstructions": "Tap the Share button below and select",
+    "iosAddToHome": "Add to Home Screen",
+    "installNow": "Install Now"
   }
 };

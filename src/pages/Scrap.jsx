@@ -26,6 +26,14 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/i18n';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter
+} from '@/components/ui/dialog';
 import RepairResolutionModal from '@/components/checkouts/RepairResolutionModal';
 import EditSerialModal from '@/components/checkouts/EditSerialModal';
 import CaimClaimSubmitModal from '@/components/checkouts/CaimClaimSubmitModal';
@@ -90,6 +98,8 @@ const Scrap = () => {
 
   const [isInboundConfirmModalOpen, setIsInboundConfirmModalOpen] = useState(false);
   const [selectedInboundLog, setSelectedInboundLog] = useState(null);
+  const [sendingRepairId, setSendingRepairId] = useState(null);
+  const [repairConfirmLog, setRepairConfirmLog] = useState(null);
 
   // Fetch projects for filter dropdown
   const fetchProjects = useCallback(async () => {
@@ -339,6 +349,8 @@ const Scrap = () => {
 
   // Handle transfer to internal repair queue (Single Triage)
   const handleSendToInternalRepair = async (log) => {
+    if (!log?.id || sendingRepairId) return false;
+    setSendingRepairId(log.id);
     try {
       const { error } = await supabase.rpc('mark_return_for_internal_repair', {
         p_return_log_id: log.id
@@ -346,9 +358,13 @@ const Scrap = () => {
       if (error) throw error;
       toast.success(t('scrap.sentToInternalRepairSuccess', 'ย้ายอุปกรณ์เข้าคิวซ่อมภายในเรียบร้อยแล้ว'));
       loadData();
+      return true;
     } catch (err) {
       console.error('mark_return_for_internal_repair failed:', err);
       toast.error(err.message || t('scrap.sentToInternalRepairFailed', 'เกิดข้อผิดพลาดในการย้ายเข้าคิวซ่อมภายใน'));
+      return false;
+    } finally {
+      setSendingRepairId(null);
     }
   };
 
@@ -851,11 +867,16 @@ const Scrap = () => {
                                 type="button"
                                 size="sm"
                                 variant="outline"
-                                onClick={() => handleSendToInternalRepair(log)}
-                                className="h-7 px-2 text-[11px] gap-1 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 cursor-pointer"
+                                disabled={sendingRepairId === log.id}
+                                onClick={() => setRepairConfirmLog(log)}
+                                className="h-7 px-2 text-[11px] gap-1 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 cursor-pointer disabled:opacity-50"
                                 title={t('scrap.sendToInternalRepairTitle', 'ส่งเข้าคิวซ่อมภายในคลัง')}
                               >
-                                <Wrench className="w-3 h-3" />
+                                {sendingRepairId === log.id ? (
+                                  <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
+                                ) : (
+                                  <Wrench className="w-3 h-3" aria-hidden="true" />
+                                )}
                                 <span>{t('scrap.sendToInternalRepairAction', 'ส่งซ่อมภายใน')}</span>
                               </Button>
                             )}
@@ -1292,6 +1313,67 @@ const Scrap = () => {
           }}
         />
       )}
+
+      {/* Modal 5: Confirm Transfer to Internal Repair Queue */}
+      <Dialog
+        open={Boolean(repairConfirmLog)}
+        onOpenChange={(open) => {
+          if (!open && !sendingRepairId) setRepairConfirmLog(null);
+        }}
+      >
+        <DialogContent className="w-[calc(100%-2rem)] sm:max-w-md rounded-xl bg-card border border-border shadow-xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base font-bold text-foreground">
+              <Wrench className="w-5 h-5 text-emerald-500" aria-hidden="true" />
+              {t('scrap.confirmInternalRepairTitle')}
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground pt-1">
+              {t('scrap.confirmInternalRepairDesc')}
+            </DialogDescription>
+          </DialogHeader>
+
+          {repairConfirmLog && (
+            <div className="rounded-lg border border-border/70 bg-muted/40 p-3 text-xs space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">{t('items.itemName', 'Item')}:</span>
+                <span className="font-semibold text-foreground text-right truncate">
+                  {repairConfirmLog.checkout_items?.items?.name || '—'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">S/N:</span>
+                <span className="font-mono font-medium text-foreground">
+                  {formatDefectiveSerial(resolveDefectiveSerial(repairConfirmLog)) || '—'}
+                </span>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={Boolean(sendingRepairId)}
+              onClick={() => setRepairConfirmLog(null)}
+              className="cursor-pointer"
+            >
+              {t('common.cancel', 'Cancel')}
+            </Button>
+            <Button
+              type="button"
+              disabled={Boolean(sendingRepairId)}
+              onClick={async () => {
+                const ok = await handleSendToInternalRepair(repairConfirmLog);
+                if (ok) setRepairConfirmLog(null);
+              }}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer gap-1.5"
+            >
+              {sendingRepairId && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+              <span>{t('scrap.sendToInternalRepairAction', 'ส่งซ่อมภายใน')}</span>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

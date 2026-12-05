@@ -90,11 +90,17 @@ const ReportCharts = ({ activeTab, reportData = [] }) => {
       let shortageCount = 0;
 
       reportData.forEach((row) => {
-        if (row.has_shortage) shortageCount++;
-        if (row.status === 'approved') approvedCount++;
-        else if (row.status === 'completed') completedCount++;
-        else if (row.status === 'pending') pendingCount++;
-        else if (row.status === 'rejected') rejectedCount++;
+        if (row.has_shortage) {
+          shortageCount++;
+        } else if (row.status === 'approved') {
+          approvedCount++;
+        } else if (row.status === 'completed') {
+          completedCount++;
+        } else if (row.status === 'pending') {
+          pendingCount++;
+        } else if (row.status === 'rejected') {
+          rejectedCount++;
+        }
       });
 
       return [

@@ -16,7 +16,10 @@ import {
   Check,
   ExternalLink,
   Bot,
-  User
+  User,
+  Package,
+  Building2,
+  AlertTriangle
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { cn } from '@/lib/utils';
@@ -25,11 +28,21 @@ import {
 } from '@/lib/geminiCopilot';
 
 const QUICK_PROMPTS = [
-  { label: '📦 สต็อกใกล้หมด', query: 'ตรวจสอบรายการพัสดุที่มีสต็อกต่ำกว่าเกณฑ์หรือใกล้หมดในแต่ละคลัง พร้อมสรุปรายการด่วน' },
-  { label: '🏢 ภาพรวมรายคลัง', query: 'สรุปภาพรวมยอดคงเหลือพัสดุแยกตามคลังสินค้าและโครงการทั้งหมด' },
-  { label: '🔄 รายการเบิกล่าสุด', query: 'สรุปรายการเบิกจ่ายพัสดุล่าสุด มีโครงการใดเบิกอะไรไปบ้างและสถานะเป็นอย่างไร' },
-  { label: '⚠️ แนะนำการจัดซื้อ', query: 'วิเคราะห์แนวโน้มสต็อกและให้คำแนะนำการสั่งซื้อเพิ่มเติมหรือการเกลี่ยพัสดุระหว่างคลัง' },
+  { icon: Package, label: 'สต็อกใกล้หมด', query: 'ตรวจสอบรายการพัสดุที่มีสต็อกต่ำกว่าเกณฑ์หรือใกล้หมดในแต่ละคลัง พร้อมสรุปรายการด่วน' },
+  { icon: Building2, label: 'ภาพรวมรายคลัง', query: 'สรุปภาพรวมยอดคงเหลือพัสดุแยกตามคลังสินค้าและโครงการทั้งหมด' },
+  { icon: RefreshCw, label: 'รายการเบิกล่าสุด', query: 'สรุปรายการเบิกจ่ายพัสดุล่าสุด มีโครงการใดเบิกอะไรไปบ้างและสถานะเป็นอย่างไร' },
+  { icon: AlertTriangle, label: 'แนะนำการจัดซื้อ', query: 'วิเคราะห์แนวโน้มสต็อกและให้คำแนะนำการสั่งซื้อเพิ่มเติมหรือการเกลี่ยพัสดุระหว่างคลัง' },
 ];
+
+function isSafeExternalUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Format markdown text safely into React elements
@@ -143,12 +156,16 @@ function renderInlineStyles(text) {
     } else if (first.type === 'code') {
       parts.push(<code key={key++} className="rounded bg-muted px-1 py-0.5 font-mono text-xs text-primary">{first.content}</code>);
     } else if (first.type === 'link') {
-      parts.push(
-        <a key={key++} href={first.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-medium inline-flex items-center gap-0.5">
-          {first.text}
-          <ExternalLink className="h-3 w-3 inline" />
-        </a>
-      );
+      if (isSafeExternalUrl(first.url)) {
+        parts.push(
+          <a key={key++} href={first.url.trim()} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-medium inline-flex items-center gap-0.5">
+            {first.text}
+            <ExternalLink className="h-3 w-3 inline" />
+          </a>
+        );
+      } else {
+        parts.push(<span key={key++} className="font-medium text-foreground">{first.text}</span>);
+      }
     }
 
     remaining = remaining.substring(first.index + first.length);
@@ -219,7 +236,7 @@ export default function StockFlowCopilotModal({ open, onOpenChange }) {
         ...prev,
         {
           role: 'assistant',
-          content: `⚠️ เกิดข้อผิดพลาดในการประมวลผล: ${err.message || 'กรุณาลองใหม่อีกครั้ง'}`,
+          content: `เกิดข้อผิดพลาดในการประมวลผล: ${err.message || 'กรุณาลองใหม่อีกครั้ง'}`,
           timestamp: new Date(),
           isError: true
         }
@@ -311,7 +328,14 @@ export default function StockFlowCopilotModal({ open, onOpenChange }) {
                       : 'bg-muted/40 border border-border/80 text-foreground rounded-tl-xs'
                   )}
                 >
-                  <FormattedMarkdown content={msg.content} />
+                  {msg.isError ? (
+                    <div className="flex items-start gap-2 text-destructive">
+                      <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <FormattedMarkdown content={msg.content} />
+                    </div>
+                  ) : (
+                    <FormattedMarkdown content={msg.content} />
+                  )}
 
                   {/* Message Action Footer (for Assistant) */}
                   {!isUser && (
@@ -358,17 +382,21 @@ export default function StockFlowCopilotModal({ open, onOpenChange }) {
 
         {/* Quick Suggestion Chips */}
         <div className="px-4 py-2 border-t border-border/60 bg-card/40 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          {QUICK_PROMPTS.map((item, idx) => (
-            <button
-              key={idx}
-              type="button"
-              disabled={isLoading}
-              onClick={() => handleSend(item.query)}
-              className="shrink-0 text-xs px-2.5 py-1 rounded-full border border-border bg-background hover:bg-accent hover:text-accent-foreground text-muted-foreground transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {item.label}
-            </button>
-          ))}
+          {QUICK_PROMPTS.map((item, idx) => {
+            const PromptIcon = item.icon;
+            return (
+              <button
+                key={idx}
+                type="button"
+                disabled={isLoading}
+                onClick={() => handleSend(item.query)}
+                className="shrink-0 inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border border-border bg-background hover:bg-accent hover:text-accent-foreground text-muted-foreground transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <PromptIcon className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Input Bar */}

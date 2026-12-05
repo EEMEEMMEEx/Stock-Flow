@@ -97,6 +97,9 @@ const History = () => {
           approved_at,
           completed_at,
           completed_by,
+          has_shortage,
+          is_shortage_override,
+          override_reason,
           projects (
             id,
             name,
@@ -116,6 +119,8 @@ const History = () => {
           withdrawal_items (
             id,
             quantity,
+            deducted_quantity,
+            shortage_quantity,
             delivery_to,
             serial_number,
             part_number,

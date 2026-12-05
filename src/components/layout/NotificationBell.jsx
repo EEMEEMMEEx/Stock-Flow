@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useNavigate } from 'react-router-dom';
 import {
   Bell, BellRing, BellOff, Smartphone, CheckCheck, CircleAlert,
   ClipboardCheck, ClipboardList, ClipboardPlus, FileClock, PackageCheck,
-  PackagePlus, RefreshCw, Check, ArrowRight, RotateCcw, AlertTriangle,
-  Package, Trash2, ShieldCheck, Clock
+  PackagePlus, RefreshCw, RotateCcw, AlertTriangle,
+  Clock, ShieldCheck
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
@@ -18,12 +17,20 @@ import {
 } from '@/lib/notificationClient';
 import { useNotifications } from '@/hooks/useNotifications';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator
+} from '@/components/ui/dropdown-menu';
+import NotificationItem from './NotificationItem';
 import { cn } from '@/lib/utils';
 import toast from 'react-hot-toast';
 import { useTranslation } from '@/i18n';
 
-const controlClassName = 'h-10 w-10 shrink-0 rounded-lg border border-input bg-background text-foreground shadow-xs transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 cursor-pointer';
-const menuContentClassName = 'z-50 w-[min(26rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-xl outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0';
+const controlClassName = 'h-10 w-10 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 shrink-0 rounded-lg border border-input bg-background text-foreground shadow-xs transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 cursor-pointer';
+const menuContentClassName = 'w-[min(26rem,calc(100vw-1.5rem))] p-2';
 
 const formatRelativeTime = (timestamp, t) => {
   if (!timestamp) return '';
@@ -384,8 +391,8 @@ const NotificationBell = () => {
   };
 
   return (
-    <DropdownMenu.Root open={isOpen} onOpenChange={handleOpenChange}>
-      <DropdownMenu.Trigger asChild>
+    <DropdownMenu open={isOpen} onOpenChange={handleOpenChange}>
+      <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
           size="icon"
@@ -396,7 +403,7 @@ const NotificationBell = () => {
           aria-expanded={isOpen}
           className={cn(controlClassName, 'relative cursor-pointer')}
         >
-          <Bell className="h-[18px] w-[18px]" />
+          <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
           {unreadCount > 0 && (
             <span
               className="absolute -right-1 -top-1 inline-flex min-w-5 h-5 items-center justify-center rounded-full border-2 border-background bg-rose-500 px-1 text-[10px] font-bold leading-4 text-white shadow-xs"
@@ -409,25 +416,24 @@ const NotificationBell = () => {
             <span className="sr-only">{t('notifications.srOnlyUnread', { count: unreadCount })}</span>
           )}
         </Button>
-      </DropdownMenu.Trigger>
+      </DropdownMenuTrigger>
 
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          align="end"
-          sideOffset={10}
-          className={menuContentClassName}
-          aria-label={t('notifications.title')}
-        >
+      <DropdownMenuContent
+        align="end"
+        sideOffset={10}
+        className={menuContentClassName}
+        aria-label={t('notifications.title')}
+      >
           {/* Header */}
           <div className="flex items-center justify-between gap-3 px-3 pt-2 pb-2">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">
-                <Bell className="w-4 h-4" />
+                <Bell className="w-4 h-4" aria-hidden="true" />
               </div>
               <div>
-                <DropdownMenu.Label className="p-0 text-sm font-bold text-foreground">
+                <DropdownMenuLabel className="p-0 text-sm font-bold text-foreground">
                   {t('notifications.title')}
-                </DropdownMenu.Label>
+                </DropdownMenuLabel>
                 <p className="text-[11px] text-muted-foreground">
                   {unreadCount > 0 
                     ? t('notifications.unreadCount', { count: unreadCount }) 
@@ -590,7 +596,7 @@ const NotificationBell = () => {
             </div>
           )}
 
-          <DropdownMenu.Separator className="my-1.5 h-px bg-border/50" />
+          <DropdownMenuSeparator className="my-1.5" />
 
           {/* Notifications Scrollable List */}
           <div className="max-h-[min(26rem,calc(100vh-12rem))] overflow-y-auto overscroll-contain space-y-1.5 px-1 py-1 pr-1.5">
@@ -634,206 +640,24 @@ const NotificationBell = () => {
               </div>
             )}
 
-            {!loading && !error && filteredNotifications.map((notification) => {
-              const presentation = notificationPresentation(notification.event_type, t);
-              const Icon = presentation.icon;
-              const isUnread = !notification.read_at;
-              // Quick-approve is withdrawal-only: the inline RPC is approve_inventory_request.
-              const isWithdrawalSubmitted = notification.event_type === 'withdrawal.submitted'
-                || notification.event_type === 'withdrawal_submitted';
-              const isCheckoutSubmitted = notification.event_type === 'checkout.submitted'
-                || notification.event_type === 'checkout_submitted';
-              const isOverdue = notification.event_type?.includes('overdue');
-              const isWithdrawalApproved = notification.event_type?.startsWith('withdrawal') && notification.event_type?.includes('approved');
-              const isCheckoutApproved = notification.event_type?.startsWith('checkout') && notification.event_type?.includes('approved');
-              const isLowStock = notification.event_type?.includes('low_stock');
-              const isApproving = approvingId === notification.id;
-
-              const reference = [
-                notification.metadata?.request_no,
-                notification.metadata?.project_code || notification.metadata?.project_name
-              ].filter(Boolean).join(' · ');
-
-              return (
-                <div
-                  key={notification.id}
-                  onClick={() => handleNotificationClick(notification)}
-                  className={cn(
-                    'group relative rounded-xl border p-3 transition-all duration-200 cursor-pointer text-left',
-                    isUnread
-                      ? 'bg-primary/5 dark:bg-primary/10 border-primary/30 shadow-sm'
-                      : 'bg-background/40 hover:bg-black/5 dark:hover:bg-white/5 border-border/40'
-                  )}
-                >
-                  <div className="flex items-start gap-2.5">
-                    {/* Icon */}
-                    <div className={cn('mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border', presentation.className)}>
-                      <Icon className="h-4 w-4" />
-                    </div>
-
-                    {/* Content */}
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center justify-between gap-1">
-                        <span className={cn('inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold', presentation.badgeClass)}>
-                          {presentation.badge}
-                        </span>
-
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            {formatRelativeTime(notification.created_at, t)}
-                          </span>
-
-                          <button
-                            type="button"
-                            title={t('notifications.deleteNotification')}
-                            onClick={(e) => handleDelete(e, notification.id)}
-                            className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive p-0.5 rounded transition-opacity"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="font-semibold text-xs text-foreground line-clamp-1">
-                        {notification.title}
-                      </div>
-
-                      {reference && (
-                        <div className="text-[11px] font-mono font-medium text-primary line-clamp-1">
-                          {reference}
-                        </div>
-                      )}
-
-                      <p className="text-[11px] leading-relaxed text-muted-foreground line-clamp-2">
-                        {notification.message}
-                      </p>
-
-                      {/* Interactive Quick Actions Toolbar */}
-                      <div className="pt-1 flex flex-wrap items-center gap-1.5 mt-1.5 border-t border-border/20">
-                        {/* 1. Quick Instant Approve for Supervisor / Admin */}
-                        {isWithdrawalSubmitted && canApproveWithdrawals && (
-                          <>
-                            <Button
-                              type="button"
-                              size="sm"
-                              disabled={isApproving}
-                              onClick={(e) => handleQuickApprove(e, notification)}
-                              className="h-7 px-2.5 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg flex items-center gap-1 shadow-xs"
-                            >
-                              {isApproving ? (
-                                <RefreshCw className="w-3 h-3 animate-spin" />
-                              ) : (
-                                <Check className="w-3 h-3" />
-                              )}
-                              <span>{isApproving ? t('notifications.approving') : t('notifications.quickApprove')}</span>
-                            </Button>
-
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleNotificationClick(notification);
-                              }}
-                              className="h-7 px-2 text-[11px] font-medium rounded-lg text-muted-foreground hover:text-foreground"
-                            >
-                              {t('notifications.viewRequisition')}
-                            </Button>
-                          </>
-                        )}
-
-                        {/* 1.1 Checkout requisition awaiting approval: navigate to the approval modal */}
-                        {isCheckoutSubmitted && canApproveCheckouts && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleNotificationClick(notification);
-                            }}
-                            className="h-7 px-2.5 text-[11px] font-semibold bg-sky-600 hover:bg-sky-700 text-white rounded-lg flex items-center gap-1 shadow-xs"
-                          >
-                            <span>{t('notifications.goApprove')}</span>
-                            <ArrowRight className="w-3 h-3" />
-                          </Button>
-                        )}
-
-                        {/* 2. Staff view voucher button when approved */}
-                        {isWithdrawalApproved && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleNotificationClick(notification);
-                            }}
-                            className="h-7 px-2.5 text-[11px] font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg flex items-center gap-1 shadow-xs"
-                          >
-                            <span>{t('notifications.viewVoucher')}</span>
-                            <ArrowRight className="w-3 h-3" />
-                          </Button>
-                        )}
-
-                        {/* 2.1 Checkout approved / issued */}
-                        {isCheckoutApproved && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleNotificationClick(notification);
-                            }}
-                            className="h-7 px-2.5 text-[11px] font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg flex items-center gap-1 shadow-xs"
-                          >
-                            <span>{t('notifications.viewCheckout')}</span>
-                            <ArrowRight className="w-3 h-3" />
-                          </Button>
-                        )}
-
-                        {/* 3. Checkout Overdue action */}
-                        {isOverdue && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleNotificationClick(notification);
-                            }}
-                            className="h-7 px-2.5 text-[11px] font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-lg flex items-center gap-1 shadow-xs"
-                          >
-                            <RotateCcw className="w-3 h-3" />
-                            <span>{t('notifications.processReturn')}</span>
-                          </Button>
-                        )}
-
-                        {/* 4. Low stock check */}
-                        {isLowStock && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleNotificationClick(notification);
-                            }}
-                            className="h-7 px-2.5 text-[11px] font-medium flex items-center gap-1"
-                          >
-                            <Package className="w-3 h-3 text-orange-500" />
-                            <span>{t('notifications.checkStock')}</span>
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+            {!loading && !error && filteredNotifications.map((notification) => (
+              <NotificationItem
+                key={notification.id}
+                notification={notification}
+                presentation={notificationPresentation(notification.event_type, t)}
+                relativeTime={formatRelativeTime(notification.created_at, t)}
+                canApproveWithdrawals={canApproveWithdrawals}
+                canApproveCheckouts={canApproveCheckouts}
+                isApproving={approvingId === notification.id}
+                onOpen={handleNotificationClick}
+                onDelete={handleDelete}
+                onQuickApprove={handleQuickApprove}
+                t={t}
+              />
+            ))}
           </div>
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 };
 
