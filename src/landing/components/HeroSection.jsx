@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowUpRight,
+  Check,
   ChevronDown,
   CheckCircle2,
   ScanBarcode,
@@ -19,6 +20,7 @@ import {
   Layers
 } from 'lucide-react';
 import { useLandingLanguage } from '../context/LandingLanguageContext';
+import { getAppLaunchUrl } from '../utils/appUrl';
 import TiltedCard from '../../components/reactbits/TiltedCard';
 import Squares from '../../components/reactbits/Squares';
 import DecryptedText from '../../components/reactbits/DecryptedText';
@@ -26,6 +28,7 @@ import Magnet from '../../components/reactbits/Magnet';
 
 export default function HeroSection() {
   const { t } = useLandingLanguage();
+  const appUrl = getAppLaunchUrl();
   const [activeTab, setActiveTab] = useState('pos'); // 'pos' | 'stock' | 'duedate' | 'sitekits'
 
   // Interactive local states for mockup simulations
@@ -102,20 +105,20 @@ export default function HeroSection() {
         >
           <Magnet padding={40} magnetStrength={3}>
             <a
-              href="https://stockflowth.online"
-              className="flex items-center gap-2.5 px-6 py-3.5 rounded-xl font-semibold text-sm text-zinc-950 bg-emerald-400 hover:bg-emerald-300 transition-colors shadow-md border border-emerald-300/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
+              href={appUrl}
+              className="flex items-center gap-2.5 px-6 py-3.5 min-h-[44px] rounded-xl font-semibold text-sm text-primary-foreground bg-primary hover:bg-primary/90 transition-colors shadow-lg shadow-primary/25 border border-primary/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
             >
               <span>{t.hero.launchCta}</span>
-              <ArrowUpRight className="w-4 h-4" strokeWidth={2.5} />
+              <ArrowUpRight className="w-4 h-4" strokeWidth={2.5} aria-hidden="true" />
             </a>
           </Magnet>
 
           <a
             href="#simulator"
-            className="flex items-center gap-2 px-5 py-3.5 rounded-xl font-medium text-sm text-zinc-300 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 transition-colors shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
+            className="flex items-center gap-2 px-5 py-3.5 min-h-[44px] rounded-xl font-medium text-sm text-zinc-300 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 transition-colors shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
           >
             <span>{t.hero.exploreCta}</span>
-            <ChevronDown className="w-4 h-4 text-emerald-400" strokeWidth={2} />
+            <ChevronDown className="w-4 h-4 text-primary" strokeWidth={2} aria-hidden="true" />
           </a>
         </motion.div>
 
@@ -355,10 +358,10 @@ export default function HeroSection() {
                         </div>
 
                         <a
-                          href="https://stockflowth.online"
-                          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-emerald-400 text-zinc-950 font-bold text-xs shadow-lg shadow-emerald-500/20 hover:bg-emerald-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                          href={appUrl}
+                          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-primary text-primary-foreground font-bold text-xs shadow-lg shadow-primary/20 hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                          <FileText className="w-3.5 h-3.5" />
+                          <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>{t.hero.mockupConfirmPrint}</span>
                         </a>
                       </div>
@@ -398,14 +401,14 @@ export default function HeroSection() {
                               aria-label="New Stock Quantity"
                               value={mockNewStockQty}
                               onChange={(e) => setMockNewStockQty(e.target.value)}
-                              className="w-full bg-zinc-900 border border-white/10 rounded px-2 py-0.5 text-xs font-mono font-bold text-white focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none focus:outline-none"
+                              className="w-full bg-zinc-900 border border-white/10 rounded px-2 py-0.5 text-base sm:text-xs font-mono font-bold text-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                             />
                           </div>
                         </div>
 
                         <div className="p-2.5 rounded-xl bg-zinc-950/60 border border-white/5 space-y-1">
                           <span className="text-xs text-zinc-400 font-bold flex items-center gap-1">
-                            <FileEdit className="w-3 h-3 text-emerald-400" />
+                            <FileEdit className="w-3 h-3 text-emerald-400" aria-hidden="true" />
                             <span>เหตุผลในการปรับปรุงยอดสต็อก (Mandatory Reason) *</span>
                           </span>
                           <input
@@ -413,7 +416,7 @@ export default function HeroSection() {
                             aria-label="Mandatory Stock Adjustment Reason"
                             value={mockStockReason}
                             onChange={(e) => setMockStockReason(e.target.value)}
-                            className="w-full bg-zinc-900 border border-white/10 rounded px-2 py-1 text-xs text-zinc-200 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none focus:outline-none"
+                            className="w-full bg-zinc-900 border border-white/10 rounded px-2 py-1 text-base sm:text-xs text-zinc-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                           />
                         </div>
                       </div>
@@ -436,7 +439,7 @@ export default function HeroSection() {
                           </div>
                           <div className="flex justify-between py-1 border-b border-white/5">
                             <span className="text-zinc-400">Difference (Delta):</span>
-                            <span className="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-bold">
+                            <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">
                               +{Number(mockNewStockQty || 0) - mockStockQty} Units
                             </span>
                           </div>
@@ -447,10 +450,10 @@ export default function HeroSection() {
                       </div>
 
                       <a
-                        href="https://stockflowth.online"
-                        className="w-full mt-3 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-emerald-400 text-zinc-950 font-bold text-xs shadow-lg shadow-emerald-500/20 hover:bg-emerald-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                        href={appUrl}
+                        className="w-full mt-3 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-primary text-primary-foreground font-bold text-xs shadow-lg shadow-primary/20 hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <span>บันทึก & อัปเดต Ledger</span>
+                        <span>บันทึก &amp; อัปเดต Ledger</span>
                       </a>
                     </div>
                   </div>
@@ -486,18 +489,19 @@ export default function HeroSection() {
                       </div>
 
                       <div className="space-y-1 text-xs">
-                        <label className="text-xs font-semibold text-zinc-300">เลือกกำหนดส่งคืนใหม่ (New Due Date):</label>
+                        <label htmlFor="hero-mock-due-date" className="text-xs font-semibold text-zinc-300">เลือกกำหนดส่งคืนใหม่ (New Due Date):</label>
                         <div className="flex gap-2">
                           <input
+                            id="hero-mock-due-date"
                             type="date"
                             value={mockDueDate}
                             onChange={(e) => setMockDueDate(e.target.value)}
-                            className="bg-zinc-900 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white font-mono flex-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none focus:outline-none"
+                            className="bg-zinc-900 border border-white/10 rounded-lg px-3 py-1.5 text-base sm:text-xs text-white font-mono flex-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                           />
                           <button
                             type="button"
                             onClick={() => setMockDueDate('2026-09-30')}
-                            className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-mono text-zinc-200 border border-white/10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                            className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-mono text-zinc-200 border border-white/10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             +30 วัน
                           </button>
@@ -508,12 +512,13 @@ export default function HeroSection() {
                     <div className="md:col-span-5 bg-zinc-900/60 border border-white/10 rounded-xl p-4 flex flex-col justify-between">
                       <div>
                         <span className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5 pb-2 mb-2 border-b border-white/10">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
                           <span>Extension Log Tracked</span>
                         </span>
                         <div className="space-y-2 text-xs font-mono">
-                          <div className="p-2 rounded-lg bg-emerald-950/20 border border-emerald-500/20 text-emerald-300 text-xs">
-                            ✓ สถานะจะเปลี่ยนจาก <span className="text-rose-400">Overdue</span> กลับเป็น <span className="text-emerald-400">Active</span> โดยอัตโนมัติ
+                          <div className="p-2 rounded-lg bg-emerald-950/20 border border-emerald-500/20 text-emerald-300 text-xs flex items-start gap-1.5">
+                            <Check className="w-3.5 h-3.5 shrink-0 mt-0.5 text-emerald-400" aria-hidden="true" />
+                            <span>สถานะจะเปลี่ยนจาก <span className="text-rose-400">Overdue</span> กลับเป็น <span className="text-emerald-400">Active</span> โดยอัตโนมัติ</span>
                           </div>
                           <div className="text-xs text-zinc-400 pt-1 font-sans">
                             บันทึกลงตาราง <code className="text-emerald-300 font-mono">checkout_extension_logs</code> และ Audit Trail
@@ -522,8 +527,8 @@ export default function HeroSection() {
                       </div>
 
                       <a
-                        href="https://stockflowth.online"
-                        className="w-full mt-3 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-emerald-400 text-zinc-950 font-bold text-xs shadow-lg shadow-emerald-500/20 hover:bg-emerald-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                        href={appUrl}
+                        className="w-full mt-3 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-primary text-primary-foreground font-bold text-xs shadow-lg shadow-primary/20 hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <span>ยืนยันขยายกำหนดวันส่งคืน</span>
                       </a>
@@ -537,7 +542,7 @@ export default function HeroSection() {
                     <div className="md:col-span-7 bg-zinc-900/50 border border-white/10 rounded-xl p-4 space-y-3">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                          <PackageCheck className="w-4 h-4 text-blue-400" />
+                          <PackageCheck className="w-4 h-4 text-blue-400" aria-hidden="true" />
                           <span>Site Kits BOM / ชุดติดตั้งไซต์งานสำเร็จรูป</span>
                         </span>
                         <span className="text-xs font-mono px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 font-bold">
@@ -548,11 +553,17 @@ export default function HeroSection() {
                       <div className="space-y-1.5 text-xs">
                         <div className="flex justify-between items-center p-2 rounded-lg bg-zinc-950/60 border border-white/5 font-mono">
                           <span>1. Cisco Switch (1 per site)</span>
-                          <span className="text-emerald-400 font-bold">In Stock: 14 pcs (✓)</span>
+                          <span className="text-emerald-400 font-bold inline-flex items-center gap-1">
+                            <span>In Stock: 14 pcs</span>
+                            <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          </span>
                         </div>
                         <div className="flex justify-between items-center p-2 rounded-lg bg-zinc-950/60 border border-white/5 font-mono">
                           <span>2. IP PTZ Camera (4 per site)</span>
-                          <span className="text-emerald-400 font-bold">In Stock: 28 pcs (✓)</span>
+                          <span className="text-emerald-400 font-bold inline-flex items-center gap-1">
+                            <span>In Stock: 28 pcs</span>
+                            <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          </span>
                         </div>
                         <div className="flex justify-between items-center p-2 rounded-lg bg-zinc-950/60 border border-white/5 font-mono">
                           <span>3. Cat6 Patch Cord (10 per site)</span>
@@ -564,7 +575,7 @@ export default function HeroSection() {
                     <div className="md:col-span-5 bg-zinc-900/60 border border-white/10 rounded-xl p-4 flex flex-col justify-between">
                       <div>
                         <span className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5 pb-2 mb-2 border-b border-white/10">
-                          <Boxes className="w-3.5 h-3.5 text-blue-400" />
+                          <Boxes className="w-3.5 h-3.5 text-blue-400" aria-hidden="true" />
                           <span>BOM Dispatch Engine</span>
                         </span>
                         <p className="text-xs text-zinc-400 leading-relaxed">
@@ -573,8 +584,8 @@ export default function HeroSection() {
                       </div>
 
                       <a
-                        href="https://stockflowth.online"
-                        className="w-full mt-3 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-emerald-400 text-zinc-950 font-bold text-xs shadow-lg shadow-emerald-500/20 hover:bg-emerald-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                        href={appUrl}
+                        className="w-full mt-3 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-primary text-primary-foreground font-bold text-xs shadow-lg shadow-primary/20 hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <span>สร้างชุดเบิกไซต์งาน</span>
                       </a>

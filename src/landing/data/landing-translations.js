@@ -1,4 +1,4 @@
-// Multi-language translation dictionary for Stock-Flow Landing Page
+// Multi-language translation dictionary for StockFlow Landing Page
 // Supports Thai, English, Vietnamese, Indonesian, Malay, Lao, Khmer, Burmese, and Filipino
 
 import { APP_CONFIG } from '@/config/appConfig';
@@ -21,7 +21,7 @@ export const SUPPORTED_LANGUAGES = [
   { code: 'tl', label: 'Filipino', name: 'Tagalog', region: 'PH' },
 ];
 
-export const landingTranslations = {
+const rawLandingTranslations = {
   th: {
     nav: {
       features: 'ฟีเจอร์หลัก',
@@ -37,7 +37,7 @@ export const landingTranslations = {
       headlinePrefix: 'ควบคุมสต็อกแม่นยำ. ',
       headlineDynamic: 'ลื่นไหลแบบ Real-Time.',
       subtitle: 'ระบบบริหารและเบิกจ่ายพัสดุ-ครุภัณฑ์สำหรับองค์กรยุคใหม่ แม่นยำทุกการเคลื่อนย้าย จัดการคำขอรวดเร็วด้วยระบบ POS และปกป้องข้อมูลด้วย 100% Atomic Transactions',
-      launchCta: 'เปิดใช้งาน Stock-Flow App',
+      launchCta: 'เปิดใช้งาน StockFlow App',
       exploreCta: 'สำรวจฟีเจอร์ทั้งหมด',
       badgeZeroRace: 'ไร้ความเสี่ยงสต็อกติดลบ',
       badgeAtomic: 'PostgreSQL Atomic RPC',
@@ -125,6 +125,41 @@ export const landingTranslations = {
       tabSiteKits: 'BOM Kit Readiness',
       runSimulation: 'จำลองการทำงาน',
       simulatedSuccess: 'ทำรายการสำเร็จ (Simulated)',
+      posSuccess: 'จำลองการตัดสต็อกสำเร็จ: ทำรายการ {{qty}} ชิ้น สำหรับโครงการ {{project}} (PostgreSQL Row Lock สำเร็จใน 32ms)',
+      stockSuccess: 'บันทึกการปรับยอดสต็อกสำเร็จ: {{from}} เป็น {{to}} ({{diff}} ชิ้น) พร้อมบันทึกประวัติและ Audit Trail เรียบร้อย',
+      dueDateSuccess: 'ขยายกำหนดวันส่งคืนสำเร็จเป็น {{date}}: สถานะพัสดุเปลี่ยนจาก Overdue เป็น Active โดยอัตโนมัติ',
+      posSubtitle: 'จำลองการเลือกรายการเบิกจ่ายและทดสอบ Row-Locking',
+      projectLabel: 'โครงการ:',
+      cartItemsLabel: 'รายการในตะกร้าเบิกจ่าย:',
+      stockAvailable: 'คงเหลือ',
+      posActionBtn: 'จำลองการเบิกจ่าย & ออกใบเบิก PDF',
+      stockSubtitle: 'จำลองการปรับยอดสต็อกคงเหลือพร้อมบันทึก Audit Log',
+      masterItemLabel: 'รายการวัสดุ Master',
+      currentStockLabel: 'ยอดสต็อกเดิม',
+      newStockLabel: 'ยอดสต็อกใหม่',
+      adjustReasonLabel: 'เหตุผลในการปรับปรุงยอดสต็อก (Mandatory Reason) *',
+      stockDeltaLabel: 'ผลต่างสต็อก:',
+      stockActionBtn: 'บันทึกปรับยอดสต็อก & Audit Log',
+      dueDateSubtitle: 'จำลองการขยายกำหนดวันส่งคืนพัสดุและคำนวณสถานะ Realtime',
+      borrowedToolLabel: 'เครื่องมือที่ยืม:',
+      borrowerLabel: 'ผู้ยืม:',
+      borrowerSample: 'นายสมศักดิ์ นิลรัตน์ (วิศวกรโครงข่าย)',
+      originalDueLabel: 'กำหนดคืนเดิม:',
+      statusOverdue: 'เกินกำหนดแล้ว',
+      statusNormal: 'ปกติ',
+      newDueDateLabel: 'เลือกกำหนดส่งคืนใหม่ (New Due Date):',
+      dueDateActionBtn: 'บันทึกการขยายเวลาคืน',
+      siteKitsSubtitle: 'คำนวณชุดติดตั้งไซต์งานและวิเคราะห์สต็อกที่เป็นคอขวด',
+      targetSitesLabel: 'จำนวนไซต์งานที่ต้องการ:',
+      bomBreakdownLabel: 'วิเคราะห์พัสดุตามสูตร BOM สำหรับ {{count}} ไซต์:',
+      formulaLabel: 'สูตร',
+      siteUnit: 'ไซต์',
+      sitesUnit: 'ไซต์',
+      requiredTotalLabel: 'ต้องการรวม',
+      stockReadyBadge: 'สต็อกพร้อม',
+      stockShortBadge: 'สต็อกไม่พอ',
+      maxSitesReadyLabel: 'สต็อกปัจจุบันสามารถประกอบชุดติดตั้งได้สูงสุด:',
+      createSiteKitBtn: 'สร้างชุดเบิกไซต์งานจริง',
     },
     workflows: {
       badge: 'ขั้นตอนการทำงานแบบครบวงจร',
@@ -152,8 +187,8 @@ export const landingTranslations = {
     cta: {
       badge: 'เข้าใช้งานระบบได้ทันที',
       title: 'พร้อมยกระดับระบบคลังสินค้าและการเบิกจ่ายพัสดุของคุณแล้วหรือยัง?',
-      subtitle: 'เริ่มต้นจัดการคลังพัสดุ เบิกจ่ายด้วย POS และควบคุมสต็อกแบบ Atomic Transaction ได้ทันทีผ่านเว็บแอปพลิเคชัน Stock-Flow',
-      button: 'เข้าสู่ Stock-Flow Web App',
+      subtitle: 'เริ่มต้นจัดการคลังพัสดุ เบิกจ่ายด้วย POS และควบคุมสต็อกแบบ Atomic Transaction ได้ทันทีผ่านเว็บแอปพลิเคชัน StockFlow',
+      button: 'เข้าสู่ StockFlow Web App',
       tenantBadge: 'รองรับ Multi-Tenant',
       secureBadge: 'ระบบความปลอดภัยมาตรฐานสูง',
     },
@@ -182,7 +217,7 @@ export const landingTranslations = {
       headlinePrefix: 'Precision Inventory Control. ',
       headlineDynamic: 'Real-Time Flow.',
       subtitle: 'An enterprise-grade material & equipment management system. Seamless movement tracking, rapid POS dispatching, and zero stock discrepancy guaranteed by 100% Atomic Transactions.',
-      launchCta: 'Launch Stock-Flow App',
+      launchCta: 'Launch StockFlow App',
       exploreCta: 'Explore System Features',
       badgeZeroRace: 'Zero Stock Race-Condition',
       badgeAtomic: 'PostgreSQL Atomic RPC',
@@ -270,6 +305,41 @@ export const landingTranslations = {
       tabSiteKits: 'BOM Kit Readiness',
       runSimulation: 'Simulate Transaction',
       simulatedSuccess: 'Transaction Success (Simulated)',
+      posSuccess: 'Atomic deduction simulated: {{qty}} units for {{project}} (PostgreSQL Row Lock in 32ms)',
+      stockSuccess: 'Stock adjustment logged: {{from}} to {{to}} ({{diff}} units) with full Audit Trail',
+      dueDateSuccess: 'Due date extended to {{date}}: status recalculated from Overdue to Active automatically',
+      posSubtitle: 'Simulate dispatch cart selection and PostgreSQL row-locking',
+      projectLabel: 'Project:',
+      cartItemsLabel: 'Items in Dispatch Cart:',
+      stockAvailable: 'Available',
+      posActionBtn: 'Simulate Dispatch & Issue PDF',
+      stockSubtitle: 'Simulate direct inventory adjustment with immutable Audit Log',
+      masterItemLabel: 'Master Catalog Item',
+      currentStockLabel: 'Current Stock',
+      newStockLabel: 'New Target Stock',
+      adjustReasonLabel: 'Mandatory Adjustment Reason *',
+      stockDeltaLabel: 'Stock Delta:',
+      stockActionBtn: 'Save Stock Adjustment & Audit Log',
+      dueDateSubtitle: 'Simulate return due date extension with realtime status recalculation',
+      borrowedToolLabel: 'Borrowed Equipment:',
+      borrowerLabel: 'Borrower:',
+      borrowerSample: 'Somsak N. (Field Engineer)',
+      originalDueLabel: 'Original Due Date:',
+      statusOverdue: 'Overdue',
+      statusNormal: 'Active',
+      newDueDateLabel: 'Select New Due Date:',
+      dueDateActionBtn: 'Confirm Due Date Extension',
+      siteKitsSubtitle: 'Calculate installation kits by BOM formula and detect bottlenecks',
+      targetSitesLabel: 'Target Sites:',
+      bomBreakdownLabel: 'BOM breakdown for {{count}} site(s):',
+      formulaLabel: 'Formula',
+      siteUnit: 'site',
+      sitesUnit: 'sites',
+      requiredTotalLabel: 'Required',
+      stockReadyBadge: 'Stock Ready',
+      stockShortBadge: 'Insufficient',
+      maxSitesReadyLabel: 'Current stock can assemble up to:',
+      createSiteKitBtn: 'Create Real Site Kit Order',
     },
     workflows: {
       badge: 'END-TO-END MATERIAL PIPELINE',
@@ -297,8 +367,8 @@ export const landingTranslations = {
     cta: {
       badge: 'INSTANT PRODUCTION ACCESS',
       title: 'Ready to Elevate Your Material & Inventory Flow?',
-      subtitle: 'Start managing warehouses, executing POS dispatches, and securing transactions with Stock-Flow Web Application today.',
-      button: 'Launch Stock-Flow App',
+      subtitle: 'Start managing warehouses, executing POS dispatches, and securing transactions with StockFlow Web Application today.',
+      button: 'Launch StockFlow App',
       tenantBadge: 'Multi-Tenant Ready',
       secureBadge: 'Secure Authentication',
     },
@@ -326,7 +396,7 @@ export const landingTranslations = {
       headlinePrefix: 'Kiểm soát kho chính xác. ',
       headlineDynamic: 'Dòng chảy theo thời gian thực.',
       subtitle: 'Hệ thống quản lý và xuất kho vật tư cấp doanh nghiệp. Theo dõi xuất nhập tức thì với thiết bị POS và giao dịch nguyên tử 100% ngăn ngừa sai lệch kho.',
-      launchCta: 'Khởi chạy ứng dụng Stock-Flow',
+      launchCta: 'Khởi chạy ứng dụng StockFlow',
       exploreCta: 'Khám phá tính năng',
       badgeZeroRace: 'Không bao giờ âm kho',
       badgeAtomic: 'Giao dịch nguyên tử PostgreSQL',
@@ -415,7 +485,7 @@ export const landingTranslations = {
       badge: 'TRUY CẬP NGAY HÔM NAY',
       title: 'Sẵn sàng nâng tầm quản lý kho và dòng chảy vật tư?',
       subtitle: 'Bắt đầu tối ưu hóa quản lý kho, xuất vật tư bằng POS và đảm bảo giao dịch nguyên tử ngay hôm nay.',
-      button: 'Mở ứng dụng Stock-Flow',
+      button: 'Mở ứng dụng StockFlow',
       tenantBadge: 'Hỗ trợ Multi-Tenant',
       secureBadge: 'Xác thực an toàn',
     },
@@ -443,7 +513,7 @@ export const landingTranslations = {
       headlinePrefix: 'Kontrol Stok Presisi. ',
       headlineDynamic: 'Aliran Real-Time.',
       subtitle: 'Sistem manajemen material dan peralatan kelas enterprise. Pelacakan pergerakan stok cepat, terminal pengeluaran POS instan, dan jaminan transaksi atomik 100%.',
-      launchCta: 'Buka Aplikasi Stock-Flow',
+      launchCta: 'Buka Aplikasi StockFlow',
       exploreCta: 'Jelajahi Fitur',
       badgeZeroRace: 'Bebas Risiko Stok Negatif',
       badgeAtomic: 'PostgreSQL Atomic RPC',
@@ -531,8 +601,8 @@ export const landingTranslations = {
     cta: {
       badge: 'AKSES PRODUKSI INSTAN',
       title: 'Siap Mengoptimalkan Alur Inventaris Anda?',
-      subtitle: 'Mulai kelola gudang dan jalankan pengeluaran POS yang aman dengan Stock-Flow sekarang.',
-      button: 'Buka Aplikasi Stock-Flow',
+      subtitle: 'Mulai kelola gudang dan jalankan pengeluaran POS yang aman dengan StockFlow sekarang.',
+      button: 'Buka Aplikasi StockFlow',
       tenantBadge: 'Siap Multi-Tenant',
       secureBadge: 'Autentikasi Aman',
     },
@@ -560,7 +630,7 @@ export const landingTranslations = {
       headlinePrefix: 'Kawalan Inventori Tepat. ',
       headlineDynamic: 'Aliran Masa Nyata.',
       subtitle: 'Sistem pengurusan bahan dan aset perusahaan. Penjejakan pergerakan stok pantas dengan terminal POS dan jaminan transaksi atomik 100%.',
-      launchCta: 'Lancarkan Aplikasi Stock-Flow',
+      launchCta: 'Lancarkan Aplikasi StockFlow',
       exploreCta: 'Terokai Ciri-ciri',
       badgeZeroRace: 'Tiada Risiko Stok Negatif',
       badgeAtomic: 'PostgreSQL Atomic RPC',
@@ -648,8 +718,8 @@ export const landingTranslations = {
     cta: {
       badge: 'AKSES PRODUKSI SEGERA',
       title: 'Bersedia untuk Mengoptimumkan Aliran Inventori Anda?',
-      subtitle: 'Mula mengurus gudang dan melancarkan pengeluaran POS dengan selamat menggunakan Stock-Flow hari ini.',
-      button: 'Lancarkan Aplikasi Stock-Flow',
+      subtitle: 'Mula mengurus gudang dan melancarkan pengeluaran POS dengan selamat menggunakan StockFlow hari ini.',
+      button: 'Lancarkan Aplikasi StockFlow',
       tenantBadge: 'Sedia Berbilang Penyewa',
       secureBadge: 'Pengesahan Selamat',
     },
@@ -677,7 +747,7 @@ export const landingTranslations = {
       headlinePrefix: 'ຄວບຄຸມສະຕັອກຢ່າງແມ່ນຍຳ. ',
       headlineDynamic: 'ລື່ນໄຫຼແບບ Real-Time.',
       subtitle: 'ລະບົບຈັດການ ແລະ ເບີກຈ່າຍພັດສະດຸ-ອຸປະກອນສຳລັບອົງກອນ. ຕິດຕາມການເຄື່ອນໄຫວຢ່າງວ່ອງໄວດ້ວຍລະບົບ POS ແລະ ປ້ອງກັນຂໍ້ມູນດ້ວຍ 100% Atomic Transactions.',
-      launchCta: 'ເປີດໃຊ້ງານ Stock-Flow App',
+      launchCta: 'ເປີດໃຊ້ງານ StockFlow App',
       exploreCta: 'ສຳຫຼວດຄຸນສົມບັດທັງໝົດ',
       badgeZeroRace: 'ບໍ່ມີຄວາມສ່ຽງສະຕັອກຕິດລົບ',
       badgeAtomic: 'PostgreSQL Atomic RPC',
@@ -766,7 +836,7 @@ export const landingTranslations = {
       badge: 'ເຂົ້າໃຊ້ງານໄດ້ທັນທີ',
       title: 'ພ້ອມຍົກລະດັບລະບົບຄັງສິນຄ້າ ແລະ ການເບີກຈ່າຍຂອງທ່ານແລ້ວຫຼືຍັງ?',
       subtitle: 'ເລີ່ມຕົ້ນຈັດການຄັງພັດສະດຸ ເບີກຈ່າຍດ້ວຍ POS ແລະ ຄວບຄຸມສະຕັອກຢ່າງປອດໄພມື້ນີ້.',
-      button: 'ເຂົ້າສູ່ Stock-Flow Web App',
+      button: 'ເຂົ້າສູ່ StockFlow Web App',
       tenantBadge: 'ຮອງຮັບ Multi-Tenant',
       secureBadge: 'ລະບົບຄວາມປອດໄພສູງ',
     },
@@ -794,7 +864,7 @@ export const landingTranslations = {
       headlinePrefix: 'ការគ្រប់គ្រងស្តុកជាក់លាក់. ',
       headlineDynamic: 'លំហូរទាន់ពេលវេលា Real-Time.',
       subtitle: 'ប្រព័ន្ធគ្រប់គ្រង និងបើកទំនិញកម្រិតសហគ្រាស។ តាមដានការផ្លាស់ប្តូរយ៉ាងលឿនជាមួយ POS និងប្រតិបត្តិការអាតូមិក 100% ការពារទិន្នន័យមិនឱ្យមានកំហុស។',
-      launchCta: 'បើកដំណើរការ Stock-Flow App',
+      launchCta: 'បើកដំណើរការ StockFlow App',
       exploreCta: 'ស្វែងយល់ពីមុខងារ',
       badgeZeroRace: 'គ្មានហានិភ័យស្តុកអវិជ្ជមាន',
       badgeAtomic: 'PostgreSQL Atomic RPC',
@@ -882,8 +952,8 @@ export const landingTranslations = {
     cta: {
       badge: 'ចូលប្រើប្រាស់ផលិតកម្មភ្លាមៗ',
       title: 'ត្រៀមខ្លួនបង្កើនប្រសិទ្ធភាពការគ្រប់គ្រងស្តុករបស់អ្នកហើយឬនៅ?',
-      subtitle: 'ចាប់ផ្តើមគ្រប់គ្រងឃ្លាំង និងបើកទំនិញតាម POS ជាមួយ Stock-Flow ថ្ងៃនេះ។',
-      button: 'បើកកម្មវិធី Stock-Flow',
+      subtitle: 'ចាប់ផ្តើមគ្រប់គ្រងឃ្លាំង និងបើកទំនិញតាម POS ជាមួយ StockFlow ថ្ងៃនេះ។',
+      button: 'បើកកម្មវិធី StockFlow',
       tenantBadge: 'គាំទ្រ Multi-Tenant',
       secureBadge: 'ការផ្ទៀងផ្ទាត់សុវត្ថិភាព',
     },
@@ -911,7 +981,7 @@ export const landingTranslations = {
       headlinePrefix: 'တိကျသော စာရင်းအင်း ထိန်းချုပ်မှု။ ',
       headlineDynamic: 'အချိန်နှင့်တပြေးညီ လည်ပတ်မှု။',
       subtitle: 'လုပ်ငန်းသုံး ပစ္စည်းနှင့် စက်ကိရိယာ စီမံခန့်ခွဲမှုစနစ်။ POS စနစ်ဖြင့် အမြန်ထုတ်ပေးနိုင်ပြီး 100% Atomic Transactions ဖြင့် စာရင်းအင်းတိကျမှုကို အာမခံပါသည်။',
-      launchCta: 'Stock-Flow အက်ပ်ကို စတင်ပါ',
+      launchCta: 'StockFlow အက်ပ်ကို စတင်ပါ',
       exploreCta: 'အင်္ဂါရပ်များကို ကြည့်ရှုပါ',
       badgeZeroRace: 'စာရင်းအင်း အနှုတ်မဖြစ်စေရ',
       badgeAtomic: 'PostgreSQL Atomic RPC',
@@ -999,8 +1069,8 @@ export const landingTranslations = {
     cta: {
       badge: 'ချက်ချင်း စတင်အသုံးပြုနိုင်သည်',
       title: 'သင်၏ ကုန်လှောင်ရုံနှင့် ပစ္စည်းလည်ပတ်မှုကို အဆင့်မြှင့်တင်ရန် အသင့်ဖြစ်ပြီလား။',
-      subtitle: 'Stock-Flow အက်ပ်ဖြင့် ကုန်လှောင်ရုံများကို စီမံခန့်ခွဲပြီး POS စနစ်ဖြင့် စတင်ထုတ်ပေးလိုက်ပါ။',
-      button: 'Stock-Flow အက်ပ်ကို ဖွင့်ပါ',
+      subtitle: 'StockFlow အက်ပ်ဖြင့် ကုန်လှောင်ရုံများကို စီမံခန့်ခွဲပြီး POS စနစ်ဖြင့် စတင်ထုတ်ပေးလိုက်ပါ။',
+      button: 'StockFlow အက်ပ်ကို ဖွင့်ပါ',
       tenantBadge: 'Multi-Tenant အသင့်ရှိသည်',
       secureBadge: 'လုံခြုံသော စစ်ဆေးမှု',
     },
@@ -1028,7 +1098,7 @@ export const landingTranslations = {
       headlinePrefix: 'Tumpak na Kontrol sa Imbentaryo. ',
       headlineDynamic: 'Real-Time na Daloy.',
       subtitle: 'Sistema sa pamamahala ng materyales at kagamitan para sa negosyo. Mabilis na pagsubaybay gamit ang POS terminal at garantisadong 100% Atomic Transactions.',
-      launchCta: 'Buksan ang Stock-Flow App',
+      launchCta: 'Buksan ang StockFlow App',
       exploreCta: 'Tingnan ang mga Tampok',
       badgeZeroRace: 'Walang Panganib sa Negatibong Stok',
       badgeAtomic: 'PostgreSQL Atomic RPC',
@@ -1116,8 +1186,8 @@ export const landingTranslations = {
     cta: {
       badge: 'AGARANG AKSES SA PRODUKSYON',
       title: 'Handa Ka Nang Pahusayin ang Daloy ng Iyong Imbentaryo?',
-      subtitle: 'Simulan ang pamamahala ng mga bodega at pagpapatakbo ng mga ligtas na transaksyon sa Stock-Flow ngayon.',
-      button: 'Buksan ang Stock-Flow App',
+      subtitle: 'Simulan ang pamamahala ng mga bodega at pagpapatakbo ng mga ligtas na transaksyon sa StockFlow ngayon.',
+      button: 'Buksan ang StockFlow App',
       tenantBadge: 'Handa para sa Multi-Tenant',
       secureBadge: 'Ligtas na Pagpapatunay',
     },
@@ -1145,7 +1215,7 @@ export const landingTranslations = {
       headlinePrefix: '精准库存管控. ',
       headlineDynamic: '实时高效流转.',
       subtitle: '专为现代企业打造的物资与设备管理系统。实现极速出库、POS 扫码领料，并通过 100% 原子化事务（Atomic Transactions）杜绝库存偏差。',
-      launchCta: '启动 Stock-Flow 系统',
+      launchCta: '启动 StockFlow 系统',
       exploreCta: '探索系统功能',
       badgeZeroRace: '零超卖/无负库存风险',
       badgeAtomic: 'PostgreSQL 原子事务 RPC',
@@ -1233,8 +1303,8 @@ export const landingTranslations = {
     cta: {
       badge: '即刻投入生产使用',
       title: '准备好升级您的仓库与物资流转体系了吗？',
-      subtitle: '立即使用 Stock-Flow 开启高精度库存管理与极速 POS 出库体验。',
-      button: '启动 Stock-Flow 网页应用',
+      subtitle: '立即使用 StockFlow 开启高精度库存管理与极速 POS 出库体验。',
+      button: '启动 StockFlow 网页应用',
       tenantBadge: '支持多租户架构',
       secureBadge: '安全身份认证',
     },
@@ -1262,7 +1332,7 @@ export const landingTranslations = {
       headlinePrefix: '高精度な在庫管理。',
       headlineDynamic: 'リアルタイムな流動性。',
       subtitle: 'エンタープライズ向け資材・機材管理システム。POS端末による迅速な出庫、100%アトミックトランザクションによる在庫差異の完全防止を実現。' ,
-      launchCta: 'Stock-Flow アプリを起動',
+      launchCta: 'StockFlow アプリを起動',
       exploreCta: '機能一覧を見る',
       badgeZeroRace: 'マイナス在庫リスクゼロ',
       badgeAtomic: 'PostgreSQL アトミック RPC',
@@ -1350,8 +1420,8 @@ export const landingTranslations = {
     cta: {
       badge: 'すぐに本番環境へアクセス',
       title: '在庫と資材管理のワークフローを刷新しませんか？',
-      subtitle: 'Stock-Flow で正確かつ迅速な資材管理とPOS出庫を今すぐスタート。',
-      button: 'Stock-Flow を起動する',
+      subtitle: 'StockFlow で正確かつ迅速な資材管理とPOS出庫を今すぐスタート。',
+      button: 'StockFlow を起動する',
       tenantBadge: 'マルチテナント対応',
       secureBadge: '高セキュリティ認証',
     },
@@ -1379,7 +1449,7 @@ export const landingTranslations = {
       headlinePrefix: '정밀한 재고 통제. ',
       headlineDynamic: '실시간 유동성.',
       subtitle: '엔터프라이즈급 자재 및 장비 관리 시스템. POS 터미널을 통한 빠른 불출과 100% 원자적 트랜잭션(Atomic Transactions)으로 재고 불일치를 완전 차단합니다.',
-      launchCta: 'Stock-Flow 앱 실행',
+      launchCta: 'StockFlow 앱 실행',
       exploreCta: '기능 둘러보기',
       badgeZeroRace: '마이너스 재고 위험 제로',
       badgeAtomic: 'PostgreSQL 원자적 RPC',
@@ -1467,8 +1537,8 @@ export const landingTranslations = {
     cta: {
       badge: '즉시 프로덕션 접근 가능',
       title: '창고와 자재 유통 흐름을 혁신할 준비가 되셨습니까?',
-      subtitle: 'Stock-Flow로 안전하고 정확한 재고 관리와 POS 출고를 지금 시작해보세요.',
-      button: 'Stock-Flow 앱 시작하기',
+      subtitle: 'StockFlow로 안전하고 정확한 재고 관리와 POS 출고를 지금 시작해보세요.',
+      button: 'StockFlow 앱 시작하기',
       tenantBadge: '멀티 테넌트 지원',
       secureBadge: '안전한 인증 체계',
     },
@@ -1482,3 +1552,23 @@ export const landingTranslations = {
     }
   }
 };
+
+function mergeWithEnglishFallback(base, override) {
+  if (!override || typeof override !== 'object') return base;
+  const result = { ...base };
+  for (const [key, val] of Object.entries(override)) {
+    if (val && typeof val === 'object' && !Array.isArray(val) && base[key] && typeof base[key] === 'object') {
+      result[key] = mergeWithEnglishFallback(base[key], val);
+    } else if (val !== undefined) {
+      result[key] = val;
+    }
+  }
+  return result;
+}
+
+export const landingTranslations = Object.fromEntries(
+  Object.entries(rawLandingTranslations).map(([code, dict]) => [
+    code,
+    code === 'th' || code === 'en' ? dict : mergeWithEnglishFallback(rawLandingTranslations.en, dict),
+  ])
+);

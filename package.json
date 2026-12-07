@@ -1,7 +1,7 @@
 {
   "name": "stock-flow-app",
   "private": true,
-  "version": "1.48.0",
+  "version": "1.49.0",
   "type": "module",
   "engines": {
     "node": "24.x"
@@ -11,7 +11,7 @@
     "tunnel": "cloudflared tunnel --url http://localhost:5173",
     "build": "vite build",
     "lint": "eslint .",
-    "test": "node --test src/lib/orderHistoryAuth.test.js src/lib/__tests__/chunkErrorRecovery.test.js src/lib/__tests__/geminiApiKeyStorage.test.js src/lib/__tests__/superPermissionsSync.test.js src/lib/stockInSerials.test.js src/lib/stockInSearch.test.js src/lib/stockInSubmission.test.js src/lib/stockInImport.test.js src/lib/stockInCatalogSearch.test.js src/lib/stockInApprovers.test.js src/lib/stockInReceiptPdfData.test.js src/lib/__tests__/webPushCrypto.test.js src/lib/__tests__/webPushDispatch.test.js src/lib/scrapSerial.test.js src/lib/superRevert.test.js src/lib/checkoutDisplay.test.js src/lib/withdrawalStock.test.js src/lib/__tests__/r2Storage.test.js src/lib/balanceReportPdfData.test.js src/lib/reportPdfData.test.js src/lib/itemValidation.test.js src/lib/itemStockAdjustment.test.js src/lib/pendingApprovalOverdue.test.js src/lib/urlSafety.test.js src/lib/i18n-format.test.js",
+    "test": "node --test src/lib/orderHistoryAuth.test.js src/lib/__tests__/chunkErrorRecovery.test.js src/lib/__tests__/geminiApiKeyStorage.test.js src/lib/__tests__/superPermissionsSync.test.js src/lib/stockInSerials.test.js src/lib/stockInSearch.test.js src/lib/stockInSubmission.test.js src/lib/stockInImport.test.js src/lib/stockInCatalogSearch.test.js src/lib/stockInApprovers.test.js src/lib/stockInReceiptPdfData.test.js src/lib/__tests__/webPushCrypto.test.js src/lib/__tests__/webPushDispatch.test.js src/lib/scrapSerial.test.js src/lib/superRevert.test.js src/lib/checkoutDisplay.test.js src/lib/withdrawalStock.test.js src/lib/__tests__/r2Storage.test.js src/lib/balanceReportPdfData.test.js src/lib/reportPdfData.test.js src/lib/itemValidation.test.js src/lib/itemStockAdjustment.test.js src/lib/pendingApprovalOverdue.test.js src/lib/urlSafety.test.js src/lib/i18n-format.test.js src/hooks/useRealtimeSync.test.js",
     "test:e2e": "playwright test",
     "test:order-history-auth": "node --test src/lib/orderHistoryAuth.test.js",
     "test:chunk-recovery": "node --test src/lib/__tests__/chunkErrorRecovery.test.js",
@@ -114,12 +114,10 @@
     "@radix-ui/react-tooltip": "^1.2.16",
     "@react-pdf/renderer": "^4.9.0",
     "@supabase/supabase-js": "^2.116.0",
-    "@tanstack/react-table": "^8.21.3",
     "buffer": "^6.0.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^3.6.0",
-    "dotenv": "^16.6.1",
     "framer-motion": "^11.18.2",
     "i18next": "^26.4.2",
     "i18next-browser-languagedetector": "^8.2.1",
@@ -141,6 +139,7 @@
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.7.0",
+    "dotenv": "^16.6.1",
     "eslint": "^10.10.0",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^5.2.0",

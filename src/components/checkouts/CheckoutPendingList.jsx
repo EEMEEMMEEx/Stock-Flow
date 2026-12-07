@@ -117,7 +117,7 @@ const CheckoutPendingList = ({
               <select
                 value={projectFilter}
                 onChange={(e) => setProjectFilter(e.target.value)}
-                className="w-full sm:w-44 h-9 px-3 rounded-lg border border-input bg-background text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="w-full sm:w-44 h-9 px-3 rounded-lg border border-input bg-background text-base sm:text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
               >
                 <option value="all">{t('checkouts.allProjects', 'ทุกโครงการ/คลัง')}</option>
                 {projectOptions.map(p => (
@@ -132,7 +132,7 @@ const CheckoutPendingList = ({
                 placeholder={t('checkouts.searchPendingPlaceholder', 'ค้นหาคำขอ, ชื่อผู้ยืม, โครงการ...')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8.5 h-9 text-xs rounded-lg bg-background"
+                className="pl-8.5 h-9 text-base sm:text-xs rounded-lg bg-background"
               />
             </div>
           </div>

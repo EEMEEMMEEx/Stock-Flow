@@ -48,7 +48,7 @@ const DataPagination = ({
               aria-label={t('common.rowsPerPage', 'Rows per page')}
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="h-9 sm:h-8 rounded-lg border border-input bg-background px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+              className="h-10 sm:h-8 rounded-lg border border-input bg-background px-2 text-base sm:text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
             >
               {pageSizeOptions.map((size) => (
                 <option key={size} value={size}>

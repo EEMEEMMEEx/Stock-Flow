@@ -93,7 +93,7 @@ const ProjectCodeTagInput = ({
             if (inputValue.trim()) addCode(inputValue);
           }}
           placeholder={codes.length === 0 ? placeholder : "Add more..."}
-          className="flex-1 min-w-[140px] bg-transparent border-none text-xs font-mono focus:outline-none p-1 text-foreground placeholder:text-muted-foreground/70"
+          className="flex-1 min-w-[140px] bg-transparent border-none text-base sm:text-xs font-mono focus:outline-none p-1 text-foreground placeholder:text-muted-foreground/70"
         />
       </div>
       <p className="text-[11px] text-muted-foreground flex items-center justify-between">
@@ -614,7 +614,7 @@ const Projects = () => {
               }
             }}>
               <DialogTrigger asChild>
-                <Button className="shrink-0 gap-2 rounded-lg font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs cursor-pointer h-9 px-4 text-xs">
+                <Button className="shrink-0 gap-2 rounded-lg font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs cursor-pointer min-h-[44px] sm:min-h-9 sm:h-9 px-4 text-xs">
                   <Plus className="h-4 w-4" aria-hidden="true" /> {t('projects.newProject')}
                 </Button>
               </DialogTrigger>
@@ -683,8 +683,8 @@ const Projects = () => {
                     </div>
                   </div>
                   <DialogFooter className="gap-2 sm:gap-0 border-t border-border pt-3">
-                    <Button type="button" variant="outline" disabled={submitting} className="rounded-lg text-xs h-9" onClick={() => setIsCreateOpen(false)}>{t('common.cancel', 'ยกเลิก')}</Button>
-                    <Button type="submit" disabled={submitting} className="rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs h-9 cursor-pointer shadow-xs">
+                    <Button type="button" variant="outline" disabled={submitting} className="rounded-lg text-xs min-h-[44px] sm:min-h-9 sm:h-9" onClick={() => setIsCreateOpen(false)}>{t('common.cancel', 'ยกเลิก')}</Button>
+                    <Button type="submit" disabled={submitting} className="rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs min-h-[44px] sm:min-h-9 sm:h-9 cursor-pointer shadow-xs">
                       {submitting ? t('common.saving', 'กำลังบันทึก...') : t('common.save', 'บันทึกโครงการ')}
                     </Button>
                   </DialogFooter>
@@ -770,10 +770,10 @@ const Projects = () => {
                         <Button 
                           variant="outline" 
                           size="sm" 
-                          className="h-9 sm:h-8 text-xs gap-1.5 px-3 rounded-lg border border-border hover:bg-muted font-medium cursor-pointer transition-colors shadow-xs"
+                          className="min-h-[44px] sm:min-h-8 sm:h-8 text-xs gap-1.5 px-3 rounded-lg border border-border hover:bg-muted font-medium cursor-pointer transition-colors shadow-xs"
                           onClick={() => openAddLocationDialog(group)}
                         >
-                          <Plus className="w-3.5 h-3.5 text-primary" />
+                          <Plus className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                           <span>{t('projects.addLocation', 'เพิ่มสถานที่')}</span>
                         </Button>
                       )}
@@ -782,7 +782,7 @@ const Projects = () => {
                         <Button 
                           variant="ghost" 
                           size="icon" 
-                          className="h-9 w-9 sm:h-8 sm:w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg cursor-pointer"
+                          className="min-h-[44px] min-w-[44px] sm:min-h-8 sm:min-w-8 sm:h-8 sm:w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg cursor-pointer"
                           title={t('projects.deleteEntireProject', 'ลบโครงการและโอนย้ายสต็อก')}
                           aria-label={t('projects.deleteEntireProject', 'ลบโครงการและโอนย้ายสต็อก')}
                           disabled={isCheckingStock || isProcessingDelete}
@@ -799,13 +799,13 @@ const Projects = () => {
                   {/* Locations Count & Toggle Header */}
                   <div className="flex items-center justify-between text-xs pb-1 border-b border-border">
                     <span className="font-semibold text-muted-foreground flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-primary" />
+                      <MapPin className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                       <span>{t('projects.location')} ({group.records.length})</span>
                     </span>
                     <Button 
                       variant="ghost" 
                       size="sm" 
-                      className="h-7 text-[11px] gap-1 px-2 text-muted-foreground hover:text-foreground cursor-pointer"
+                      className="min-h-[44px] sm:min-h-7 sm:h-7 text-[11px] gap-1 px-2 text-muted-foreground hover:text-foreground cursor-pointer"
                       onClick={() => toggleExpand(group.key)}
                     >
                       {isExpanded ? (
@@ -847,7 +847,7 @@ const Projects = () => {
                                 <Button 
                                   variant="ghost" 
                                   size="icon" 
-                                  className="h-9 w-9 sm:h-7 sm:w-7 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-md cursor-pointer"
+                                  className="min-h-[44px] min-w-[44px] sm:min-h-7 sm:min-w-7 sm:h-7 sm:w-7 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-md cursor-pointer"
                                   title={t('common.edit', 'Edit')}
                                   aria-label={t('common.edit', 'Edit')}
                                   onClick={() => openEditDialog(rec)}
@@ -860,7 +860,7 @@ const Projects = () => {
                                   variant="ghost" 
                                   size="icon" 
                                   disabled={isCheckingStock || isProcessingDelete}
-                                  className="h-9 w-9 sm:h-7 sm:w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md cursor-pointer"
+                                  className="min-h-[44px] min-w-[44px] sm:min-h-7 sm:min-w-7 sm:h-7 sm:w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md cursor-pointer"
                                   title={t('common.delete', 'Delete')}
                                   aria-label={t('common.delete', 'Delete')}
                                   onClick={() => startDeleteProcess('location', `${group.canonicalName} (${rec.location || 'Main Warehouse'})`, [rec.id])}
@@ -939,8 +939,8 @@ const Projects = () => {
               </div>
             </div>
             <DialogFooter className="gap-2 sm:gap-0 border-t border-border pt-3">
-              <Button type="button" variant="outline" disabled={submitting} className="rounded-lg text-xs h-9" onClick={() => setIsAddLocationOpen(false)}>{t('common.cancel', 'ยกเลิก')}</Button>
-              <Button type="submit" disabled={submitting} className="rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs h-9 cursor-pointer shadow-xs">
+              <Button type="button" variant="outline" disabled={submitting} className="rounded-lg text-xs min-h-[44px] sm:min-h-9 sm:h-9" onClick={() => setIsAddLocationOpen(false)}>{t('common.cancel', 'ยกเลิก')}</Button>
+              <Button type="submit" disabled={submitting} className="rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs min-h-[44px] sm:min-h-9 sm:h-9 cursor-pointer shadow-xs">
                 {submitting ? t('common.saving', 'กำลังบันทึก...') : t('projects.confirmAddLocation', 'ยืนยันเพิ่มสถานที่')}
               </Button>
             </DialogFooter>
@@ -998,7 +998,7 @@ const Projects = () => {
                 <Label htmlFor="edit-status" className="text-xs font-bold text-foreground">{t('common.status', 'สถานะโครงการ')}</Label>
                 <select
                   id="edit-status"
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-primary cursor-pointer"
+                  className="flex h-10 sm:h-9 w-full rounded-lg border border-input bg-background px-3 text-base sm:text-xs font-medium focus:ring-1 focus:ring-primary cursor-pointer"
                   value={formData.status || 'active'}
                   onChange={e => setFormData({ ...formData, status: e.target.value })}
                 >
@@ -1009,8 +1009,8 @@ const Projects = () => {
               </div>
             </div>
             <DialogFooter className="gap-2 sm:gap-0 border-t border-border pt-3">
-              <Button type="button" variant="outline" disabled={submitting} className="rounded-lg text-xs h-9" onClick={() => setIsEditOpen(false)}>{t('common.cancel', 'ยกเลิก')}</Button>
-              <Button type="submit" disabled={submitting} className="rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs h-9 cursor-pointer shadow-xs">
+              <Button type="button" variant="outline" disabled={submitting} className="rounded-lg text-xs min-h-[44px] sm:min-h-9 sm:h-9" onClick={() => setIsEditOpen(false)}>{t('common.cancel', 'ยกเลิก')}</Button>
+              <Button type="submit" disabled={submitting} className="rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs min-h-[44px] sm:min-h-9 sm:h-9 cursor-pointer shadow-xs">
                 {submitting ? t('common.saving', 'กำลังบันทึก...') : t('common.save', 'บันทึกการแก้ไข')}
               </Button>
             </DialogFooter>
@@ -1096,7 +1096,7 @@ const Projects = () => {
                   </Label>
                   <select
                     id="delete-destination-project"
-                    className="flex h-9 w-full rounded-lg border border-input bg-background px-3 text-xs font-medium text-foreground focus:ring-1 focus:ring-primary cursor-pointer shadow-xs transition-all"
+                    className="flex h-10 sm:h-9 w-full rounded-lg border border-input bg-background px-3 text-base sm:text-xs font-medium text-foreground focus:ring-1 focus:ring-primary cursor-pointer shadow-xs transition-all"
                     value={destinationProjectId}
                     disabled={isProcessingDelete}
                     onChange={(e) => setDestinationProjectId(e.target.value)}

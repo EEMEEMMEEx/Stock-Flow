@@ -56,7 +56,7 @@ const WithdrawalRejectModal = ({
                 id="withdrawal-reject-reason"
                 required
                 disabled={isProcessing}
-                className="flex min-h-[90px] w-full rounded-lg border border-input bg-background px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 resize-none shadow-2xs disabled:opacity-50"
+                className="flex min-h-[90px] w-full rounded-lg border border-input bg-background px-3 py-2 text-base sm:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 resize-none shadow-2xs disabled:opacity-50"
                 placeholder={t('withdrawals.rejectReasonPlaceholder', 'e.g. Insufficient stock in location or incorrect details...')}
                 value={rejectReason}
                 onChange={(e) => onRejectReasonChange(e.target.value)}
@@ -88,7 +88,7 @@ const WithdrawalRejectModal = ({
               variant="outline"
               disabled={isProcessing}
               onClick={onClose}
-              className="rounded-lg text-xs h-9 px-4 font-semibold"
+              className="rounded-lg text-xs min-h-[44px] sm:min-h-9 sm:h-9 px-4 font-semibold"
             >
               {t('common.cancel', 'Cancel')}
             </Button>
@@ -96,7 +96,7 @@ const WithdrawalRejectModal = ({
               type="submit"
               variant="destructive"
               disabled={!rejectReason.trim() || isProcessing}
-              className="rounded-lg text-xs h-9 px-4 font-semibold shadow-xs cursor-pointer"
+              className="rounded-lg text-xs min-h-[44px] sm:min-h-9 sm:h-9 px-4 font-semibold shadow-xs cursor-pointer"
             >
               {isProcessing ? t('common.processing', 'Processing...') : t('withdrawals.confirmReject', 'Confirm Reject')}
             </Button>

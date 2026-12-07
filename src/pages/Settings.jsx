@@ -824,7 +824,7 @@ const Settings = () => {
                     onChange={(e) => setMaintenanceForm(prev => ({ ...prev, message: e.target.value }))}
                     disabled={savingCategory === 'maintenance'}
                     placeholder={t('settings.maintenance.messagePlaceholder', 'e.g. Upgrading database and inventory services. Please try again later.')}
-                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                   />
                 </div>
 

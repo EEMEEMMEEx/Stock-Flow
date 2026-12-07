@@ -117,7 +117,7 @@ const WithdrawalShortageModal = ({
               placeholder={t('withdrawals.overrideReasonPlaceholder', 'e.g. Issue available stock first, remaining quantity to be fulfilled later')}
               value={overrideReason}
               onChange={(e) => onOverrideReasonChange(e.target.value)}
-              className="text-xs rounded-lg h-9 bg-background border-border"
+              className="text-base sm:text-xs rounded-lg h-10 sm:h-9 bg-background border-border"
             />
           </div>
         </div>
@@ -128,17 +128,17 @@ const WithdrawalShortageModal = ({
             variant="outline"
             disabled={isProcessing}
             onClick={onClose}
-            className="rounded-lg text-xs h-9 px-4 font-semibold"
+            className="rounded-lg text-xs min-h-[44px] sm:min-h-9 sm:h-9 px-4 font-semibold"
           >
             {t('common.cancel', 'Cancel')}
           </Button>
           <Button
             type="button"
             disabled={!canOverride || isProcessing}
-            className="rounded-lg text-xs h-9 px-4 bg-amber-600 hover:bg-amber-700 text-white font-semibold shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed gap-1.5"
+            className="rounded-lg text-xs min-h-[44px] sm:min-h-9 sm:h-9 px-4 bg-amber-600 hover:bg-amber-700 text-white font-semibold shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed gap-1.5"
             onClick={() => onConfirmApprove(shortageData?.orderId, true, overrideReason)}
           >
-            {isProcessing && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+            {isProcessing && <Loader2 className="w-3.5 h-3.5 motion-safe:animate-spin" aria-hidden="true" />}
             <span>{isProcessing ? t('common.processing', 'Processing...') : t('withdrawals.confirmShortageOverride', 'Confirm Shortage Override')}</span>
           </Button>
         </DialogFooter>

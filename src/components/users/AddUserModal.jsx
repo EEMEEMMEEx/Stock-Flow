@@ -415,11 +415,11 @@ const AddUserModal = ({ isOpen, onClose, onSave, projects = [], roles = [] }) =>
               <Button
                 type="submit"
                 disabled={loading}
-                className="h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-xs flex items-center gap-2 transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="min-h-[44px] sm:min-h-9 sm:h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-xs flex items-center gap-2 transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? (
                   <>
-                    <RefreshCw className="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />
+                    <RefreshCw className="w-4 h-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
                     <span>{t('common.saving', 'Saving...')}</span>
                   </>
                 ) : (

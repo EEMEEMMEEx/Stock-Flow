@@ -92,7 +92,7 @@ export const ItemStockHistoryDialog = ({
             variant={activeTab === 'stock_in' ? 'default' : 'ghost'}
             size="sm"
             onClick={() => setActiveTab('stock_in')}
-            className="h-9 rounded-lg text-xs gap-1.5 cursor-pointer"
+            className="h-11 sm:h-9 rounded-lg text-xs gap-1.5 cursor-pointer"
           >
             <PackageCheck className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t('items.dialogs.stockInHistoryTab')}</span>
@@ -105,7 +105,7 @@ export const ItemStockHistoryDialog = ({
             variant={activeTab === 'adjustments' ? 'default' : 'ghost'}
             size="sm"
             onClick={() => setActiveTab('adjustments')}
-            className="h-9 rounded-lg text-xs gap-1.5 cursor-pointer"
+            className="h-11 sm:h-9 rounded-lg text-xs gap-1.5 cursor-pointer"
           >
             <History className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t('items.dialogs.adjustmentsTab')}</span>
@@ -130,7 +130,7 @@ export const ItemStockHistoryDialog = ({
               onChange={(e) => setSerialSearch(e.target.value)}
               placeholder={t('items.dialogs.searchSerialPlaceholder')}
               aria-label={t('items.dialogs.searchSerialPlaceholder')}
-              className="h-9 pl-8 pr-8 text-xs rounded-lg"
+              className="h-11 sm:h-9 pl-8 pr-8 text-base sm:text-xs rounded-lg"
             />
             {serialSearch && (
               <button

@@ -75,7 +75,7 @@ const CheckoutCancelModal = ({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder={t('checkouts.cancellationReasonPlaceholder', 'ระบุเหตุผลในการยกเลิกรายการยืม-คืนนี้...')}
-              className="w-full text-xs rounded-lg border border-input bg-background px-3 py-2 text-foreground focus:ring-2 focus:ring-rose-500 focus:outline-none resize-none"
+              className="w-full text-base sm:text-xs rounded-lg border border-input bg-background px-3 py-2 text-foreground focus:ring-2 focus:ring-rose-500 focus:outline-none resize-none"
               disabled={isProcessing}
             />
           </div>

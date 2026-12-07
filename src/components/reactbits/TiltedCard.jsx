@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { motion, useMotionTemplate, useMotionValue, useSpring } from 'framer-motion';
+import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring } from 'framer-motion';
 
 const SPRING_CONFIG = { stiffness: 260, damping: 20 };
 
@@ -9,6 +9,7 @@ export default function TiltedCard({
   maxTilt = 12,
   glare = true
 }) {
+  const prefersReducedMotion = useReducedMotion();
   const cardRef = useRef(null);
   const rectRef = useRef(null);
   const rotateXRaw = useMotionValue(0);
@@ -38,10 +39,20 @@ export default function TiltedCard({
     window.addEventListener('resize', invalidateRect, { passive: true });
   }, [invalidateRect, unwatchViewport]);
 
-  useEffect(() => unwatchViewport, [unwatchViewport]);
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      unwatchViewport();
+      rectRef.current = null;
+      scaleRaw.set(1);
+      rotateXRaw.set(0);
+      rotateYRaw.set(0);
+      glareOpacity.set(0);
+    }
+    return unwatchViewport;
+  }, [prefersReducedMotion, unwatchViewport, scaleRaw, rotateXRaw, rotateYRaw, glareOpacity]);
 
   const handleMouseMove = (e) => {
-    if (!cardRef.current) return;
+    if (prefersReducedMotion || !cardRef.current) return;
     const rect = rectRef.current || cardRef.current.getBoundingClientRect();
     rectRef.current = rect;
     const x = e.clientX - rect.left;
@@ -56,6 +67,7 @@ export default function TiltedCard({
   };
 
   const handleMouseEnter = () => {
+    if (prefersReducedMotion) return;
     if (cardRef.current) {
       rectRef.current = cardRef.current.getBoundingClientRect();
     }
@@ -94,7 +106,7 @@ export default function TiltedCard({
         className="relative w-full h-full rounded-2xl overflow-hidden shadow-2xl border border-white/10 bg-zinc-950/80 backdrop-blur-xl will-change-transform"
       >
         {children}
-        {glare && (
+        {glare && !prefersReducedMotion && (
           <motion.div
             className="pointer-events-none absolute inset-0 transition-opacity duration-300"
             style={{

@@ -80,7 +80,7 @@ const CheckoutRejectModal = ({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder={t('checkouts.rejectionReasonPlaceholder', 'ระบุเหตุผล เช่น สต็อกไม่เพียงพอ, วัสดุอยู่ระหว่างซ่อมบำรุง, ข้อมูลไม่ครบถ้วน...')}
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-destructive/30 focus:border-destructive transition-colors resize-none"
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-base sm:text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-destructive/30 focus:border-destructive transition-colors resize-none"
               required
             />
           </div>

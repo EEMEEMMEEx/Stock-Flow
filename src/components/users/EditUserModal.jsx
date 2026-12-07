@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { 
   User, Shield, ShieldCheck, Check, FolderKanban, 
   Phone, Mail, Briefcase, Building2, Lock, AlertCircle, AlertTriangle, 
-  Search, RefreshCw, KeyRound, Camera, ExternalLink, ArrowRight
+  Search, RefreshCw, KeyRound, Camera, ExternalLink, ArrowLeft, ArrowRight
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import AvatarUpload from '@/components/users/AvatarUpload';
@@ -611,10 +611,10 @@ const EditUserModal = ({
                   variant="outline"
                   size="sm"
                   onClick={() => setActiveTab('rbac')}
-                  className="h-7 text-xs gap-1 border-primary/30 text-primary hover:bg-primary/10 cursor-pointer"
+                  className="min-h-[44px] sm:min-h-7 sm:h-7 text-xs gap-1 border-primary/30 text-primary hover:bg-primary/10 cursor-pointer"
                 >
                   <span>{t('users.editModal.hints.goToRbacTab', 'Go to Roles & RBAC Tab')}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </Button>
               </div>
             </div>
@@ -958,7 +958,7 @@ const EditUserModal = ({
                         variant="outline"
                         size="sm"
                         onClick={handleSelectAllProjects}
-                        className="text-[11px] h-7 px-2.5 rounded-lg"
+                        className="text-[11px] min-h-[44px] sm:min-h-7 sm:h-7 px-2.5 rounded-lg"
                       >
                         {t('users.editModal.selectAll', { count: projects.length, defaultValue: `Select All (${projects.length})` })}
                       </Button>
@@ -967,7 +967,7 @@ const EditUserModal = ({
                         variant="outline"
                         size="sm"
                         onClick={handleDeselectAllProjects}
-                        className="text-[11px] h-7 px-2.5 rounded-lg"
+                        className="text-[11px] min-h-[44px] sm:min-h-7 sm:h-7 px-2.5 rounded-lg"
                       >
                         {t('users.editModal.clearSelection', 'Clear Selection')}
                       </Button>
@@ -1036,9 +1036,10 @@ const EditUserModal = ({
                   variant="outline"
                   size="sm"
                   onClick={() => setActiveTab('rbac')}
-                  className="text-xs h-9 px-3 rounded-lg"
+                  className="text-xs min-h-[44px] sm:min-h-9 sm:h-9 px-3 rounded-lg gap-1.5"
                 >
-                  {t('users.editModal.nav.nextRbac', 'Next (TAB 2: Roles & Permissions) →')}
+                  <span>{t('users.editModal.nav.nextRbac', 'Next (TAB 2: Roles & Permissions)').replace(/\s*[→←]\s*/g, '').trim()}</span>
+                  <ArrowRight className="h-3.5 w-3.5 inline shrink-0" aria-hidden="true" />
                 </Button>
               )}
 
@@ -1049,18 +1050,20 @@ const EditUserModal = ({
                     variant="outline"
                     size="sm"
                     onClick={() => setActiveTab('profile')}
-                    className="text-xs h-9 px-3 rounded-lg"
+                    className="text-xs min-h-[44px] sm:min-h-9 sm:h-9 px-3 rounded-lg gap-1.5"
                   >
-                    {t('users.editModal.nav.backProfile', '← Back (TAB 1)')}
+                    <ArrowLeft className="h-3.5 w-3.5 inline shrink-0" aria-hidden="true" />
+                    <span>{t('users.editModal.nav.backProfile', 'Back (TAB 1)').replace(/\s*[→←]\s*/g, '').trim()}</span>
                   </Button>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     onClick={() => setActiveTab('projects')}
-                    className="text-xs h-9 px-3 rounded-lg"
+                    className="text-xs min-h-[44px] sm:min-h-9 sm:h-9 px-3 rounded-lg gap-1.5"
                   >
-                    {t('users.editModal.nav.nextProjects', 'Next (TAB 3: Project Access) →')}
+                    <span>{t('users.editModal.nav.nextProjects', 'Next (TAB 3: Project Access)').replace(/\s*[→←]\s*/g, '').trim()}</span>
+                    <ArrowRight className="h-3.5 w-3.5 inline shrink-0" aria-hidden="true" />
                   </Button>
                 </>
               )}
@@ -1071,31 +1074,32 @@ const EditUserModal = ({
                   variant="outline"
                   size="sm"
                   onClick={() => setActiveTab('rbac')}
-                  className="text-xs h-9 px-3 rounded-lg"
+                  className="text-xs min-h-[44px] sm:min-h-9 sm:h-9 px-3 rounded-lg gap-1.5"
                 >
-                  {t('users.editModal.nav.backRbac', '← Back (TAB 2)')}
+                  <ArrowLeft className="h-3.5 w-3.5 inline shrink-0" aria-hidden="true" />
+                  <span>{t('users.editModal.nav.backRbac', 'Back (TAB 2)').replace(/\s*[→←]\s*/g, '').trim()}</span>
                 </Button>
               )}
             </div>
 
             <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-              <Button type="button" variant="ghost" disabled={loading} onClick={onClose} className="text-xs h-9 px-4 rounded-lg">
+              <Button type="button" variant="ghost" disabled={loading} onClick={onClose} className="text-xs min-h-[44px] sm:min-h-9 sm:h-9 px-4 rounded-lg">
                 {t('users.editModal.nav.cancel', 'Cancel')}
               </Button>
               <Button
                 type="submit"
                 disabled={loading || (isTargetSuper && !isSuperAdmin)}
                 title={isTargetSuper && !isSuperAdmin ? t('users.editModal.nav.superAdminTitle', 'Only System Administrator can edit this account') : t('users.editModal.nav.saveChangesTitle', 'Save changes')}
-                className="h-9 px-5 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-xs flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                className="min-h-[44px] sm:min-h-9 sm:h-9 px-5 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-xs flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 {loading ? (
                   <>
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    <RefreshCw className="w-3.5 h-3.5 motion-safe:animate-spin" aria-hidden="true" />
                     {t('users.editModal.nav.saving', 'Saving...')}
                   </>
                 ) : (
                   <>
-                    <Check className="w-3.5 h-3.5" />
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
                     {t('users.editModal.nav.saveChanges', 'Save Changes')}
                   </>
                 )}

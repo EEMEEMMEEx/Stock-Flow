@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react';
 import { ArrowUpRight, ShieldCheck, Layers, Cpu, Compass, Menu, X, Play } from 'lucide-react';
 import LanguageSwitcher from './LanguageSwitcher';
+import BrandLogo from '@/components/common/BrandLogo';
 import { useLandingLanguage } from '../context/LandingLanguageContext';
+import { getAppLaunchUrl } from '../utils/appUrl';
 import { APP_CONFIG } from '@/config/appConfig';
 
 export default function LandingNavbar() {
   const { t } = useLandingLanguage();
+  const appUrl = getAppLaunchUrl();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -35,35 +38,15 @@ export default function LandingNavbar() {
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-        {/* Brand Logo with Strict SVG */}
-        <a href="#" className="flex items-center gap-3 group shrink-0">
-          <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center border border-primary/30 shadow-xs">
-            <svg
-              className="w-5 h-5 text-white"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-              <path d="m3.3 7 8.7 5 8.7-5" />
-              <path d="M12 22V12" />
-              <path d="m16 14 3 3-3 3" />
-            </svg>
-          </div>
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-lg tracking-tight text-white font-sans">
-                Stock<span className="text-emerald-400">-Flow</span>
-              </span>
-              <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold">
-                v{APP_CONFIG.version}
-              </span>
-            </div>
-            <span className="text-[11px] text-zinc-400 -mt-0.5 tracking-wide">
-              Inventory & Material OS
+        {/* Unified BrandLogo (Option A — Unified Brand Bridge) */}
+        <a href="#" className="flex items-center gap-3 group shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl">
+          <BrandLogo variant="showcase" size="md" />
+          <div className="hidden sm:flex flex-col">
+            <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold self-start">
+              v{APP_CONFIG.version}
+            </span>
+            <span className="text-[11px] text-zinc-400 mt-0.5 tracking-wide">
+              Inventory &amp; Material OS
             </span>
           </div>
         </a>
@@ -90,11 +73,11 @@ export default function LandingNavbar() {
           <LanguageSwitcher />
 
           <a
-            href="https://stockflowth.online"
-            className="flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 shadow-lg shadow-indigo-600/25 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:outline-none"
+            href={appUrl}
+            className="flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold text-primary-foreground bg-primary hover:bg-primary/90 shadow-lg shadow-primary/25 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <span>{t.nav.launchApp}</span>
-            <ArrowUpRight className="w-4 h-4" strokeWidth={2.2} />
+            <ArrowUpRight className="w-4 h-4" strokeWidth={2.2} aria-hidden="true" />
           </a>
         </div>
 
@@ -104,13 +87,14 @@ export default function LandingNavbar() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 rounded-lg bg-zinc-900 border border-white/10 text-zinc-400 hover:text-white"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-zinc-900 border border-white/10 text-zinc-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
             aria-label="Toggle menu"
+            aria-expanded={mobileMenuOpen}
           >
             {mobileMenuOpen ? (
-              <X className="w-5 h-5" strokeWidth={2} />
+              <X className="w-5 h-5" strokeWidth={2} aria-hidden="true" />
             ) : (
-              <Menu className="w-5 h-5" strokeWidth={2} />
+              <Menu className="w-5 h-5" strokeWidth={2} aria-hidden="true" />
             )}
           </button>
         </div>
@@ -129,18 +113,18 @@ export default function LandingNavbar() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-zinc-200 hover:bg-white/5"
                 >
-                  <Icon className="w-4 h-4 text-emerald-400" strokeWidth={2} />
+                  <Icon className="w-4 h-4 text-primary" strokeWidth={2} aria-hidden="true" />
                   <span>{link.label}</span>
                 </a>
               );
             })}
             <div className="pt-2 border-t border-white/10 mt-1 flex flex-col gap-2">
               <a
-                href="https://stockflowth.online"
-                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold text-zinc-950 bg-emerald-400 hover:bg-emerald-300"
+                href={appUrl}
+                className="w-full flex items-center justify-center gap-2 py-3 min-h-[44px] rounded-xl text-sm font-semibold text-primary-foreground bg-primary hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span>{t.nav.launchApp}</span>
-                <ArrowUpRight className="w-4 h-4" strokeWidth={2.2} />
+                <ArrowUpRight className="w-4 h-4" strokeWidth={2.2} aria-hidden="true" />
               </a>
             </div>
           </div>

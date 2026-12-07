@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { 
   Search, ShoppingCart, Plus, Minus, Package, 
   ChevronLeft, ChevronRight, RotateCcw, Tag,
-  LayoutGrid, List, X, Filter
+  LayoutGrid, List, X, Filter, ArrowRight
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from '@/i18n';
@@ -214,31 +214,31 @@ const WithdrawalPosTerminal = ({
               <Button
                 type="button"
                 variant={viewMode === 'grid' ? 'default' : 'ghost'}
-                size="xs"
+                size="sm"
                 onClick={() => setViewMode('grid')}
-                className={`h-9 sm:h-7 px-3 sm:px-2.5 rounded-md text-xs font-semibold gap-1.5 transition-all cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-7 sm:h-7 px-3 sm:px-2.5 rounded-md text-xs font-semibold gap-1.5 transition-all cursor-pointer ${
                   viewMode === 'grid'
                     ? 'bg-background text-foreground shadow-xs border border-border/60'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
                 title={t('withdrawals.gridView', 'Grid View')}
               >
-                <LayoutGrid className="w-4 h-4" />
+                <LayoutGrid className="w-4 h-4" aria-hidden="true" />
                 <span>{t('withdrawals.gridView', 'Grid')}</span>
               </Button>
               <Button
                 type="button"
                 variant={viewMode === 'table' ? 'default' : 'ghost'}
-                size="xs"
+                size="sm"
                 onClick={() => setViewMode('table')}
-                className={`h-9 sm:h-7 px-3 sm:px-2.5 rounded-md text-xs font-semibold gap-1.5 transition-all cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-7 sm:h-7 px-3 sm:px-2.5 rounded-md text-xs font-semibold gap-1.5 transition-all cursor-pointer ${
                   viewMode === 'table'
                     ? 'bg-background text-foreground shadow-xs border border-border/60'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
                 title={t('withdrawals.tableView', 'Table View')}
               >
-                <List className="w-4 h-4" />
+                <List className="w-4 h-4" aria-hidden="true" />
                 <span>{t('withdrawals.tableView', 'Table')}</span>
               </Button>
             </div>
@@ -247,15 +247,15 @@ const WithdrawalPosTerminal = ({
           {/* Stock Availability Filter Tabs */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
             <span className="text-[11px] font-bold text-muted-foreground shrink-0 mr-1 flex items-center gap-1">
-              <Filter className="w-3 h-3" /> {t('withdrawals.stockStatus', 'Stock Status:')}
+              <Filter className="w-3 h-3" aria-hidden="true" /> {t('withdrawals.stockStatus', 'Stock Status:')}
             </span>
 
             <Button
               type="button"
               variant={stockStatusFilter === 'all' ? 'default' : 'outline'}
-              size="xs"
+              size="sm"
               onClick={() => setStockStatusFilter('all')}
-              className={`h-9 sm:h-7 min-h-[36px] sm:min-h-[28px] px-3 sm:px-2.5 rounded-xl text-xs sm:text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[28px] sm:h-7 px-3 sm:px-2.5 rounded-xl text-xs sm:text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer ${
                 stockStatusFilter === 'all'
                   ? 'bg-slate-900 text-slate-50 dark:bg-slate-50 dark:text-slate-900'
                   : 'border-border/60 text-muted-foreground hover:bg-accent'
@@ -267,9 +267,9 @@ const WithdrawalPosTerminal = ({
             <Button
               type="button"
               variant={stockStatusFilter === 'in_stock' ? 'default' : 'outline'}
-              size="xs"
+              size="sm"
               onClick={() => setStockStatusFilter('in_stock')}
-              className={`h-9 sm:h-7 min-h-[36px] sm:min-h-[28px] px-3 sm:px-2.5 rounded-xl text-xs sm:text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[28px] sm:h-7 px-3 sm:px-2.5 rounded-xl text-xs sm:text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer ${
                 stockStatusFilter === 'in_stock'
                   ? 'bg-emerald-600 text-white shadow-2xs'
                   : 'border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10'
@@ -281,9 +281,9 @@ const WithdrawalPosTerminal = ({
             <Button
               type="button"
               variant={stockStatusFilter === 'low_stock' ? 'default' : 'outline'}
-              size="xs"
+              size="sm"
               onClick={() => setStockStatusFilter('low_stock')}
-              className={`h-9 sm:h-7 min-h-[36px] sm:min-h-[28px] px-3 sm:px-2.5 rounded-xl text-xs sm:text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[28px] sm:h-7 px-3 sm:px-2.5 rounded-xl text-xs sm:text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer ${
                 stockStatusFilter === 'low_stock'
                   ? 'bg-amber-600 text-white shadow-2xs'
                   : 'border-amber-500/30 text-amber-700 dark:text-amber-300 hover:bg-amber-500/10'
@@ -295,9 +295,9 @@ const WithdrawalPosTerminal = ({
             <Button
               type="button"
               variant={stockStatusFilter === 'cross_warehouse' ? 'default' : 'outline'}
-              size="xs"
+              size="sm"
               onClick={() => setStockStatusFilter('cross_warehouse')}
-              className={`h-9 sm:h-7 min-h-[36px] sm:min-h-[28px] px-3 sm:px-2.5 rounded-xl text-xs sm:text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[28px] sm:h-7 px-3 sm:px-2.5 rounded-xl text-xs sm:text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer ${
                 stockStatusFilter === 'cross_warehouse'
                   ? 'bg-blue-600 text-white shadow-2xs'
                   : 'border-blue-500/30 text-blue-700 dark:text-blue-300 hover:bg-blue-500/10'
@@ -309,9 +309,9 @@ const WithdrawalPosTerminal = ({
             <Button
               type="button"
               variant={stockStatusFilter === 'out_of_stock' ? 'default' : 'outline'}
-              size="xs"
+              size="sm"
               onClick={() => setStockStatusFilter('out_of_stock')}
-              className={`h-9 sm:h-7 min-h-[36px] sm:min-h-[28px] px-3 sm:px-2.5 rounded-xl text-xs sm:text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[28px] sm:h-7 px-3 sm:px-2.5 rounded-xl text-xs sm:text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer ${
                 stockStatusFilter === 'out_of_stock'
                   ? 'bg-slate-600 text-white shadow-2xs'
                   : 'border-slate-300 text-slate-600 dark:text-slate-400 hover:bg-slate-100'
@@ -325,14 +325,14 @@ const WithdrawalPosTerminal = ({
           <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/30">
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
               <span className="text-[11px] font-bold text-muted-foreground shrink-0 mr-1 flex items-center gap-1">
-                <Tag className="w-3 h-3" /> {t('common.category', 'Category')}:
+                <Tag className="w-3 h-3" aria-hidden="true" /> {t('common.category', 'Category')}:
               </span>
               <Button
                 type="button"
                 variant={selectedCategory === 'all' ? 'default' : 'outline'}
-                size="xs"
+                size="sm"
                 onClick={() => setSelectedCategory('all')}
-                className={`h-9 sm:h-7 min-h-[36px] sm:min-h-[28px] px-3 sm:px-2.5 rounded-xl text-xs sm:text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[28px] sm:h-7 px-3 sm:px-2.5 rounded-xl text-xs sm:text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer ${
                   selectedCategory === 'all'
                     ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs'
                     : 'border-border/60 hover:bg-accent text-muted-foreground'
@@ -345,9 +345,9 @@ const WithdrawalPosTerminal = ({
                   key={cat.id}
                   type="button"
                   variant={selectedCategory === cat.id ? 'default' : 'outline'}
-                  size="xs"
+                  size="sm"
                   onClick={() => setSelectedCategory(cat.id)}
-                  className={`h-9 sm:h-7 min-h-[36px] sm:min-h-[28px] px-3 sm:px-2.5 rounded-xl text-xs sm:text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer ${
+                  className={`min-h-[44px] sm:min-h-[28px] sm:h-7 px-3 sm:px-2.5 rounded-xl text-xs sm:text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer ${
                     selectedCategory === cat.id
                       ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs'
                       : 'border-border/60 hover:bg-accent text-muted-foreground'
@@ -362,11 +362,11 @@ const WithdrawalPosTerminal = ({
               <Button
                 type="button"
                 variant="ghost"
-                size="xs"
+                size="sm"
                 onClick={handleResetFilters}
-                className="h-7 px-2 text-[11px] font-semibold text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl shrink-0 gap-1 cursor-pointer"
+                className="min-h-[44px] sm:min-h-7 sm:h-7 px-2 text-[11px] font-semibold text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl shrink-0 gap-1 cursor-pointer"
               >
-                <RotateCcw className="w-3 h-3" /> {t('common.reset', 'Reset')}
+                <RotateCcw className="w-3 h-3" aria-hidden="true" /> {t('common.reset', 'Reset')}
               </Button>
             )}
           </div>
@@ -497,11 +497,12 @@ const WithdrawalPosTerminal = ({
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                className="h-7 w-7 rounded-none hover:bg-muted text-muted-foreground"
+                                aria-label={t('withdrawals.decreaseQty', 'Decrease quantity')}
+                                className="min-h-[44px] min-w-[44px] sm:min-h-7 sm:min-w-7 sm:h-7 sm:w-7 rounded-none hover:bg-muted text-muted-foreground"
                                 onClick={() => onUpdateQuantity(cartItem.cartKey || item.id, -1)}
                                 disabled={cartItem.quantity <= 1}
                               >
-                                <Minus className="w-3 h-3" />
+                                <Minus className="w-3 h-3" aria-hidden="true" />
                               </Button>
                               <span className="font-mono text-xs font-bold text-foreground px-2">
                                 {cartItem.quantity}
@@ -510,17 +511,18 @@ const WithdrawalPosTerminal = ({
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                className="h-7 w-7 rounded-none hover:bg-muted text-muted-foreground"
+                                aria-label={t('withdrawals.increaseQty', 'Increase quantity')}
+                                className="min-h-[44px] min-w-[44px] sm:min-h-7 sm:min-w-7 sm:h-7 sm:w-7 rounded-none hover:bg-muted text-muted-foreground"
                                 onClick={() => onUpdateQuantity(cartItem.cartKey || item.id, 1)}
                                 disabled={cartItem.quantity >= availableStock}
                               >
-                                <Plus className="w-3 h-3" />
+                                <Plus className="w-3 h-3" aria-hidden="true" />
                               </Button>
                             </div>
                           ) : (
                             <Button
                               type="button"
-                              size="xs"
+                              size="sm"
                               disabled={completelyEmpty}
                               onClick={() => {
                                 if (isOutOfStock && hasStockInOtherWarehouse) {
@@ -529,7 +531,7 @@ const WithdrawalPosTerminal = ({
                                   onAddToCart(item);
                                 }
                               }}
-                              className={`h-8 px-3 rounded-lg text-xs font-semibold gap-1 transition-all cursor-pointer ${
+                              className={`min-h-[44px] sm:min-h-8 sm:h-8 px-3 rounded-lg text-xs font-semibold gap-1 transition-all cursor-pointer ${
                                 isOutOfStock && hasStockInOtherWarehouse
                                   ? 'bg-blue-600 hover:bg-blue-700 text-white'
                                   : completelyEmpty
@@ -583,23 +585,24 @@ const WithdrawalPosTerminal = ({
                   setCurrentPage(p);
                   setPageInput(String(p));
                 }}
-                className="h-8 w-8 rounded-lg border-border text-foreground hover:bg-accent disabled:opacity-30 transition-all cursor-pointer shadow-2xs"
-                aria-label="Previous Page"
+                className="min-h-[44px] min-w-[44px] sm:min-h-8 sm:min-w-8 sm:h-8 sm:w-8 rounded-lg border-border text-foreground hover:bg-accent disabled:opacity-30 transition-all cursor-pointer shadow-2xs"
+                aria-label={t('common.previous', 'Previous Page')}
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               </Button>
 
               <div className="flex items-center gap-1.5 font-medium text-foreground">
                 <span>{t('common.page', 'Page')}</span>
                 <input
                   type="number"
+                  aria-label={t('common.page', 'Page')}
                   min={1}
                   max={totalPages}
                   value={pageInput}
                   onChange={handlePageInputChange}
                   onBlur={handlePageInputBlur}
                   onKeyDown={(e) => { if (e.key === 'Enter') handlePageInputBlur(); }}
-                  className="h-8 w-12 text-center font-mono text-xs font-bold rounded-lg border border-input bg-background focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-all shadow-2xs"
+                  className="h-10 sm:h-8 w-14 sm:w-12 text-center font-mono text-base sm:text-xs font-bold rounded-lg border border-input bg-background focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-all shadow-2xs"
                 />
                 <span>{t('common.of', 'of')}</span>
                 <span className="font-mono font-bold text-foreground">{totalPages}</span>
@@ -615,18 +618,19 @@ const WithdrawalPosTerminal = ({
                   setCurrentPage(p);
                   setPageInput(String(p));
                 }}
-                className="h-8 w-8 rounded-lg border-border text-foreground hover:bg-accent disabled:opacity-30 transition-all cursor-pointer shadow-2xs"
-                aria-label="Next Page"
+                className="min-h-[44px] min-w-[44px] sm:min-h-8 sm:min-w-8 sm:h-8 sm:w-8 rounded-lg border-border text-foreground hover:bg-accent disabled:opacity-30 transition-all cursor-pointer shadow-2xs"
+                aria-label={t('common.next', 'Next Page')}
               >
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </Button>
             </div>
 
             <div className="flex items-center gap-3">
               <select
+                aria-label={t('common.rowsPerPage', 'Rows per page')}
                 value={rowsPerPage}
                 onChange={(e) => setRowsPerPage(Number(e.target.value))}
-                className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs font-bold text-foreground focus:ring-2 focus:ring-indigo-500 cursor-pointer shadow-2xs transition-all"
+                className="h-10 sm:h-8 rounded-lg border border-input bg-background px-2.5 text-base sm:text-xs font-bold text-foreground focus:ring-2 focus:ring-indigo-500 cursor-pointer shadow-2xs transition-all"
               >
                 <option value={24}>{t('withdrawals.itemsPerPage', '{{count}} items/page', { count: 24 })}</option>
                 <option value={48}>{t('withdrawals.itemsPerPage', '{{count}} items/page', { count: 48 })}</option>
@@ -682,8 +686,9 @@ const WithdrawalPosTerminal = ({
                 <p className="text-[11px] font-mono opacity-90">{cart.length} {cart.length === 1 ? t('common.item', 'item') : t('common.items', 'items')} ({totalCartUnits} {totalCartUnits === 1 ? t('common.unit', 'unit') : t('common.units', 'units')})</p>
               </div>
             </div>
-            <span className="text-xs font-extrabold bg-white/20 px-3 py-1 rounded-lg">
-              {t('withdrawals.viewCartAndSubmit', 'View Cart & Submit →')}
+            <span className="text-xs font-extrabold bg-white/20 px-3 py-1 rounded-lg inline-flex items-center gap-1.5">
+              <span>{t('withdrawals.viewCartAndSubmit', 'View Cart & Submit').replace(/\s*[→←]\s*/g, '').trim()}</span>
+              <ArrowRight className="h-3.5 w-3.5 inline shrink-0" aria-hidden="true" />
             </span>
           </Button>
         </div>

@@ -203,7 +203,7 @@ const CheckoutHistoryList = ({
               placeholder={t('checkouts.searchHistoryPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 pr-8 h-9 text-xs rounded-lg bg-background"
+              className="pl-8 pr-8 h-9 text-base sm:text-xs rounded-lg bg-background"
             />
             {searchQuery && (
               <button
@@ -244,7 +244,7 @@ const CheckoutHistoryList = ({
                   )}
                 >
                   <span>{t(filter.labelKey)}</span>
-                  <span className="font-mono text-[10px] opacity-80 bg-background/60 px-1 py-0.2 rounded">{count}</span>
+                  <span className="font-mono text-[10px] opacity-80 bg-background/60 px-1 py-0.5 rounded">{count}</span>
                 </button>
               );
             })}
@@ -542,7 +542,7 @@ const CheckoutHistoryList = ({
                                 {itemName}
                               </span>
                               {serial && (
-                                <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-medium shrink-0 bg-indigo-50 dark:bg-indigo-950/40 px-1.5 py-0.2 rounded border border-indigo-200 dark:border-indigo-800">
+                                <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-medium shrink-0 bg-indigo-50 dark:bg-indigo-950/40 px-1.5 py-0.5 rounded border border-indigo-200 dark:border-indigo-800">
                                   S/N: {serial}
                                 </span>
                               )}

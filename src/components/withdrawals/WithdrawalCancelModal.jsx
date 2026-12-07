@@ -98,7 +98,7 @@ const WithdrawalCancelModal = ({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder={t('withdrawals.cancellationReasonPlaceholder', 'ระบุเหตุผลในการยกเลิกคำขอเบิกพัสดุนี้...')}
-              className="w-full text-xs rounded-lg border border-input bg-background px-3 py-2 text-foreground focus:ring-2 focus:ring-rose-500 focus:outline-none resize-none"
+              className="w-full text-base sm:text-xs rounded-lg border border-input bg-background px-3 py-2 text-foreground focus:ring-2 focus:ring-rose-500 focus:outline-none resize-none"
               disabled={isProcessing}
             />
           </div>
@@ -110,7 +110,7 @@ const WithdrawalCancelModal = ({
               size="sm"
               onClick={onClose}
               disabled={isProcessing}
-              className="text-xs rounded-lg h-9"
+              className="text-xs rounded-lg min-h-[44px] sm:min-h-9 sm:h-9"
             >
               {t('common.cancel', 'ยกเลิก')}
             </Button>
@@ -119,7 +119,7 @@ const WithdrawalCancelModal = ({
               variant="destructive"
               size="sm"
               disabled={isProcessing || !reason.trim()}
-              className="text-xs rounded-lg h-9 gap-1.5 font-semibold"
+              className="text-xs rounded-lg min-h-[44px] sm:min-h-9 sm:h-9 gap-1.5 font-semibold"
             >
               <Ban className="w-3.5 h-3.5" />
               <span>{isProcessing ? t('common.processing', 'กำลังดำเนินการ...') : t('withdrawals.confirmCancelOrder', 'ยืนยันการยกเลิก')}</span>

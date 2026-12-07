@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Play, 
+  Check,
   CheckCircle2, 
   ShoppingCart, 
   SlidersHorizontal, 
@@ -13,15 +14,27 @@ import {
   Lock,
   FileText,
   AlertTriangle,
-  Layers
+  Layers,
+  X
 } from 'lucide-react';
 import { useLandingLanguage } from '../context/LandingLanguageContext';
+import { getAppLaunchUrl } from '../utils/appUrl';
 import BaseStationTowerIcon from '../../components/icons/BaseStationTowerIcon';
 
 export default function LiveSimulatorSection() {
   const { t } = useLandingLanguage();
+  const appUrl = getAppLaunchUrl();
   const [activeSim, setActiveSim] = useState('pos'); // 'pos' | 'stock' | 'duedate' | 'sitekits'
   const [simSuccessMsg, setSimSuccessMsg] = useState('');
+  const feedbackTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimerRef.current) {
+        clearTimeout(feedbackTimerRef.current);
+      }
+    };
+  }, []);
 
   // 1. POS Simulator State
   const [posCart] = useState([
@@ -50,16 +63,33 @@ export default function LiveSimulatorSection() {
 
   const handleSimulateAction = (type) => {
     if (type === 'pos') {
-      setSimSuccessMsg(`✓ จำลองการตัดสต็อกสำเร็จ: ทำรายการ ${posCart.reduce((a, b) => a + b.qty, 0)} ชิ้น สำหรับโครงการ ${selectedProject} (PostgreSQL Row Lock สำเร็จใน 32ms)`);
+      const totalQty = posCart.reduce((a, b) => a + b.qty, 0);
+      setSimSuccessMsg(
+        (t.simulator.posSuccess || 'Atomic deduction simulated: {{qty}} units for {{project}} (PostgreSQL Row Lock in 32ms)')
+          .replace('{{qty}}', String(totalQty))
+          .replace('{{project}}', selectedProject)
+      );
     } else if (type === 'stock') {
       const diff = Number(newTargetStock) - stockItem.current;
-      setSimSuccessMsg(`✓ บันทึกการปรับยอดสต็อกสำเร็จ: ${stockItem.current} ➔ ${newTargetStock} (${diff > 0 ? `+${diff}` : diff} ชิ้น) | บันทึกประวัติและ Audit Trail เรียบร้อย`);
+      const diffText = diff > 0 ? `+${diff}` : String(diff);
+      setSimSuccessMsg(
+        (t.simulator.stockSuccess || 'Stock adjustment logged: {{from}} to {{to}} ({{diff}} units) with full Audit Trail')
+          .replace('{{from}}', String(stockItem.current))
+          .replace('{{to}}', String(newTargetStock))
+          .replace('{{diff}}', diffText)
+      );
     } else if (type === 'duedate') {
       setLoanStatus('NORMAL');
       setCurrentDueDate(selectedNewDueDate);
-      setSimSuccessMsg(`✓ ขยายกำหนดวันส่งคืนสำเร็จเป็น ${selectedNewDueDate}: สถานะพัสดุเปลี่ยนจาก Overdue เป็น Active โดยอัตโนมัติ`);
+      setSimSuccessMsg(
+        (t.simulator.dueDateSuccess || 'Due date extended to {{date}}: status recalculated from Overdue to Active automatically')
+          .replace('{{date}}', selectedNewDueDate)
+      );
     }
-    setTimeout(() => {
+    if (feedbackTimerRef.current) {
+      clearTimeout(feedbackTimerRef.current);
+    }
+    feedbackTimerRef.current = setTimeout(() => {
       setSimSuccessMsg('');
     }, 6000);
   };
@@ -163,20 +193,20 @@ export default function LiveSimulatorSection() {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/10">
                       <div>
                         <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                          <ShoppingCart className="w-5 h-5 text-emerald-400" />
+                          <ShoppingCart className="w-5 h-5 text-emerald-400" aria-hidden="true" />
                           <span>POS Rapid Dispatch Terminal</span>
                         </h3>
-                        <p className="text-xs text-zinc-400">จำลองการเลือกรายการเบิกจ่ายและทดสอบ Row-Locking</p>
+                        <p className="text-xs text-zinc-400">{t.simulator.posSubtitle || 'Simulate dispatch cart selection and PostgreSQL row-locking'}</p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <label htmlFor="sim-pos-project" className="text-xs text-zinc-400 font-medium">โครงการ:</label>
+                        <label htmlFor="sim-pos-project" className="text-xs text-zinc-400 font-medium">{t.simulator.projectLabel || 'Project:'}</label>
                         <select
                           id="sim-pos-project"
                           value={selectedProject}
                           onChange={(e) => setSelectedProject(e.target.value)}
-                          className="bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1 text-xs text-emerald-400 font-semibold focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none focus:outline-none cursor-pointer"
+                          className="bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1.5 text-base sm:text-xs text-emerald-400 font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none cursor-pointer"
                         >
-                          <option value="USO Net Phase 3">USO Net Phase 3 (สวทช.)</option>
+                          <option value="USO Net Phase 3">USO Net Phase 3</option>
                           <option value="DOPA Smart District">DOPA Smart District</option>
                           <option value="CCTV Highway Central">CCTV Highway Central</option>
                         </select>
@@ -187,7 +217,7 @@ export default function LiveSimulatorSection() {
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
                       {/* Items Table */}
                       <div className="lg:col-span-7 space-y-2">
-                        <span className="text-xs font-semibold text-zinc-300">รายการในตะกร้าเบิกจ่าย:</span>
+                        <span className="text-xs font-semibold text-zinc-300">{t.simulator.cartItemsLabel || 'Items in Dispatch Cart:'}</span>
                         {posCart.map((item) => (
                           <div
                             key={item.id}
@@ -195,7 +225,7 @@ export default function LiveSimulatorSection() {
                           >
                             <div>
                               <div className="font-semibold text-white">{item.name}</div>
-                              <div className="text-[11px] text-zinc-400 font-mono">SKU: {item.sku} · สต็อกคงเหลือ: {item.stock} ชิ้น</div>
+                              <div className="text-[11px] text-zinc-400 font-mono">SKU: {item.sku} · {t.simulator.stockAvailable || 'Available'}: {item.stock} {t.hero.mockupUnits || 'units'}</div>
                             </div>
                             <div className="flex items-center gap-2">
                               <div className="flex items-center gap-1.5 bg-zinc-950 px-2 py-1 rounded-lg border border-white/10 font-mono font-bold">
@@ -231,7 +261,7 @@ export default function LiveSimulatorSection() {
                         >
                           <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
                             <div className="inline-flex items-center gap-1.5 text-[10px] font-mono text-emerald-400">
-                              <Lock className={`w-3.5 h-3.5 ${simSuccessMsg ? 'animate-pulse' : ''}`} />
+                              <Lock className={`w-3.5 h-3.5 ${simSuccessMsg ? 'motion-safe:animate-pulse' : ''}`} aria-hidden="true" />
                               <span>SELECT ... FOR UPDATE</span>
                             </div>
                             <span
@@ -298,52 +328,52 @@ export default function LiveSimulatorSection() {
                       <button
                         type="button"
                         onClick={() => handleSimulateAction('pos')}
-                        className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-zinc-950 font-bold text-xs shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer"
+                        className="w-full sm:w-auto px-6 py-2.5 min-h-[44px] sm:min-h-0 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs shadow-lg shadow-primary/20 flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <Play className="w-4 h-4" />
-                        <span>จำลองการเบิกจ่าย & ออกใบเบิก PDF</span>
+                        <Play className="w-4 h-4" aria-hidden="true" />
+                        <span>{t.simulator.posActionBtn || 'Simulate Dispatch & Issue PDF'}</span>
                       </button>
                     </div>
                   </div>
                 )}
 
-                {/* Sim 2: Current Stock Adjustment (v1.3.0) */}
+                {/* Sim 2: Current Stock Adjustment */}
                 {activeSim === 'stock' && (
                   <div className="space-y-6">
                     <div className="flex items-center justify-between pb-4 border-b border-white/10">
                       <div>
                         <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                          <SlidersHorizontal className="w-5 h-5 text-emerald-400" />
+                          <SlidersHorizontal className="w-5 h-5 text-emerald-400" aria-hidden="true" />
                           <span>Current Stock Adjustment Simulator</span>
                         </h3>
-                        <p className="text-xs text-zinc-400">จำลองการปรับยอดสต็อกคงเหลือพร้อมบันทึก Audit Log</p>
+                        <p className="text-xs text-zinc-400">{t.simulator.stockSubtitle || 'Simulate direct inventory adjustment with immutable Audit Log'}</p>
                       </div>
                       <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold">
-                        v1.3.0 FEATURE
+                        AUDIT LOGGED
                       </span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="p-4 rounded-xl bg-zinc-900/60 border border-white/5 space-y-1">
-                        <span className="text-[11px] text-zinc-400">รายการวัสดุ Master</span>
+                        <span className="text-[11px] text-zinc-400">{t.simulator.masterItemLabel || 'Master Catalog Item'}</span>
                         <div className="text-sm font-bold text-white">{stockItem.name}</div>
                         <div className="text-xs font-mono text-zinc-400">SKU: {stockItem.sku}</div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
                         <div className="p-4 rounded-xl bg-zinc-900/60 border border-white/5">
-                          <span className="text-[11px] text-zinc-400">ยอดสต็อกเดิม</span>
-                          <div className="text-xl font-bold font-mono text-zinc-300">{stockItem.current} ชิ้น</div>
+                          <span className="text-[11px] text-zinc-400">{t.simulator.currentStockLabel || 'Current Stock'}</span>
+                          <div className="text-xl font-bold font-mono text-zinc-300">{stockItem.current} {t.hero.mockupUnits || 'units'}</div>
                         </div>
                         <div className="p-4 rounded-xl bg-emerald-950/30 border border-emerald-500/30 space-y-1">
-                          <label htmlFor="sim-stock-target" className="text-[11px] font-bold text-emerald-400 block">ยอดสต็อกใหม่</label>
+                          <label htmlFor="sim-stock-target" className="text-[11px] font-bold text-emerald-400 block">{t.simulator.newStockLabel || 'New Target Stock'}</label>
                           <input
                             id="sim-stock-target"
                             type="number"
                             min="0"
                             value={newTargetStock}
                             onChange={(e) => setNewTargetStock(e.target.value)}
-                            className="w-full bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1 text-sm font-bold font-mono text-white focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none focus:outline-none focus:border-emerald-400"
+                            className="w-full bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1 text-base sm:text-sm font-bold font-mono text-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                           />
                         </div>
                       </div>
@@ -351,44 +381,48 @@ export default function LiveSimulatorSection() {
 
                     <div className="p-3 rounded-xl bg-zinc-900/40 border border-white/5 space-y-1">
                       <label htmlFor="sim-stock-reason" className="text-xs font-semibold text-zinc-300 flex items-center gap-1">
-                        <FileEdit className="w-3.5 h-3.5 text-emerald-400" />
-                        <span>เหตุผลในการปรับปรุงยอดสต็อก (Mandatory Reason) *</span>
+                        <FileEdit className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+                        <span>{t.simulator.adjustReasonLabel || 'Mandatory Adjustment Reason *'}</span>
                       </label>
                       <input
                         id="sim-stock-reason"
                         type="text"
                         value={adjustReason}
                         onChange={(e) => setAdjustReason(e.target.value)}
-                        className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-zinc-200 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none focus:outline-none focus:border-emerald-400"
+                        className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-1.5 text-base sm:text-xs text-zinc-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                       />
                     </div>
 
                     <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-white/10">
                       <div className="text-xs font-mono text-zinc-400">
-                        ผลต่างสต็อก: <span className="text-emerald-400 font-bold">+{Number(newTargetStock || 0) - stockItem.current} ชิ้น</span>
+                        {t.simulator.stockDeltaLabel || 'Stock Delta:'}{' '}
+                        <span className="text-emerald-400 font-bold">
+                          {Number(newTargetStock || 0) - stockItem.current >= 0 ? '+' : ''}
+                          {Number(newTargetStock || 0) - stockItem.current} {t.hero.mockupUnits || 'units'}
+                        </span>
                       </div>
                       <button
                         type="button"
                         onClick={() => handleSimulateAction('stock')}
-                        className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-zinc-950 font-bold text-xs shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer"
+                        className="w-full sm:w-auto px-6 py-2.5 min-h-[44px] sm:min-h-0 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs shadow-lg shadow-primary/20 flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <Play className="w-4 h-4" />
-                        <span>บันทึกปรับยอดสต็อก & Audit Log</span>
+                        <Play className="w-4 h-4" aria-hidden="true" />
+                        <span>{t.simulator.stockActionBtn || 'Save Stock Adjustment & Audit Log'}</span>
                       </button>
                     </div>
                   </div>
                 )}
 
-                {/* Sim 3: Return Due Date Extension (v1.2.0) */}
+                {/* Sim 3: Return Due Date Extension */}
                 {activeSim === 'duedate' && (
                   <div className="space-y-6">
                     <div className="flex items-center justify-between pb-4 border-b border-white/10">
                       <div>
                         <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                          <CalendarClock className="w-5 h-5 text-amber-400" />
+                          <CalendarClock className="w-5 h-5 text-amber-400" aria-hidden="true" />
                           <span>Return Due Date Extension Simulator</span>
                         </h3>
-                        <p className="text-xs text-zinc-400">จำลองการขยายกำหนดวันส่งคืนพัสดุและคำนวณสถานะ Realtime</p>
+                        <p className="text-xs text-zinc-400">{t.simulator.dueDateSubtitle || 'Simulate return due date extension with realtime status recalculation'}</p>
                       </div>
                       <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold ${
                         loanStatus === 'OVERDUE'
@@ -400,58 +434,62 @@ export default function LiveSimulatorSection() {
                     </div>
 
                     <div className="p-4 rounded-xl bg-zinc-900/60 border border-white/5 space-y-2 text-xs">
-                      <div className="flex justify-between">
-                        <span className="text-zinc-400">เครื่องมือที่ยืม:</span>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-zinc-400">{t.simulator.borrowedToolLabel || 'Borrowed Equipment:'}</span>
                         <span className="text-white font-bold">Fluke DSX-8000 CableAnalyzer Set</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-zinc-400">ผู้ยืม:</span>
-                        <span className="text-zinc-200">นายสมศักดิ์ นิลรัตน์ (วิศวกรโครงข่าย)</span>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-zinc-400">{t.simulator.borrowerLabel || 'Borrower:'}</span>
+                        <span className="text-zinc-200">{t.simulator.borrowerSample || 'Somsak N. (Field Engineer)'}</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-zinc-400">กำหนดคืนเดิม:</span>
-                        <span className="text-rose-400 font-mono font-bold">{currentDueDate} ({loanStatus === 'OVERDUE' ? 'เกินกำหนดแล้ว' : 'ปกติ'})</span>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-zinc-400">{t.simulator.originalDueLabel || 'Original Due Date:'}</span>
+                        <span className="text-rose-400 font-mono font-bold">
+                          {currentDueDate} ({loanStatus === 'OVERDUE' ? (t.simulator.statusOverdue || 'Overdue') : (t.simulator.statusNormal || 'Active')})
+                        </span>
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <label htmlFor="sim-due-date" className="text-xs font-semibold text-zinc-300 block">เลือกกำหนดส่งคืนใหม่ (New Due Date):</label>
+                      <label htmlFor="sim-due-date" className="text-xs font-semibold text-zinc-300 block">{t.simulator.newDueDateLabel || 'Select New Due Date:'}</label>
                       <div className="flex flex-wrap gap-2">
                         <input
                           id="sim-due-date"
                           type="date"
                           value={selectedNewDueDate}
                           onChange={(e) => setSelectedNewDueDate(e.target.value)}
-                          className="bg-zinc-900 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white font-mono flex-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none focus:outline-none"
+                          className="bg-zinc-900 border border-white/10 rounded-lg px-3 py-1.5 text-base sm:text-xs text-white font-mono flex-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                         />
                         <button
                           type="button"
                           onClick={() => setSelectedNewDueDate('2026-09-05')}
-                          className="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-mono text-zinc-200 border border-white/10 cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-mono text-zinc-200 border border-white/10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                          +7 วัน
+                          +7d
                         </button>
                         <button
                           type="button"
                           onClick={() => setSelectedNewDueDate('2026-09-25')}
-                          className="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-mono text-zinc-200 border border-white/10 cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-mono text-zinc-200 border border-white/10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                          +30 วัน
+                          +30d
                         </button>
                       </div>
                     </div>
 
                     <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-white/10">
-                      <div className="text-xs font-mono text-emerald-400">
-                        Auto-recalculation: Overdue ➔ Active
+                      <div className="text-xs font-mono text-emerald-400 inline-flex items-center gap-1.5">
+                        <span>Auto-recalculation: Overdue</span>
+                        <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>Active</span>
                       </div>
                       <button
                         type="button"
                         onClick={() => handleSimulateAction('duedate')}
-                        className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-zinc-950 font-bold text-xs shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer"
+                        className="w-full sm:w-auto px-6 py-2.5 min-h-[44px] sm:min-h-0 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs shadow-lg shadow-primary/20 flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <Play className="w-4 h-4" />
-                        <span>บันทึกการขยายเวลาคืน</span>
+                        <Play className="w-4 h-4" aria-hidden="true" />
+                        <span>{t.simulator.dueDateActionBtn || 'Confirm Due Date Extension'}</span>
                       </button>
                     </div>
                   </div>
@@ -468,13 +506,13 @@ export default function LiveSimulatorSection() {
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
                         <div>
                           <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                            <PackageCheck className="w-5 h-5 text-blue-400" />
+                            <PackageCheck className="w-5 h-5 text-blue-400" aria-hidden="true" />
                             <span>Site Kits BOM Readiness Engine</span>
                           </h3>
-                          <p className="text-xs text-zinc-400">คำนวณชุดติดตั้งไซต์งานและวิเคราะห์สต็อกที่เป็นคอขวด</p>
+                          <p className="text-xs text-zinc-400">{t.simulator.siteKitsSubtitle || 'Calculate installation kits by BOM formula and detect bottlenecks'}</p>
                         </div>
                         <div className="flex items-center gap-2">
-                          <label htmlFor="sim-site-count" className="text-xs text-zinc-400 font-medium">จำนวนไซต์งานที่ต้องการ:</label>
+                          <label htmlFor="sim-site-count" className="text-xs text-zinc-400 font-medium">{t.simulator.targetSitesLabel || 'Target Sites:'}</label>
                           <input
                             id="sim-site-count"
                             type="number"
@@ -482,7 +520,7 @@ export default function LiveSimulatorSection() {
                             max="10"
                             value={targetSitesCount}
                             onChange={(e) => setTargetSitesCount(Number(e.target.value) || 1)}
-                            className="w-16 bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1 text-xs text-blue-400 font-bold font-mono focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none focus:outline-none"
+                            className="w-20 bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1 text-base sm:text-xs text-blue-400 font-bold font-mono focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                           />
                         </div>
                       </div>
@@ -490,7 +528,9 @@ export default function LiveSimulatorSection() {
                       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
                         {/* Left 7 columns: BOM item rows */}
                         <div className="lg:col-span-7 space-y-2">
-                          <span className="text-xs font-semibold text-zinc-300">วิเคราะห์พัสดุตามสูตร BOM สำหรับ {targetSitesCount} ไซต์:</span>
+                          <span className="text-xs font-semibold text-zinc-300">
+                            {(t.simulator.bomBreakdownLabel || 'BOM breakdown for {{count}} site(s):').replace('{{count}}', String(targetSitesCount))}
+                          </span>
                           {kitItems.map((item) => {
                             const totalNeeded = item.neededPerSite * targetSitesCount;
                             const isEnough = item.availableStock >= totalNeeded;
@@ -503,16 +543,29 @@ export default function LiveSimulatorSection() {
                               >
                                 <div>
                                   <div className="font-semibold text-white">{item.name}</div>
-                                  <div className="text-[11px] text-zinc-400">สูตร: {item.neededPerSite} ชิ้น/ไซต์ · ต้องการรวม: <span className="text-white font-mono font-bold">{totalNeeded}</span> ชิ้น</div>
+                                  <div className="text-[11px] text-zinc-400">
+                                    {t.simulator.formulaLabel || 'Formula'}: {item.neededPerSite}/{t.simulator.siteUnit || 'site'} · {t.simulator.requiredTotalLabel || 'Required'}:{' '}
+                                    <span className="text-white font-mono font-bold">{totalNeeded}</span>
+                                  </div>
                                 </div>
                                 <div className="text-right font-mono">
-                                  <span className="text-[11px] text-zinc-400 block">คงเหลือ: {item.availableStock} ชิ้น</span>
-                                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                                  <span className="text-[11px] text-zinc-400 block">{t.simulator.stockAvailable || 'Available'}: {item.availableStock}</span>
+                                  <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded ${
                                     isEnough 
                                       ? 'bg-emerald-500/20 text-emerald-300' 
                                       : 'bg-rose-500/20 text-rose-300'
                                   }`}>
-                                    {isEnough ? '✓ สต็อกพร้อม' : '✕ สต็อกไม่พอ'}
+                                    {isEnough ? (
+                                      <>
+                                        <Check className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                        <span>{t.simulator.stockReadyBadge || 'Stock Ready'}</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <X className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                        <span>{t.simulator.stockShortBadge || 'Insufficient'}</span>
+                                      </>
+                                    )}
                                   </span>
                                 </div>
                               </div>
@@ -553,7 +606,7 @@ export default function LiveSimulatorSection() {
                                 className={`inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${
                                   allBomReady
                                     ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                                    : 'bg-rose-500/15 text-rose-300 border-rose-500/40 animate-pulse'
+                                    : 'bg-rose-500/15 text-rose-300 border-rose-500/40 motion-safe:animate-pulse'
                                 }`}
                               >
                                 {!allBomReady && <AlertTriangle className="w-3 h-3" />}
@@ -629,14 +682,15 @@ export default function LiveSimulatorSection() {
 
                       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-white/10 text-xs">
                         <div className="text-zinc-400">
-                          สต็อกปัจจุบันสามารถประกอบชุดติดตั้งได้สูงสุด: <span className="text-emerald-400 font-bold font-mono">3 ไซต์</span>
+                          {t.simulator.maxSitesReadyLabel || 'Current stock can assemble up to:'}{' '}
+                          <span className="text-emerald-400 font-bold font-mono">3 {t.simulator.sitesUnit || 'sites'}</span>
                         </div>
                         <a
-                          href="https://stockflowth.online"
-                          className="px-5 py-2 rounded-xl bg-blue-500 hover:bg-blue-400 text-white font-semibold text-xs shadow-lg shadow-blue-500/20 transition-all flex items-center gap-1.5"
+                          href={appUrl}
+                          className="px-5 py-2.5 min-h-[44px] sm:min-h-0 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-lg shadow-primary/20 transition-all flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                          <span>สร้างชุดเบิกไซต์งานจริง</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
+                          <span>{t.simulator.createSiteKitBtn || 'Create Real Site Kit Order'}</span>
+                          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                         </a>
                       </div>
                     </div>

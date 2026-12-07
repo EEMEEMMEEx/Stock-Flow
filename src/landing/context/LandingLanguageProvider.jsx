@@ -31,8 +31,9 @@ export const LandingLanguageProvider = ({ children }) => {
     }
   };
 
-  const rawT = landingTranslations[lang] || landingTranslations.th;
-  const fallbackT = landingTranslations.th;
+  const rawT = landingTranslations[lang] || landingTranslations.en;
+  // Non-Thai locales gracefully fall back to English (never Thai) for missing keys
+  const fallbackT = lang === 'th' ? landingTranslations.th : landingTranslations.en;
 
   // Safe recursive fallback proxy so any missing translation key gracefully resolves to Thai fallback
   const createSafeProxy = (current, fallback) => {

@@ -286,7 +286,7 @@ const CheckoutActiveList = ({
               placeholder={t('checkouts.searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 h-9 text-xs rounded-lg"
+              className="pl-8 h-9 text-base sm:text-xs rounded-lg"
             />
           </div>
         </CardHeader>

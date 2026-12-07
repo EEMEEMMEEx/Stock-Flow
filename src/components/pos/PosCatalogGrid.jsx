@@ -105,7 +105,7 @@ const PosCatalogGrid = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             disabled={disabled}
-            className="pl-8 pr-8 h-9 text-xs rounded-lg"
+            className="pl-8 pr-8 h-10 sm:h-9 text-base sm:text-xs rounded-lg"
           />
           {searchQuery && (
             <button
@@ -130,7 +130,7 @@ const PosCatalogGrid = ({
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
               disabled={disabled}
-              className="flex h-9 w-full rounded-lg border border-input bg-background pl-8 pr-2.5 text-xs text-foreground shadow-2xs outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+              className="flex h-10 sm:h-9 w-full rounded-lg border border-input bg-background pl-8 pr-2.5 text-base sm:text-xs text-foreground shadow-2xs outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             >
               <option value="all">{t('items.allCategories', 'All Categories')}</option>
               {categories.map((cat) => (
@@ -161,7 +161,7 @@ const PosCatalogGrid = ({
                 disabled={disabled}
                 aria-pressed={active}
                 onClick={() => setStockFilter(opt.id)}
-                className="h-8 sm:h-7 px-2.5 text-[11px] rounded-lg cursor-pointer"
+                className="min-h-[44px] sm:min-h-7 sm:h-7 px-2.5 text-[11px] rounded-lg cursor-pointer"
               >
                 {opt.label}
               </Button>
@@ -173,7 +173,7 @@ const PosCatalogGrid = ({
               size="sm"
               variant="ghost"
               onClick={handleResetFilters}
-              className="h-8 sm:h-7 px-2 text-[11px] text-muted-foreground hover:text-foreground cursor-pointer"
+              className="min-h-[44px] sm:min-h-7 sm:h-7 px-2 text-[11px] text-muted-foreground hover:text-foreground cursor-pointer"
             >
               {t('common.reset', 'Reset')}
             </Button>
