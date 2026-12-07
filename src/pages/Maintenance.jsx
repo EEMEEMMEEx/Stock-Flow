@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { format } from 'date-fns';
 import { Wrench, Clock, RefreshCw, LogIn, LogOut, ShieldAlert } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -13,12 +14,14 @@ const Maintenance = () => {
   const { maintenance, refreshMaintenance } = useMaintenance();
   const { t } = useTranslation();
   const [checking, setChecking] = useState(false);
+  const [lastCheckedAt, setLastCheckedAt] = useState(null);
 
   const handleRefresh = async () => {
     setChecking(true);
     try {
       await refreshMaintenance();
     } finally {
+      setLastCheckedAt(new Date());
       setChecking(false);
     }
   };
@@ -99,6 +102,15 @@ const Maintenance = () => {
               </Button>
             )}
           </div>
+
+          {lastCheckedAt && (
+            <p role="status" aria-live="polite" className="text-center text-xs text-muted-foreground tabular-nums">
+              {t('maintenance.lastChecked', {
+                time: format(lastCheckedAt, 'HH:mm:ss'),
+                defaultValue: `Last checked: ${format(lastCheckedAt, 'HH:mm:ss')}`
+              })}
+            </p>
+          )}
 
           <p className="text-center text-xs text-muted-foreground pt-2">
             {t('maintenance.superOnlyNote', 'Only System Administrator (SUPER) can access the system during maintenance.')}

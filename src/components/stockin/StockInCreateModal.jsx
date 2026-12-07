@@ -422,7 +422,7 @@ export const StockInCreateModal = ({
                     value={formData.supplier || ''}
                     onChange={(e) => onChangeFormField?.('supplier', e.target.value)}
                     placeholder={t('stockIn.workflow.supplierPlaceholder')}
-                    className="h-9 text-sm rounded-md bg-background"
+                    className="h-10 sm:h-9 text-base sm:text-sm rounded-md bg-background"
                   />
                   <span className="text-[11px] text-muted-foreground block">
                     {t('stockIn.manualDialog.supplierSyncHint')}
@@ -435,7 +435,7 @@ export const StockInCreateModal = ({
                     value={formData.po_number || ''}
                     onChange={(e) => onChangeFormField?.('po_number', e.target.value)}
                     placeholder={t('stockIn.workflow.poPlaceholder')}
-                    className="h-9 text-sm font-mono rounded-md bg-background"
+                    className="h-10 sm:h-9 text-base sm:text-sm font-mono rounded-md bg-background"
                   />
                 </label>
 
@@ -445,7 +445,7 @@ export const StockInCreateModal = ({
                     value={formData.notes || ''}
                     onChange={(e) => onChangeFormField?.('notes', e.target.value)}
                     placeholder={t('stockIn.workflow.notesPlaceholder')}
-                    className="h-9 text-sm rounded-md bg-background"
+                    className="h-10 sm:h-9 text-base sm:text-sm rounded-md bg-background"
                   />
                 </label>
               </div>
@@ -461,7 +461,7 @@ export const StockInCreateModal = ({
                       size="sm"
                       variant="outline"
                       onClick={onQuickFilterAllWarehouses}
-                      className="h-8 px-2.5 text-xs rounded-md font-medium cursor-pointer"
+                      className="min-h-[44px] sm:min-h-8 sm:h-8 px-2.5 text-xs rounded-md font-medium cursor-pointer"
                     >
                       {t('stockIn.qtySourceTotal')}
                     </Button>
@@ -472,7 +472,7 @@ export const StockInCreateModal = ({
                         size="sm"
                         variant="outline"
                         onClick={() => onQuickFilterWarehouse?.(wh)}
-                        className="h-8 px-2.5 text-xs rounded-md font-medium cursor-pointer"
+                        className="min-h-[44px] sm:min-h-8 sm:h-8 px-2.5 text-xs rounded-md font-medium cursor-pointer"
                       >
                         {wh}
                       </Button>
@@ -487,7 +487,7 @@ export const StockInCreateModal = ({
               <div className="rounded-lg border border-border bg-muted/30 p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-medium text-foreground">
-                    <Paperclip className="w-4 h-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
+                    <Paperclip className="w-4 h-4 text-muted-foreground shrink-0" strokeWidth={1.5} aria-hidden="true" />
                     <span>{t('stockIn.attachments.title')}</span>
                     <span className="font-mono tabular-nums text-muted-foreground">
                       {attachments.length}/{MAX_ATTACHMENTS}
@@ -497,6 +497,7 @@ export const StockInCreateModal = ({
                     <input
                       ref={attachmentInputRef}
                       type="file"
+                      aria-label={t('stockIn.attachments.uploadBtn')}
                       multiple
                       accept=".pdf,.jpg,.jpeg,.png,.webp,.csv,.xlsx"
                       className="hidden"
@@ -508,7 +509,7 @@ export const StockInCreateModal = ({
                       size="sm"
                       disabled={isUploadingAttachment || attachments.length >= MAX_ATTACHMENTS}
                       onClick={() => attachmentInputRef.current?.click()}
-                      className="h-8 text-xs gap-1.5 rounded-md font-medium cursor-pointer"
+                      className="min-h-[44px] sm:min-h-8 sm:h-8 text-xs gap-1.5 rounded-md font-medium cursor-pointer"
                     >
                       {isUploadingAttachment ? (
                         <>
@@ -556,20 +557,20 @@ export const StockInCreateModal = ({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-8 text-xs gap-1.5 rounded-md font-medium cursor-pointer"
+                    className="min-h-[44px] sm:min-h-8 sm:h-8 text-xs gap-1.5 rounded-md font-medium cursor-pointer"
                     onClick={onDownloadCsvTemplate}
                   >
-                    <Download className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
+                    <Download className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
                     <span>{t('stockIn.workflow.downloadTemplate')}</span>
                   </Button>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-8 text-xs gap-1.5 rounded-md font-medium cursor-pointer"
+                    className="min-h-[44px] sm:min-h-8 sm:h-8 text-xs gap-1.5 rounded-md font-medium cursor-pointer"
                     onClick={onTriggerFileImport}
                   >
-                    <Upload className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
+                    <Upload className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
                     <span>{t('stockIn.csvImport.selectFile')}</span>
                   </Button>
                 </div>
@@ -593,17 +594,17 @@ export const StockInCreateModal = ({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-9 sm:h-8 text-xs gap-1.5 px-3 rounded-md font-medium cursor-pointer"
+                    className="min-h-[44px] sm:min-h-8 sm:h-8 text-xs gap-1.5 px-3 rounded-md font-medium cursor-pointer"
                     onClick={() => onAddLineItem?.('PARENT')}
                   >
-                    <Plus className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
+                    <Plus className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
                     <span>{t('stockIn.manualDialog.addParentItem')}</span>
                   </Button>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-9 sm:h-8 text-xs gap-1.5 px-3 rounded-md font-medium cursor-pointer"
+                    className="min-h-[44px] sm:min-h-8 sm:h-8 text-xs gap-1.5 px-3 rounded-md font-medium cursor-pointer"
                     onClick={() => {
                       const lastParent = lineItems
                         .slice()
@@ -675,7 +676,7 @@ export const StockInCreateModal = ({
                                 onChange={(e) =>
                                   onUpdateLineItem?.(row.tempId, 'item_type', e.target.value)
                                 }
-                                className="h-9 w-full rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground cursor-pointer focus:outline-none focus:ring-1 focus:ring-ring"
+                                className="h-10 sm:h-9 w-full rounded-md border border-border bg-background px-2 text-base sm:text-xs font-medium text-foreground cursor-pointer focus:outline-none focus:ring-1 focus:ring-ring"
                               >
                                 <option value="PARENT">{t('stockIn.manualDialog.typeParent')}</option>
                                 <option value="CHILD">{t('stockIn.manualDialog.typeChild')}</option>
@@ -711,7 +712,7 @@ export const StockInCreateModal = ({
                                 onChange={(e) =>
                                   onUpdateLineItem?.(row.tempId, 'sku', e.target.value)
                                 }
-                                className="h-9 text-xs font-mono rounded-md bg-background"
+                                className="h-10 sm:h-9 text-base sm:text-xs font-mono rounded-md bg-background"
                               />
 
                               <Input
@@ -721,7 +722,7 @@ export const StockInCreateModal = ({
                                 onChange={(e) =>
                                   onUpdateLineItem?.(row.tempId, 'model', e.target.value)
                                 }
-                                className="h-9 text-sm rounded-md bg-background"
+                                className="h-10 sm:h-9 text-base sm:text-sm rounded-md bg-background"
                               />
 
                               <Input
@@ -733,7 +734,7 @@ export const StockInCreateModal = ({
                                 onChange={(e) =>
                                   onUpdateLineItem?.(row.tempId, 'quantity', e.target.value)
                                 }
-                                className="h-9 text-right text-sm font-medium tabular-nums rounded-md bg-background [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                className="h-10 sm:h-9 text-right text-base sm:text-sm font-medium tabular-nums rounded-md bg-background [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                               />
 
                               <div className="flex items-center justify-end gap-1">
@@ -741,15 +742,16 @@ export const StockInCreateModal = ({
                                   type="button"
                                   variant="ghost"
                                   size="icon"
+                                  aria-expanded={expanded}
                                   onClick={() => toggleRowExpanded(row, rowIndex)}
                                   aria-label={t('stockIn.manualDialog.extraDetails')}
                                   title={t('stockIn.manualDialog.extraDetails')}
-                                  className="h-8 w-8 text-muted-foreground hover:text-foreground rounded-md cursor-pointer"
+                                  className="min-h-[44px] min-w-[44px] sm:min-h-8 sm:min-w-8 sm:h-8 sm:w-8 text-muted-foreground hover:text-foreground rounded-md cursor-pointer"
                                 >
                                   {expanded ? (
-                                    <ChevronUp className="w-4 h-4" strokeWidth={1.5} />
+                                    <ChevronUp className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
                                   ) : (
-                                    <ChevronDown className="w-4 h-4" strokeWidth={1.5} />
+                                    <ChevronDown className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
                                   )}
                                 </Button>
                                 <Button
@@ -758,9 +760,9 @@ export const StockInCreateModal = ({
                                   size="icon"
                                   onClick={() => onRemoveLineItem?.(row.tempId)}
                                   aria-label={t('common.delete')}
-                                  className="h-8 w-8 text-muted-foreground hover:text-destructive rounded-md cursor-pointer"
+                                  className="min-h-[44px] min-w-[44px] sm:min-h-8 sm:min-w-8 sm:h-8 sm:w-8 text-muted-foreground hover:text-destructive rounded-md cursor-pointer"
                                 >
-                                  <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                                  <Trash2 className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
                                 </Button>
                               </div>
                             </div>
@@ -793,6 +795,7 @@ export const StockInCreateModal = ({
                                         {t('stockIn.csvImport.fields.parent_sku')}
                                       </span>
                                       <Input
+                                        aria-label={t('stockIn.csvImport.fields.parent_sku')}
                                         placeholder={t('stockIn.csvImport.fields.parent_sku')}
                                         value={row.parent_sku}
                                         onChange={(e) =>
@@ -802,7 +805,7 @@ export const StockInCreateModal = ({
                                             e.target.value
                                           )
                                         }
-                                        className="h-8 text-xs font-mono rounded-md bg-background"
+                                        className="h-10 sm:h-8 text-base sm:text-xs font-mono rounded-md bg-background"
                                       />
                                     </label>
                                   )}
@@ -812,12 +815,13 @@ export const StockInCreateModal = ({
                                       {t('stockIn.csvImport.fields.unit')}
                                     </span>
                                     <Input
+                                      aria-label={t('stockIn.csvImport.fields.unit')}
                                       placeholder={t('common.defaultUnit', 'ชิ้น')}
                                       value={row.unit || ''}
                                       onChange={(e) =>
                                         onUpdateLineItem?.(row.tempId, 'unit', e.target.value)
                                       }
-                                      className="h-8 text-xs rounded-md bg-background"
+                                      className="h-10 sm:h-8 text-base sm:text-xs rounded-md bg-background"
                                     />
                                   </label>
 
@@ -826,6 +830,7 @@ export const StockInCreateModal = ({
                                       {t('stockIn.csvImport.fields.part_number')}
                                     </span>
                                     <Input
+                                      aria-label={t('stockIn.csvImport.fields.part_number')}
                                       placeholder="Part No."
                                       value={row.part_number}
                                       onChange={(e) =>
@@ -835,7 +840,7 @@ export const StockInCreateModal = ({
                                           e.target.value
                                         )
                                       }
-                                      className="h-8 text-xs font-mono rounded-md bg-background"
+                                      className="h-10 sm:h-8 text-base sm:text-xs font-mono rounded-md bg-background"
                                     />
                                   </label>
 
@@ -844,12 +849,13 @@ export const StockInCreateModal = ({
                                       {t('stockIn.csvImport.fields.notes')}
                                     </span>
                                     <Input
+                                      aria-label={t('stockIn.csvImport.fields.notes')}
                                       placeholder={t('stockIn.csvImport.fields.notes')}
                                       value={row.notes}
                                       onChange={(e) =>
                                         onUpdateLineItem?.(row.tempId, 'notes', e.target.value)
                                       }
-                                      className="h-8 text-xs rounded-md bg-background"
+                                      className="h-10 sm:h-8 text-base sm:text-xs rounded-md bg-background"
                                     />
                                   </label>
                                 </div>
@@ -881,7 +887,7 @@ export const StockInCreateModal = ({
                                         onChange={(e) =>
                                           onUpdateLineItem?.(row.tempId, 'source', e.target.value)
                                         }
-                                        className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs text-foreground cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-1 focus:ring-ring"
+                                        className="h-10 sm:h-8 w-full rounded-md border border-input bg-background px-2 text-base sm:text-xs text-foreground cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-1 focus:ring-ring"
                                       >
                                         <option value="">{t('items.dialogs.selectSource')}</option>
                                         <option value="Local">{t('items.sources.local')}</option>
@@ -920,7 +926,7 @@ export const StockInCreateModal = ({
                                             e.target.value
                                           )
                                         }
-                                        className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs text-foreground cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-1 focus:ring-ring"
+                                        className="h-10 sm:h-8 w-full rounded-md border border-input bg-background px-2 text-base sm:text-xs text-foreground cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-1 focus:ring-ring"
                                       >
                                         <option value="">{t('items.dialogs.selectCategory')}</option>
                                         {categories.map((cat) => (
@@ -1014,7 +1020,7 @@ export const StockInCreateModal = ({
                                 onChange={(e) =>
                                   onUpdateLineItem?.(row.tempId, 'item_type', e.target.value)
                                 }
-                                className="h-9 rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground cursor-pointer"
+                                className="h-10 sm:h-9 rounded-md border border-border bg-background px-2 text-base sm:text-xs font-medium text-foreground cursor-pointer"
                               >
                                 <option value="PARENT">{t('stockIn.manualDialog.typeParent')}</option>
                                 <option value="CHILD">{t('stockIn.manualDialog.typeChild')}</option>
@@ -1058,12 +1064,13 @@ export const StockInCreateModal = ({
                                 {t('stockIn.csvImport.fields.sku')}
                               </span>
                               <Input
+                                aria-label={t('stockIn.csvImport.fields.sku')}
                                 placeholder={t('stockIn.manualDialog.skuPlaceholder')}
                                 value={row.sku}
                                 onChange={(e) =>
                                   onUpdateLineItem?.(row.tempId, 'sku', e.target.value)
                                 }
-                                className="h-11 text-xs font-mono rounded-md bg-background"
+                                className="h-11 text-base sm:text-xs font-mono rounded-md bg-background"
                               />
                             </label>
 
@@ -1072,6 +1079,7 @@ export const StockInCreateModal = ({
                                 {t('stockIn.csvImport.fields.quantity')} *
                               </span>
                               <Input
+                                aria-label={t('stockIn.csvImport.fields.quantity')}
                                 type="number"
                                 min="1"
                                 required
@@ -1079,13 +1087,14 @@ export const StockInCreateModal = ({
                                 onChange={(e) =>
                                   onUpdateLineItem?.(row.tempId, 'quantity', e.target.value)
                                 }
-                                className="h-11 text-right text-sm font-medium tabular-nums rounded-md bg-background"
+                                className="h-11 text-right text-base sm:text-sm font-medium tabular-nums rounded-md bg-background"
                               />
                             </label>
                           </div>
 
                           <button
                             type="button"
+                            aria-expanded={expanded}
                             onClick={() => toggleRowExpanded(row, idx)}
                             className="w-full min-h-[44px] px-2 flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground hover:text-foreground rounded-md border border-border/60 transition-colors cursor-pointer"
                           >
@@ -1102,9 +1111,9 @@ export const StockInCreateModal = ({
                                 </span>
                               )}
                               {expanded ? (
-                                <ChevronUp className="w-4 h-4" strokeWidth={1.5} />
+                                <ChevronUp className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
                               ) : (
-                                <ChevronDown className="w-4 h-4" strokeWidth={1.5} />
+                                <ChevronDown className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
                               )}
                             </div>
                           </button>
@@ -1117,12 +1126,13 @@ export const StockInCreateModal = ({
                                     {t('stockIn.csvImport.fields.model')}
                                   </span>
                                   <Input
+                                    aria-label={t('stockIn.csvImport.fields.model')}
                                     placeholder={t('stockIn.csvImport.fields.model')}
                                     value={row.model}
                                     onChange={(e) =>
                                       onUpdateLineItem?.(row.tempId, 'model', e.target.value)
                                     }
-                                    className="h-10 text-xs rounded-md bg-background"
+                                    className="h-10 text-base sm:text-xs rounded-md bg-background"
                                   />
                                 </label>
 
@@ -1131,12 +1141,13 @@ export const StockInCreateModal = ({
                                     {t('stockIn.csvImport.fields.unit')}
                                   </span>
                                   <Input
+                                    aria-label={t('stockIn.csvImport.fields.unit')}
                                     placeholder={t('common.defaultUnit', 'ชิ้น')}
                                     value={row.unit || ''}
                                     onChange={(e) =>
                                       onUpdateLineItem?.(row.tempId, 'unit', e.target.value)
                                     }
-                                    className="h-10 text-xs rounded-md bg-background"
+                                    className="h-10 text-base sm:text-xs rounded-md bg-background"
                                   />
                                 </label>
 
@@ -1146,12 +1157,13 @@ export const StockInCreateModal = ({
                                       {t('stockIn.csvImport.fields.parent_sku')}
                                     </span>
                                     <Input
+                                      aria-label={t('stockIn.csvImport.fields.parent_sku')}
                                       placeholder={t('stockIn.csvImport.fields.parent_sku')}
                                       value={row.parent_sku}
                                       onChange={(e) =>
                                         onUpdateLineItem?.(row.tempId, 'parent_sku', e.target.value)
                                       }
-                                      className="h-10 text-xs font-mono rounded-md bg-background"
+                                      className="h-10 text-base sm:text-xs font-mono rounded-md bg-background"
                                     />
                                   </label>
                                 )}
@@ -1161,12 +1173,13 @@ export const StockInCreateModal = ({
                                     {t('stockIn.csvImport.fields.part_number')}
                                   </span>
                                   <Input
+                                    aria-label={t('stockIn.csvImport.fields.part_number')}
                                     placeholder="Part No."
                                     value={row.part_number}
                                     onChange={(e) =>
                                       onUpdateLineItem?.(row.tempId, 'part_number', e.target.value)
                                     }
-                                    className="h-10 text-xs font-mono rounded-md bg-background"
+                                    className="h-10 text-base sm:text-xs font-mono rounded-md bg-background"
                                   />
                                 </label>
 
@@ -1175,12 +1188,13 @@ export const StockInCreateModal = ({
                                     {t('stockIn.csvImport.fields.notes')}
                                   </span>
                                   <Input
+                                    aria-label={t('stockIn.csvImport.fields.notes')}
                                     placeholder={t('stockIn.csvImport.fields.notes')}
                                     value={row.notes}
                                     onChange={(e) =>
                                       onUpdateLineItem?.(row.tempId, 'notes', e.target.value)
                                     }
-                                    className="h-10 text-xs rounded-md bg-background"
+                                    className="h-10 text-base sm:text-xs rounded-md bg-background"
                                   />
                                 </label>
                               </div>
@@ -1212,7 +1226,7 @@ export const StockInCreateModal = ({
                                       onChange={(e) =>
                                         onUpdateLineItem?.(row.tempId, 'source', e.target.value)
                                       }
-                                      className="h-11 w-full rounded-md border border-input bg-background px-3 text-xs text-foreground cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-1 focus:ring-ring"
+                                      className="h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:text-xs text-foreground cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-1 focus:ring-ring"
                                     >
                                       <option value="">{t('items.dialogs.selectSource')}</option>
                                       <option value="Local">{t('items.sources.local')}</option>
@@ -1251,7 +1265,7 @@ export const StockInCreateModal = ({
                                           e.target.value
                                         )
                                       }
-                                      className="h-11 w-full rounded-md border border-input bg-background px-3 text-xs text-foreground cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-1 focus:ring-ring"
+                                      className="h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:text-xs text-foreground cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-1 focus:ring-ring"
                                     >
                                       <option value="">{t('items.dialogs.selectCategory')}</option>
                                       {categories.map((cat) => (
@@ -1372,7 +1386,7 @@ export const StockInCreateModal = ({
               type="button"
               variant="ghost"
               disabled={isBusy}
-              className="rounded-md h-9 px-3 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer disabled:opacity-50"
+              className="rounded-md min-h-[44px] sm:min-h-9 sm:h-9 px-3 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer disabled:opacity-50"
               onClick={handleRequestClose}
             >
               {t('common.cancel')}
@@ -1384,9 +1398,9 @@ export const StockInCreateModal = ({
                 variant="outline"
                 disabled={!canSubmit}
                 onClick={() => onSubmitWithStatus?.(STOCK_IN_STATUSES.DRAFT)}
-                className="h-9 px-3 rounded-md font-medium text-xs gap-1.5 cursor-pointer disabled:opacity-50"
+                className="min-h-[44px] sm:min-h-9 sm:h-9 px-3 rounded-md font-medium text-xs gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                <Save className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
+                <Save className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
                 <span>
                   {isEditingDraft
                     ? t('stockIn.workflow.updateDraft')
@@ -1399,16 +1413,16 @@ export const StockInCreateModal = ({
                 variant="outline"
                 disabled={!canSubmit}
                 onClick={() => onSubmitWithStatus?.(STOCK_IN_STATUSES.PENDING_APPROVAL)}
-                className="h-9 px-3 rounded-md font-medium text-xs gap-1.5 cursor-pointer disabled:opacity-50"
+                className="min-h-[44px] sm:min-h-9 sm:h-9 px-3 rounded-md font-medium text-xs gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                <Send className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
+                <Send className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
                 <span>{t('stockIn.workflow.submitForApproval')}</span>
               </Button>
 
               <Button
                 type="submit"
                 disabled={!canSubmit}
-                className="h-9 px-4 rounded-md font-medium text-xs bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="min-h-[44px] sm:min-h-9 sm:h-9 px-4 rounded-md font-medium text-xs bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 {isSubmitting ? (
                   <>

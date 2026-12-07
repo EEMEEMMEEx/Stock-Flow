@@ -8,8 +8,8 @@ import {
   User, Building2, Phone, Calendar, Layers, 
   Infinity as InfinityIcon
 } from 'lucide-react';
-import { format } from 'date-fns';
 import { useTranslation } from '@/i18n';
+import { formatDateTime, formatShortDate } from '@/lib/i18n-format';
 import { formatProjectLocation } from '@/lib/checkoutDisplay';
 import { canRequesterCancelPendingOrder } from '@/lib/checkoutPendingCancel';
 import PendingApprovalOverdueNotice, { PendingOverdueBadge } from '@/components/common/PendingApprovalOverdueNotice';
@@ -26,7 +26,7 @@ const CheckoutPendingList = ({
   onOpenDetailModal,
   onOpenRequesterCancelModal
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [projectFilter, setProjectFilter] = useState('all');
 
@@ -241,7 +241,7 @@ const CheckoutPendingList = ({
                           <span>{t('checkouts.requestedDate', 'วันที่ยื่นขอ')}:</span>
                         </span>
                         <span className="font-medium text-foreground">
-                          {order.checkout_date ? format(new Date(order.checkout_date), 'dd/MM/yyyy HH:mm') : '—'}
+                          {formatDateTime(order.checkout_date, { lang, fallback: '—' })}
                         </span>
                       </div>
 
@@ -254,7 +254,7 @@ const CheckoutPendingList = ({
                               <span>{t('checkouts.indefinite', 'ไม่มีกำหนด')}</span>
                             </span>
                           ) : (
-                            order.expected_return_date ? format(new Date(order.expected_return_date), 'dd/MM/yyyy') : '—'
+                            formatShortDate(order.expected_return_date, { lang, fallback: '—' })
                           )}
                         </span>
                       </div>

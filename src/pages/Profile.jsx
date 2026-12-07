@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { 
   User, Mail, KeyRound, Save, Camera, 
   RefreshCw, CheckCircle2, XCircle, Lock, FolderKanban, Globe, PenTool, Eye, EyeOff
@@ -376,50 +377,36 @@ const Profile = () => {
         </CardContent>
       </Card>
 
-      {/* 2. Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-border pb-2 overflow-x-auto scrollbar-none">
-        <button
-          type="button"
-          onClick={() => setActiveTab('info')}
-          className={`shrink-0 min-h-[40px] px-3.5 py-2 rounded-lg font-semibold text-xs transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
-            activeTab === 'info'
-              ? 'bg-primary text-primary-foreground shadow-xs'
-              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-          }`}
-        >
-          <User className="w-4 h-4" />
-          {t('profile.accountDetails')}
-        </button>
+      {/* 2. Navigation Tabs (Canonical Radix Tabs) */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <TabsList className="w-full sm:w-fit h-auto flex items-center gap-1.5 bg-muted/50 p-1 rounded-xl border border-border overflow-x-auto scrollbar-none">
+          <TabsTrigger
+            value="info"
+            className="shrink-0 min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-lg font-semibold text-xs gap-2 whitespace-nowrap data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-xs"
+          >
+            <User className="w-4 h-4" aria-hidden="true" />
+            <span>{t('profile.accountDetails')}</span>
+          </TabsTrigger>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('password')}
-          className={`shrink-0 min-h-[40px] px-3.5 py-2 rounded-lg font-semibold text-xs transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
-            activeTab === 'password'
-              ? 'bg-primary text-primary-foreground shadow-xs'
-              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-          }`}
-        >
-          <KeyRound className="w-4 h-4" />
-          {t('profile.changePasswordTab')}
-        </button>
+          <TabsTrigger
+            value="password"
+            className="shrink-0 min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-lg font-semibold text-xs gap-2 whitespace-nowrap data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-xs"
+          >
+            <KeyRound className="w-4 h-4" aria-hidden="true" />
+            <span>{t('profile.changePasswordTab')}</span>
+          </TabsTrigger>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('signature')}
-          className={`shrink-0 min-h-[40px] px-3.5 py-2 rounded-lg font-semibold text-xs transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
-            activeTab === 'signature'
-              ? 'bg-primary text-primary-foreground shadow-xs'
-              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-          }`}
-        >
-          <PenTool className="w-4 h-4" />
-          {t('profile.signatureTab', 'ลายเซ็น')}
-        </button>
-      </div>
+          <TabsTrigger
+            value="signature"
+            className="shrink-0 min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-lg font-semibold text-xs gap-2 whitespace-nowrap data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-xs"
+          >
+            <PenTool className="w-4 h-4" aria-hidden="true" />
+            <span>{t('profile.signatureTab', 'ลายเซ็น')}</span>
+          </TabsTrigger>
+        </TabsList>
 
-      {/* TAB 1: Personal Info Form */}
-      {activeTab === 'info' && (
+        {/* TAB 1: Personal Info Form */}
+        <TabsContent value="info" className="mt-0">
         <form onSubmit={handleSaveProfile}>
           <Card className="rounded-xl bg-card border border-border shadow-xs">
             <CardContent className="p-4 sm:p-6 space-y-6">
@@ -441,7 +428,7 @@ const Profile = () => {
                     value={formData.full_name}
                     onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
                     placeholder={t('profile.fullNamePlaceholder')}
-                    className="h-9 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+                    className="h-9 text-base sm:text-sm rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
                   />
                 </div>
 
@@ -456,7 +443,7 @@ const Profile = () => {
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder={t('profile.emailPlaceholder')}
-                    className="h-9 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+                    className="h-9 text-base sm:text-sm rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
                   />
                 </div>
 
@@ -471,7 +458,7 @@ const Profile = () => {
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     placeholder={t('profile.phonePlaceholder')}
-                    className="h-9 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+                    className="h-9 text-base sm:text-sm rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
                   />
                 </div>
 
@@ -486,7 +473,7 @@ const Profile = () => {
                     value={formData.position}
                     onChange={(e) => setFormData({ ...formData, position: e.target.value })}
                     placeholder={t('profile.positionPlaceholder')}
-                    className="h-9 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+                    className="h-9 text-base sm:text-sm rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
                   />
                 </div>
 
@@ -516,14 +503,15 @@ const Profile = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   {/* Read-Only Username */}
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-muted-foreground">
+                    <Label htmlFor="profile-username-readonly" className="text-xs font-semibold text-muted-foreground">
                       {t('profile.username')}
                     </Label>
                     <Input
+                      id="profile-username-readonly"
                       type="text"
                       disabled
                       value={user?.email || formData.email}
-                      className="h-9 text-xs rounded-lg bg-muted/50 text-muted-foreground cursor-not-allowed border-dashed border border-input"
+                      className="h-9 text-base sm:text-sm rounded-lg bg-muted/50 text-muted-foreground cursor-not-allowed border-dashed border border-input"
                     />
                     <p className="text-[11px] text-muted-foreground italic">
                       {t('profile.usernameHint')}
@@ -532,14 +520,15 @@ const Profile = () => {
 
                   {/* Read-Only Role */}
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-muted-foreground">
+                    <Label htmlFor="profile-role-readonly" className="text-xs font-semibold text-muted-foreground">
                       {t('profile.systemRole')}
                     </Label>
                     <Input
+                      id="profile-role-readonly"
                       type="text"
                       disabled
                       value={getRoleLabel(profile?.roles?.code || profile?.role || 'STAFF', profile?.roles?.name)}
-                      className="h-9 text-xs rounded-lg bg-muted/50 text-muted-foreground cursor-not-allowed border-dashed border border-input font-bold"
+                      className="h-9 text-base sm:text-sm rounded-lg bg-muted/50 text-muted-foreground cursor-not-allowed border-dashed border border-input font-bold"
                     />
                     <p className="text-[11px] text-muted-foreground italic">
                       {t('profile.roleHint')}
@@ -581,10 +570,10 @@ const Profile = () => {
             </CardContent>
           </Card>
         </form>
-      )}
+        </TabsContent>
 
-      {/* TAB 2: Change Password Form */}
-      {activeTab === 'password' && (
+        {/* TAB 2: Change Password Form */}
+        <TabsContent value="password" className="mt-0">
         <form onSubmit={handleUpdatePassword}>
           <Card className="rounded-xl bg-card border border-border shadow-xs">
             <CardContent className="p-4 sm:p-6 space-y-6">
@@ -609,7 +598,7 @@ const Profile = () => {
                       value={passwordForm.newPassword}
                       onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
                       placeholder={t('profile.passwordMinHint')}
-                      className="h-9 pr-10 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+                      className="h-9 pr-10 text-base sm:text-sm rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
                     />
                     <button
                       type="button"
@@ -672,7 +661,7 @@ const Profile = () => {
                       value={passwordForm.confirmPassword}
                       onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
                       placeholder={t('profile.confirmPasswordPlaceholder')}
-                      className="h-9 pr-10 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+                      className="h-9 pr-10 text-base sm:text-sm rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
                     />
                     <button
                       type="button"
@@ -714,12 +703,13 @@ const Profile = () => {
             </CardContent>
           </Card>
         </form>
-      )}
+        </TabsContent>
 
-      {/* TAB 3: Digital Signature Management */}
-      {activeTab === 'signature' && (
-        <SignatureCanvas />
-      )}
+        {/* TAB 3: Digital Signature Management */}
+        <TabsContent value="signature" className="mt-0">
+          <SignatureCanvas />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };

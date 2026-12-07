@@ -1,9 +1,20 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import DataPagination from '@/components/data-display/DataPagination';
 import { 
   Mail, UserCog, Plus, Search, RefreshCw, Edit, KeyRound, 
   UserX, UserCheck, FolderKanban, Phone, Trash2, AlertCircle 
@@ -41,6 +52,12 @@ const UserManagement = () => {
   const [selectedUserForEdit, setSelectedUserForEdit] = useState(null);
   const [selectedUserForResetPw, setSelectedUserForResetPw] = useState(null);
   const [selectedUserForDelete, setSelectedUserForDelete] = useState(null);
+  const [selectedUserForToggleStatus, setSelectedUserForToggleStatus] = useState(null);
+  const [submittingStatus, setSubmittingStatus] = useState(false);
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
 
   const [rpcMissing, setRpcMissing] = useState(false);
 
@@ -482,8 +499,18 @@ const UserManagement = () => {
     );
   };
 
+  const activeAdminsCount = useMemo(
+    () =>
+      users.filter(
+        (item) =>
+          (item.role === 'admin' || item.role === 'ADMIN' || item.roles?.code === 'ADMIN') &&
+          item.status === 'active'
+      ).length,
+    [users]
+  );
+
   // Filtered Users
-  const filteredUsers = users.filter(u => {
+  const filteredUsers = useMemo(() => users.filter(u => {
     const matchesSearch = 
       !searchQuery ||
       u.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -507,7 +534,34 @@ const UserManagement = () => {
     }
 
     return matchesSearch && matchesRole && matchesStatus && matchesProject;
-  });
+  }), [users, searchQuery, roleFilter, statusFilter, projectFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, roleFilter, statusFilter, projectFilter, pageSize]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
+
+  const paginatedUsers = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredUsers.slice(start, start + pageSize);
+  }, [filteredUsers, safePage, pageSize]);
+
+  const handleConfirmToggleStatus = async () => {
+    if (!selectedUserForToggleStatus || submittingStatus) return;
+    try {
+      setSubmittingStatus(true);
+      await handleToggleStatus(selectedUserForToggleStatus);
+      setSelectedUserForToggleStatus(null);
+    } finally {
+      setSubmittingStatus(false);
+    }
+  };
 
   const getInitials = (name) => {
     if (!name) return 'U';
@@ -558,18 +612,16 @@ const UserManagement = () => {
         </div>
       </div>
 
-      {/* Migration Notice Banner */}
+      {/* Fallback Mode Notice Banner */}
       {rpcMissing && (
-        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 flex items-start gap-3 text-xs sm:text-sm">
-          <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+        <div role="status" className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 flex items-start gap-3 text-xs sm:text-sm">
+          <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="space-y-1">
             <div className="font-semibold text-amber-800 dark:text-amber-300">
-              Notice: Supabase RPC Functions not yet enabled on Cloud Database
+              {t('users.fallbackModeTitle', 'Limited Admin Service Mode')}
             </div>
             <p className="text-muted-foreground">
-              The system is currently displaying users via the <code className="bg-amber-200/50 dark:bg-amber-950/60 px-1 py-0.5 rounded font-mono">profiles</code> table automatically (Fallback Mode).
-              To enable full Admin privileges (atomic auth user creation, project access scoping, and password resets), 
-              please run the script from <code className="bg-amber-200/50 dark:bg-amber-950/60 px-1 py-0.5 rounded font-mono">supabase/migrations/08_rbac_and_user_management.sql</code> in <strong>Supabase Dashboard → SQL Editor</strong>.
+              {t('users.fallbackModeDesc', 'Some administrative user services are currently unavailable. User list is loaded in fallback mode; please contact a System Administrator to complete backend service setup.')}
             </p>
           </div>
         </div>
@@ -581,18 +633,20 @@ const UserManagement = () => {
         <CardContent className="p-3 sm:p-4 space-y-3 sm:space-y-0 sm:flex sm:items-center sm:gap-4 flex-wrap">
           {/* Search Input */}
           <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input
+              aria-label={t('common.search', 'Search users')}
               placeholder={t('common.search', 'Search by name, email, position...')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 h-9 text-base sm:text-xs rounded-lg bg-background border border-input"
+              className="pl-9 h-9 text-base sm:text-sm rounded-lg bg-background border border-input"
             />
           </div>
 
           {/* Role Filter */}
           <div className="w-full sm:w-48">
             <select
+              aria-label={t('users.allRoles', 'Filter by role')}
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
               className="w-full h-9 px-3 text-base sm:text-xs rounded-lg bg-background text-foreground border border-input focus:ring-1 focus:ring-primary focus:outline-none shadow-xs"
@@ -618,6 +672,7 @@ const UserManagement = () => {
           {/* Status Filter */}
           <div className="w-full sm:w-44">
             <select
+              aria-label={t('users.allStatuses', 'Filter by status')}
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               className="w-full h-9 px-3 text-base sm:text-xs rounded-lg bg-background text-foreground border border-input focus:ring-1 focus:ring-primary focus:outline-none shadow-xs"
@@ -631,6 +686,7 @@ const UserManagement = () => {
           {/* Project Filter */}
           <div className="w-full sm:w-48">
             <select
+              aria-label={t('users.allProjects', 'Filter by project')}
               value={projectFilter}
               onChange={(e) => setProjectFilter(e.target.value)}
               className="w-full h-9 px-3 text-base sm:text-xs rounded-lg bg-background text-foreground border border-input focus:ring-1 focus:ring-primary focus:outline-none shadow-xs"
@@ -677,11 +733,7 @@ const UserManagement = () => {
                     </td>
                   </tr>
                 ) : (
-                  filteredUsers.map((u) => {
-                    const activeAdminsCount = users.filter(
-                      (item) => (item.role === 'admin' || item.role === 'ADMIN' || item.roles?.code === 'ADMIN') && item.status === 'active'
-                    ).length;
-
+                  paginatedUsers.map((u) => {
                     const isSelf = u.id === user?.id;
                     const isTargetAdmin = u.role === 'admin' || u.role === 'ADMIN' || u.roles?.code === 'ADMIN';
                     const isTargetSuper = u.role === 'super' || u.role === 'SUPER' || u.roles?.code === 'SUPER' || (u.email || '').toLowerCase() === 'admin@stockflow.com';
@@ -793,11 +845,12 @@ const UserManagement = () => {
                               variant="ghost"
                               size="icon"
                               title={getEditTitle()}
+                              aria-label={getEditTitle()}
                               onClick={() => setSelectedUserForEdit(u)}
                               disabled={!canEditUser}
                               className="h-9 w-9 sm:h-8 sm:w-8 text-slate-600 hover:text-primary hover:bg-primary/10 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                             >
-                              <Edit className="w-4 h-4" />
+                              <Edit className="w-4 h-4" aria-hidden="true" />
                             </Button>
 
                             {/* Reset Password */}
@@ -809,11 +862,12 @@ const UserManagement = () => {
                                   ? "Missing permission to reset password"
                                   : "Reset Password"
                               }
+                              aria-label={t('users.resetPassword.title', 'Reset Password')}
                               onClick={() => setSelectedUserForResetPw(u)}
                               disabled={!canResetPassword}
                               className="h-9 w-9 sm:h-8 sm:w-8 text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                             >
-                              <KeyRound className="w-4 h-4" />
+                              <KeyRound className="w-4 h-4" aria-hidden="true" />
                             </Button>
 
                             {/* Toggle Active/Inactive (Deactivate / Activate) */}
@@ -821,15 +875,16 @@ const UserManagement = () => {
                               variant="ghost"
                               size="icon"
                               title={getDeactivateTitle()}
-                              onClick={() => handleToggleStatus(u)}
-                              disabled={!canDeactivate}
+                              aria-label={getDeactivateTitle()}
+                              onClick={() => setSelectedUserForToggleStatus(u)}
+                              disabled={!canDeactivate || submittingStatus}
                               className={`h-9 w-9 sm:h-8 sm:w-8 cursor-pointer ${
                                 u.status === 'active' 
                                   ? 'text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950' 
                                   : 'text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950'
                               } disabled:opacity-30 disabled:cursor-not-allowed`}
                             >
-                              {u.status === 'active' ? <UserX className="w-4 h-4" /> : <UserCheck className="w-4 h-4" />}
+                              {u.status === 'active' ? <UserX className="w-4 h-4" aria-hidden="true" /> : <UserCheck className="w-4 h-4" aria-hidden="true" />}
                             </Button>
 
                             {/* Delete User */}
@@ -837,11 +892,12 @@ const UserManagement = () => {
                               variant="ghost"
                               size="icon"
                               title={getDeleteTitle()}
+                              aria-label={getDeleteTitle()}
                               onClick={() => handleDeleteUserAttempt(u)}
-                              disabled={!canDeleteUser}
+                              disabled={!canDeleteUser || submittingStatus}
                               className="h-9 w-9 sm:h-8 sm:w-8 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                             >
-                              <Trash2 className="w-4 h-4" />
+                              <Trash2 className="w-4 h-4" aria-hidden="true" />
                             </Button>
                           </div>
                         </td>
@@ -865,11 +921,7 @@ const UserManagement = () => {
                 {t('users.noUsersFound', 'No users found matching the filter criteria')}
               </div>
             ) : (
-              filteredUsers.map((u) => {
-                const activeAdminsCount = users.filter(
-                  (item) => (item.role === 'admin' || item.role === 'ADMIN' || item.roles?.code === 'ADMIN') && item.status === 'active'
-                ).length;
-
+              paginatedUsers.map((u) => {
                 const isSelf = u.id === user?.id;
                 const isTargetAdmin = u.role === 'admin' || u.role === 'ADMIN' || u.roles?.code === 'ADMIN';
                 const isTargetSuper = u.role === 'super' || u.role === 'SUPER' || u.roles?.code === 'SUPER' || (u.email || '').toLowerCase() === 'admin@stockflow.com';
@@ -980,23 +1032,24 @@ const UserManagement = () => {
                             variant="ghost"
                             size="icon"
                             title={getEditTitle()}
+                            aria-label={getEditTitle()}
                             onClick={() => setSelectedUserForEdit(u)}
                             className="h-9 w-9 text-slate-600 hover:text-primary hover:bg-primary/10 rounded-lg cursor-pointer"
                           >
-                            <Edit className="w-4 h-4" />
+                            <Edit className="w-4 h-4" aria-hidden="true" />
                           </Button>
                         )}
-
 
                         {canResetPassword && (
                           <Button
                             variant="ghost"
                             size="icon"
-                            title="Reset Password"
+                            title={t('users.resetPassword.title', 'Reset Password')}
+                            aria-label={t('users.resetPassword.title', 'Reset Password')}
                             onClick={() => setSelectedUserForResetPw(u)}
                             className="h-9 w-9 text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950 rounded-lg cursor-pointer"
                           >
-                            <KeyRound className="w-4 h-4" />
+                            <KeyRound className="w-4 h-4" aria-hidden="true" />
                           </Button>
                         )}
 
@@ -1005,14 +1058,16 @@ const UserManagement = () => {
                             variant="ghost"
                             size="icon"
                             title={getDeactivateTitle()}
-                            onClick={() => handleToggleStatus(u)}
+                            aria-label={getDeactivateTitle()}
+                            disabled={submittingStatus}
+                            onClick={() => setSelectedUserForToggleStatus(u)}
                             className={`h-9 w-9 rounded-lg cursor-pointer ${
                               u.status === 'active' 
                                 ? 'text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950' 
                                 : 'text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950'
                             }`}
                           >
-                            {u.status === 'active' ? <UserX className="w-4 h-4" /> : <UserCheck className="w-4 h-4" />}
+                            {u.status === 'active' ? <UserX className="w-4 h-4" aria-hidden="true" /> : <UserCheck className="w-4 h-4" aria-hidden="true" />}
                           </Button>
                         )}
 
@@ -1021,10 +1076,12 @@ const UserManagement = () => {
                             variant="ghost"
                             size="icon"
                             title={getDeleteTitle()}
+                            aria-label={getDeleteTitle()}
+                            disabled={submittingStatus}
                             onClick={() => handleDeleteUserAttempt(u)}
                             className="h-9 w-9 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950 rounded-lg cursor-pointer"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
                           </Button>
                         )}
                       </div>
@@ -1034,6 +1091,19 @@ const UserManagement = () => {
               })
             )}
           </div>
+
+          {filteredUsers.length > 0 && (
+            <DataPagination
+              currentPage={safePage}
+              totalPages={totalPages}
+              totalItems={filteredUsers.length}
+              pageSize={pageSize}
+              pageSizeOptions={[10, 15, 30, 50]}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={setPageSize}
+              className="px-4 py-3"
+            />
+          )}
         </CardContent>
       </Card>
 
@@ -1081,6 +1151,74 @@ const UserManagement = () => {
           onDeletePermanent={confirmDeleteUserPermanent}
         />
       )}
+
+      {/* Suspend / Reactivate Confirmation AlertDialog */}
+      <AlertDialog
+        open={Boolean(selectedUserForToggleStatus)}
+        onOpenChange={(open) => {
+          if (!open && !submittingStatus) setSelectedUserForToggleStatus(null);
+        }}
+      >
+        <AlertDialogContent
+          onEscapeKeyDown={(e) => {
+            if (submittingStatus) e.preventDefault();
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-base font-bold text-foreground">
+              {selectedUserForToggleStatus?.status === 'active' ? (
+                <UserX className="w-5 h-5 text-amber-500" aria-hidden="true" />
+              ) : (
+                <UserCheck className="w-5 h-5 text-emerald-500" aria-hidden="true" />
+              )}
+              <span>
+                {selectedUserForToggleStatus?.status === 'active'
+                  ? t('users.actionModal.suspendTitle', 'Suspend Account')
+                  : t('users.actionModal.reactivateTitle', 'Reactivate Account')}
+              </span>
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-xs text-muted-foreground">
+              {selectedUserForToggleStatus?.status === 'active'
+                ? t('users.actionModal.suspendDesc', 'Temporarily revoke sign-in access. All transaction history will be safely preserved and can be reactivated at any time.')
+                : t('users.actionModal.reactivateDesc', 'Allow this user account to sign in and perform inventory operations normally.')}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          {selectedUserForToggleStatus && (
+            <div className="rounded-lg border border-border/70 bg-muted/40 p-3 text-xs space-y-1">
+              <div className="font-semibold text-foreground">{selectedUserForToggleStatus.full_name}</div>
+              <div className="text-muted-foreground font-mono">{selectedUserForToggleStatus.email}</div>
+            </div>
+          )}
+
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              type="button"
+              disabled={submittingStatus}
+              onClick={() => setSelectedUserForToggleStatus(null)}
+              className="cursor-pointer"
+            >
+              {t('common.cancel', 'Cancel')}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              type="button"
+              disabled={submittingStatus}
+              onClick={handleConfirmToggleStatus}
+              className={
+                selectedUserForToggleStatus?.status === 'active'
+                  ? 'bg-amber-600 hover:bg-amber-700 text-white cursor-pointer'
+                  : 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer'
+              }
+            >
+              {submittingStatus
+                ? t('common.pleaseWait', 'Processing...')
+                : selectedUserForToggleStatus?.status === 'active'
+                  ? t('users.actionModal.suspendTitle', 'Suspend Account')
+                  : t('users.actionModal.reactivateTitle', 'Reactivate Account')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
     </div>
   );

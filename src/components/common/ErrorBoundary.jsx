@@ -1,6 +1,7 @@
 import { Component } from 'react';
 import { AlertTriangle, RotateCcw, Home, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import i18n from '@/i18n/i18n';
 import {
   isChunkLoadError,
   canTriggerChunkReload,
@@ -65,7 +66,11 @@ export class ErrorBoundary extends Component {
       }
 
       const isChunk = isChunkLoadError(this.state.error);
-      const errorMessage = this.state.error?.message || 'An unexpected rendering error occurred.';
+      const errorMessage =
+        this.state.error?.message ||
+        i18n.t('errorBoundary.unexpectedError', {
+          defaultValue: 'An unexpected rendering error occurred.',
+        });
 
       return (
         <div
@@ -84,12 +89,20 @@ export class ErrorBoundary extends Component {
               </div>
               <div className="space-y-1">
                 <h2 className="text-lg font-semibold text-foreground tracking-tight">
-                  {isChunk ? 'ระบบมีการอัปเดตเวอร์ชันใหม่ (Application Updated)' : 'เกิดข้อผิดพลาดในการแสดงผลหน้าจอ'}
+                  {isChunk
+                    ? i18n.t('errorBoundary.chunkTitle', { defaultValue: 'Application Updated' })
+                    : i18n.t('errorBoundary.genericTitle', { defaultValue: 'Something Went Wrong' })}
                 </h2>
                 <p className="text-sm text-muted-foreground leading-relaxed">
                   {isChunk
-                    ? 'ตรวจพบว่ามีการอัปเดตระบบหรือทรัพยากรหน้าเว็บมีการเปลี่ยนแปลง กรุณากดปุ่มด้านล่างเพื่อโหลดเวอร์ชันล่าสุด'
-                    : 'ระบบพบข้อผิดพลาดที่ไม่คาดคิดในการประมวลผลข้อมูล กรุณากดลองใหม่อีกครั้ง หรือกลับสู่หน้าหลัก'}
+                    ? i18n.t('errorBoundary.chunkDesc', {
+                        defaultValue:
+                          'A newer version of the application is available or cached assets changed. Reload below to get the latest version.',
+                      })
+                    : i18n.t('errorBoundary.genericDesc', {
+                        defaultValue:
+                          'An unexpected error occurred while rendering this screen. Try again or return to the home page.',
+                      })}
                 </p>
               </div>
             </div>
@@ -97,7 +110,9 @@ export class ErrorBoundary extends Component {
             {/* Error Message Snippet */}
             <div className="p-3 rounded-lg bg-muted/60 border border-border/80 text-xs font-mono text-muted-foreground overflow-x-auto max-h-32">
               <span className={`font-semibold ${isChunk ? 'text-primary' : 'text-destructive'}`}>
-                {isChunk ? 'Chunk/Module Error: ' : 'Error: '}
+                {isChunk
+                  ? i18n.t('errorBoundary.chunkErrorPrefix', { defaultValue: 'Chunk/Module Error: ' })
+                  : i18n.t('errorBoundary.genericErrorPrefix', { defaultValue: 'Error: ' })}
               </span>
               {errorMessage}
             </div>
@@ -111,7 +126,9 @@ export class ErrorBoundary extends Component {
                   className="flex-1 gap-2 min-h-[44px] sm:min-h-[40px] focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 >
                   <RotateCcw className="w-4 h-4" aria-hidden="true" />
-                  <span>อัปเดตเป็นเวอร์ชันล่าสุด (Refresh Page)</span>
+                  <span>
+                    {i18n.t('errorBoundary.refreshPage', { defaultValue: 'Refresh to Latest Version' })}
+                  </span>
                 </Button>
               ) : (
                 <Button
@@ -120,7 +137,7 @@ export class ErrorBoundary extends Component {
                   className="flex-1 gap-2 min-h-[44px] sm:min-h-[40px] focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 >
                   <RotateCcw className="w-4 h-4" aria-hidden="true" />
-                  <span>ลองใหม่อีกครั้ง (Retry)</span>
+                  <span>{i18n.t('errorBoundary.retry', { defaultValue: 'Try Again' })}</span>
                 </Button>
               )}
               <Button
@@ -129,7 +146,7 @@ export class ErrorBoundary extends Component {
                 className="flex-1 gap-2 min-h-[44px] sm:min-h-[40px] focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               >
                 <Home className="w-4 h-4" aria-hidden="true" />
-                <span>กลับหน้าหลัก (Home)</span>
+                <span>{i18n.t('errorBoundary.goHome', { defaultValue: 'Back to Home' })}</span>
               </Button>
             </div>
           </div>

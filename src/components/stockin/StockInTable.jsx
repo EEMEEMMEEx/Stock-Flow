@@ -13,7 +13,7 @@ import {
   User,
 } from 'lucide-react';
 import { useTranslation } from '@/i18n';
-import { formatI18nDate } from '@/lib/i18n-format';
+import { formatDateTime, formatNumber } from '@/lib/i18n-format';
 import {
   getStockInWarehouseName,
   normalizeAttachmentsPayload,
@@ -41,7 +41,7 @@ export const StockInTable = ({
   totalCount = 0,
   onPageChange,
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
 
   if (loading) {
     return <DataStateBanner state="loading" skeletonRows={6} />;
@@ -102,7 +102,7 @@ export const StockInTable = ({
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="text-xs font-mono text-muted-foreground">
-                    {formatI18nDate(order.created_at, 'dd/MM/yyyy HH:mm')}
+                    {formatDateTime(order.created_at, { lang })}
                   </div>
                   {order.po_number && (
                     <div className="text-xs font-mono font-semibold text-foreground mt-0.5 truncate">
@@ -224,7 +224,7 @@ export const StockInTable = ({
                 return (
                   <TableRow key={order.id} className="hover:bg-muted/20">
                     <TableCell className="text-muted-foreground font-mono whitespace-nowrap">
-                      <div>{formatI18nDate(order.created_at, 'dd/MM/yyyy HH:mm')}</div>
+                      <div>{formatDateTime(order.created_at, { lang })}</div>
                       {order.po_number && (
                         <div className="text-[11px] text-foreground/80 font-semibold mt-0.5">
                           PO: {order.po_number}
@@ -331,7 +331,7 @@ export const StockInTable = ({
           <div className="flex items-center gap-2">
             <span>
               {t('stockIn.totalRecords', 'รายการทั้งหมด')}:{' '}
-              <strong className="text-foreground font-mono">{totalCount.toLocaleString()}</strong>
+              <strong className="text-foreground font-mono">{formatNumber(totalCount, {}, lang)}</strong>
             </span>
           </div>
 

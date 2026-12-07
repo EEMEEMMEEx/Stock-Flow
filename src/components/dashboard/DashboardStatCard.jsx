@@ -4,6 +4,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/i18n';
+import { formatNumber } from '@/lib/i18n-format';
 
 /**
  * Reusable Dashboard KPI Summary Card
@@ -49,7 +50,7 @@ const DashboardStatCard = ({
   permission = null,
 }) => {
   const { can } = useAuth();
-  const { t, language } = useTranslation();
+  const { t, lang } = useTranslation();
 
   // RBAC Permission Check: Card is clickable ONLY if user has permission for destination route
   const isAuthorized = permission ? can(permission) : true;
@@ -88,7 +89,7 @@ const DashboardStatCard = ({
           <span className="text-xl font-bold text-muted-foreground/60" title={t('common.noData', 'Unable to load data')}>—</span>
         ) : (
           <span className={`text-xl sm:text-2xl font-bold font-mono tabular-nums tracking-tight ${style.valueText}`}>
-            {typeof value === 'number' ? value.toLocaleString(language === 'en' ? 'en-US' : 'th-TH') : (value ?? 0)}
+            {typeof value === 'number' ? formatNumber(value, {}, lang) : (value ?? 0)}
           </span>
         )}
       </div>

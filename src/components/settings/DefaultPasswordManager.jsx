@@ -85,6 +85,8 @@ const DefaultPasswordManager = ({ canUpdate }) => {
         setStatus({ configured: true, updated_at: data.updated_at || new Date().toISOString() });
         setPasswordInput('');
         setShowPassword(false);
+      } else {
+        toast.error(data?.message || t('settings.toasts.defaultPasswordSaveFailed', 'An error occurred while saving default reset password'));
       }
     } catch (err) {
       console.error('Save default password error:', err);
@@ -148,9 +150,9 @@ const DefaultPasswordManager = ({ canUpdate }) => {
                 size="sm"
                 onClick={handleSetRandomPassword}
                 disabled={!canUpdate || saving}
-                className="text-[11px] text-primary hover:underline h-6 px-2 flex items-center gap-1 cursor-pointer"
+                className="text-[11px] text-primary hover:underline h-11 sm:h-7 px-2 flex items-center gap-1 cursor-pointer"
               >
-                <RefreshCw className="w-3 h-3" />
+                <RefreshCw className="w-3 h-3" aria-hidden="true" />
                 {t('settings.defaultPassword.generateBtn', 'Generate Secure Default')}
               </Button>
             </div>
@@ -165,15 +167,15 @@ const DefaultPasswordManager = ({ canUpdate }) => {
                 placeholder={status.configured ? t('settings.defaultPassword.placeholderConfigured', '•••••••••••• (Configured - enter new value to change)') : t('settings.defaultPassword.placeholderEmpty', 'Enter default password (minimum 12 characters)')}
                 value={passwordInput}
                 onChange={(e) => setPasswordInput(e.target.value)}
-                className="pr-10 h-9 text-xs rounded-lg bg-background border border-input"
+                className="pr-10 h-11 sm:h-9 text-base sm:text-xs rounded-lg bg-background border border-input"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                tabIndex={-1}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                aria-label={showPassword ? t('common.hidePassword', 'Hide password') : t('common.showPassword', 'Show password')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-muted-foreground hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
               </button>
             </div>
           </div>
@@ -182,7 +184,7 @@ const DefaultPasswordManager = ({ canUpdate }) => {
             <Button
               type="submit"
               disabled={!canUpdate || saving || !passwordInput || !validation.isValid}
-              className="w-full h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground flex items-center justify-center gap-2 text-xs font-semibold cursor-pointer shadow-xs"
+              className="w-full h-11 sm:h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground flex items-center justify-center gap-2 text-xs font-semibold cursor-pointer shadow-xs"
             >
               <Save className="w-3.5 h-3.5" />
               {saving ? t('settings.defaultPassword.saving', 'Saving...') : t('settings.defaultPassword.savePasswordBtn', 'Save Default Password')}

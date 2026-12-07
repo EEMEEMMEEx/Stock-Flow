@@ -121,10 +121,19 @@ test('roleUtils.js exports SUPER_GOVERNED_PERMISSIONS and modal enforces delegat
 
   const modalPath = path.resolve('src/components/roles/PermissionManagementModal.jsx');
   const modalSource = readFileSync(modalPath, 'utf8');
+  const { default: thLocale } = await import('../../i18n/locales/th.js');
 
   assert.ok(modalSource.includes('SUPER_GOVERNED_PERMISSIONS'), 'Modal must import SUPER_GOVERNED_PERMISSIONS');
   assert.ok(modalSource.includes('effectiveIsCallerSuper'), 'Modal must compute effectiveIsCallerSuper');
-  assert.ok(modalSource.includes('สงวนสิทธิ์ให้ SUPER เป็นผู้กำหนดเท่านั้น'), 'Modal must label locked governed permissions');
+  assert.ok(
+    modalSource.includes('roles.permissionsModal.superGovernedOnly'),
+    'Modal must reference localized lock label for governed permissions'
+  );
+  assert.equal(
+    thLocale.roles?.permissionsModal?.superGovernedOnly,
+    'สงวนสิทธิ์ให้ SUPER เป็นผู้กำหนดเท่านั้น',
+    'Thai locale must map superGovernedOnly to the governed permission lock label'
+  );
 });
 
 test('Migration 88 enforces SUPER-only delegation guard on admin_save_role_permissions', () => {

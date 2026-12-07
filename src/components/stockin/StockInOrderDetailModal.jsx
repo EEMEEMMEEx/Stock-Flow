@@ -17,7 +17,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useTranslation } from '@/i18n';
-import { formatI18nDate } from '@/lib/i18n-format';
+import { formatDateTime } from '@/lib/i18n-format';
 import { StockInAttachmentChip } from '@/components/stockin/StockInAttachmentChip';
 import {
   getStockInWarehouseName,
@@ -48,7 +48,7 @@ export const StockInOrderDetailModal = ({
   onPrintPdf,
   isPrintingPdf = false,
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const [showRejectBox, setShowRejectBox] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
 
@@ -147,7 +147,7 @@ export const StockInOrderDetailModal = ({
                 {t('stockIn.receivedDate')}
               </span>
               <span className="font-semibold font-mono text-foreground block">
-                {formatI18nDate(selectedOrder?.created_at, 'dd/MM/yyyy HH:mm')}
+                {formatDateTime(selectedOrder?.created_at, { lang })}
               </span>
             </div>
 
@@ -176,7 +176,7 @@ export const StockInOrderDetailModal = ({
                 </span>
                 <span className="font-semibold text-foreground block">
                   {selectedOrder.approved_by_name ? `${selectedOrder.approved_by_name} · ` : ''}
-                  {formatI18nDate(selectedOrder.approved_at, 'dd/MM/yyyy HH:mm')}
+                  {formatDateTime(selectedOrder.approved_at, { lang })}
                 </span>
               </div>
             )}

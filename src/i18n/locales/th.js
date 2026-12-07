@@ -116,7 +116,10 @@ export default {
     "admin": "ผู้ดูแลระบบ",
     "collapse": "ย่อ",
     "expandAll": "ขยายทั้งหมด",
-    "unauthorized": "ไม่มีสิทธิ์เข้าถึง"
+    "unauthorized": "ไม่มีสิทธิ์เข้าถึง",
+    "saveChanges": "บันทึกการเปลี่ยนแปลง",
+    "show": "แสดง",
+    "hide": "ซ่อน"
   },
   "nav": {
     "dashboard": "แดชบอร์ด",
@@ -175,7 +178,21 @@ export default {
     "accountInactive": "บัญชีของคุณถูกปิดใช้งานหรือระงับสิทธิ์ กรุณาติดต่อผู้ดูแลระบบ",
     "accessDenied": "ปฏิเสธการเข้าถึง",
     "noPermissionMessage": "คุณไม่มีสิทธิ์ในการเข้าถึงหรือดูหน้านี้",
-    "backToDashboard": "กลับสู่หน้าแดชบอร์ด"
+    "backToDashboard": "กลับสู่หน้าแดชบอร์ด",
+    "forceChange": {
+      "title": "ตั้งรหัสผ่านใหม่ (เข้าสู่ระบบครั้งแรก)",
+      "description": "บัญชีของคุณถูกสร้างด้วยรหัสผ่านเริ่มต้นชั่วคราว กรุณาตั้งรหัสผ่านใหม่ที่ปลอดภัยก่อนเข้าใช้งาน",
+      "newPasswordLabel": "รหัสผ่านใหม่",
+      "newPasswordPlaceholder": "อย่างน้อย 12 ตัวอักษร (ตัวพิมพ์ใหญ่ พิมพ์เล็ก ตัวเลข และอักขระพิเศษ)",
+      "confirmPasswordLabel": "ยืนยันรหัสผ่านใหม่",
+      "confirmPasswordPlaceholder": "กรอกรหัสผ่านใหม่อีกครั้ง",
+      "enterBoth": "กรุณากรอกและยืนยันรหัสผ่านใหม่",
+      "mismatch": "รหัสผ่านใหม่และการยืนยันไม่ตรงกัน",
+      "saving": "กำลังบันทึกรหัสผ่าน...",
+      "submit": "บันทึกรหัสผ่านและเริ่มใช้งาน",
+      "success": "เปลี่ยนรหัสผ่านสำเร็จ ยินดีต้อนรับสู่ StockFlow!",
+      "failed": "เปลี่ยนรหัสผ่านไม่สำเร็จ"
+    }
   },
   "dashboard": {
     "title": "แดชบอร์ด",
@@ -960,7 +977,9 @@ export default {
     "stockDeductedActual": "ตัดสต็อกตามจำนวนคงเหลือที่มีอยู่จริงในคลัง",
     "stockWillNotGoNegative": "ยอดสต็อกคงเหลือจะถูกลดลงเหลือ 0 และจะไม่ติดลบ",
     "toDeduct": "จะหักสต็อก",
-    "viewOtherLocations": "ดูคลังอื่น"
+    "viewOtherLocations": "ดูคลังอื่น",
+    "decreaseQty": "ลดจำนวน",
+    "increaseQty": "เพิ่มจำนวน"
   },
   "checkouts": {
     "title": "ระบบยืม-คืนอุปกรณ์",
@@ -1432,7 +1451,54 @@ export default {
     "keepRequisitionBtn": "เก็บคำขอไว้",
     "cancellingRequisition": "กำลังยกเลิกคำขอ...",
     "confirmPendingCancelBtn": "ยืนยันยกเลิกคำขอ",
-    "availableInAllWarehouses": "อุปกรณ์ที่มีพร้อมให้ยืม (รวมทุกคลัง):"
+    "availableInAllWarehouses": "อุปกรณ์ที่มีพร้อมให้ยืม (รวมทุกคลัง):",
+    "caimClaim": {
+      "defaultDamageNote": "อุปกรณ์ชำรุดจากการใช้งานหน้างาน",
+      "serialRequired": "จำเป็นต้องระบุหมายเลขเครื่อง (S/N) ก่อนส่งเคลม CAIM",
+      "problemRequired": "กรุณาระบุอาการชำรุดหรือเหตุผลในการส่งเคลม",
+      "defaultItemName": "อุปกรณ์",
+      "defaultReporter": "เจ้าหน้าที่คลัง",
+      "submitFailed": "ส่งข้อมูลเปิดเคลมไปยัง CAIM ไม่สำเร็จ",
+      "title": "ยืนยันการเปิดใบแจ้งเคลมในระบบ CAIM",
+      "description": "ตรวจสอบข้อมูลอุปกรณ์และส่งข้อมูลเปิด Ticket เคลม/ส่งซ่อมไปยังระบบ CAIM",
+      "orderNoLabel": "คำสั่งยืม",
+      "borrowerLabel": "ผู้ยืม",
+      "projectLabel": "โครงการ",
+      "vendorLabel": "ผู้ผลิต / ยี่ห้อ (Vendor)",
+      "vendorPlaceholder": "เช่น Hikvision, Cisco, Bosch หรือ Other",
+      "problemDescLabel": "อาการชำรุด / รายละเอียดปัญหา",
+      "problemDescPlaceholder": "ระบุอาการชำรุด เช่น เปิดไม่ติด พอร์ตแลนช็อต หรือภาพลาย...",
+      "submitting": "กำลังส่งข้อมูล...",
+      "confirmSubmit": "ยืนยันเปิดใบเคลม"
+    },
+    "caimInbound": {
+      "saveSuccess": "บันทึกการดำเนินการเรียบร้อย",
+      "actionFailed": "ดำเนินการไม่สำเร็จ",
+      "titleRestore": "ยืนยันรับอุปกรณ์คืนเข้าคลัง (สต็อก +1 หน่วย)",
+      "titleRejected": "ผลการเคลม: CAIM ปฏิเสธการเคลม (Rejected)",
+      "titleScrap": "ยืนยันแทงจำหน่ายของเสีย (สต็อกไม่เปลี่ยนแปลง)",
+      "descRestore": "CAIM แจ้งว่าอุปกรณ์ซ่อมเสร็จหรือได้เปลี่ยนเครื่องใหม่ เมื่อยืนยันระบบจะสร้างใบรับเข้าคลังทันที",
+      "descRejected": "CAIM ปฏิเสธการเคลมเนื่องจากไม่อยู่ในเงื่อนไขการรับประกัน คุณสามารถเลือกแทงจำหน่ายหรือส่งกลับเข้าคิวซ่อมภายใน",
+      "descScrap": "CAIM สรุปผลว่าอุปกรณ์ชำรุดเสียหายถาวรไม่สามารถซ่อมได้ เมื่อยืนยันระบบจะบันทึกลงทะเบียนของเสีย",
+      "openTicketAria": "เปิดใบเคลม CAIM {{ticket}}",
+      "statusRepaired": "ซ่อมสำเร็จ",
+      "statusReplacedNew": "เปลี่ยนเครื่องใหม่",
+      "statusRejected": "ปฏิเสธเคลม (Rejected)",
+      "statusScrap": "ซ่อมไม่ได้ (Scrap)",
+      "itemLabel": "พัสดุ",
+      "orderNoLabel": "คำสั่งยืม",
+      "projectLabel": "โครงการ",
+      "caimNotesLabel": "บันทึกจาก CAIM",
+      "rejectedActionLabel": "เลือกแนวทางการจัดการพัสดุ:",
+      "actionScrap": "แทงจำหน่ายเป็นของเสีย (Scrap Disposal) — สต็อกไม่เปลี่ยนแปลง",
+      "actionRetryInternal": "ส่งกลับเข้าคิวรอซ่อม/จัดการภายใน (แท็บรอตรวจสอบ/ซ่อม)",
+      "notesLabel": "หมายเหตุการรับเข้า / แทงจำหน่าย (ทางเลือก)",
+      "notesPlaceholder": "ระบุหมายเหตุเพิ่มเติม (ถ้ามี)...",
+      "saving": "กำลังบันทึก...",
+      "confirmRestore": "ยืนยันรับเข้าสต็อก (+1)",
+      "confirmRetryInternal": "ยืนยันส่งซ่อมภายใน",
+      "confirmScrap": "ยืนยันแทงจำหน่าย"
+    }
   },
   "history": {
     "title": "ประวัติรายการย้อนหลัง",
@@ -1616,7 +1682,9 @@ export default {
       "today": "วันนี้",
       "last7Days": "7 วันล่าสุด",
       "last30Days": "30 วันล่าสุด",
-      "thisMonth": "เดือนนี้"
+      "thisMonth": "เดือนนี้",
+      "searchWithdrawals": "ค้นหารายการเบิก",
+      "searchWithdrawalsPlaceholder": "ชื่อพัสดุ, ผู้เบิก, โครงการ, เลขอ้างอิง..."
     },
     "charts": {
       "stockInByProject": "สัดส่วนรับเข้าแยกตามโครงการ",
@@ -1638,7 +1706,8 @@ export default {
       "rejected": "ปฏิเสธ",
       "inStock": "มีในคลัง",
       "lowOrZeroStock": "สต็อกต่ำ / หมดคลัง",
-      "noData": "ไม่มีข้อมูลสำหรับแสดงกราฟ"
+      "noData": "ไม่มีข้อมูลสำหรับแสดงกราฟ",
+      "otherSuppliers": "อื่นๆ"
     },
     "table": {
       "receivedDate": "วันที่รับเข้า",
@@ -1664,7 +1733,8 @@ export default {
       "sourceWithdrawal": "ใบเบิก",
       "sourceCheckoutConsumed": "ยืม → ใช้ทดแทน",
       "reference": "เลขอ้างอิง",
-      "consumedDateTooltip": "วันที่บันทึกนำไปใช้งานทดแทน (ไม่ใช่วันที่ยื่นขอเบิก)"
+      "consumedDateTooltip": "วันที่บันทึกนำไปใช้งานทดแทน (ไม่ใช่วันที่ยื่นขอเบิก)",
+      "moreSerials": "+{{count}} รายการ"
     },
     "pagination": {
       "page": "หน้า {{current}} จาก {{total}}",
@@ -1764,7 +1834,10 @@ export default {
       "colCurrentStock": "สต็อกปัจจุบัน",
       "colKitsPossible": "ประกอบได้ (ชุด)",
       "colMissingForNextSet": "ขาด (ขั้นต่ำ 1 ชุด)",
-      "generatingExcel": "กำลังส่งออก Excel..."
+      "generatingExcel": "กำลังส่งออก Excel...",
+      "pdfScopeHint": "PDF ส่งออกข้อมูลทั้งหมดจากทุกคลัง",
+      "excelScopeHint": "Excel ส่งออกข้อมูลตามตัวกรองปัจจุบัน ({{count}} รายการ)",
+      "scopeSummary": "PDF: ข้อมูลทั้งหมด (ทุกคลัง) · Excel: ตามตัวกรองปัจจุบัน ({{count}} รายการ)"
     },
     "generatingPdf": "กำลังสร้างเอกสาร PDF..."
   },
@@ -1777,7 +1850,22 @@ export default {
     "fullName": "ชื่อ - นามสกุล",
     "role": "บทบาทหน้าที่",
     "department": "แผนก / ฝ่าย",
-    "resetPassword": "รีเซ็ตรหัสผ่าน",
+    "resetPassword": {
+      "title": "รีเซ็ตรหัสผ่าน",
+      "description": "ตั้งรหัสผ่านใหม่สำหรับผู้ใช้:",
+      "newPasswordLabel": "รหัสผ่านใหม่",
+      "useDefaultBtn": "ใช้รหัสผ่านเริ่มต้น",
+      "generateBtn": "สุ่มรหัสผ่าน",
+      "placeholder": "อย่างน้อย 12 ตัวอักษร (A-Z, a-z, 0-9, อักขระพิเศษ)",
+      "copyBtn": "คัดลอกรหัสผ่าน",
+      "copiedToast": "คัดลอกรหัสผ่านแล้ว",
+      "copyFailed": "ไม่สามารถคัดลอกรหัสผ่านได้",
+      "generatedToast": "สร้างรหัสผ่านที่ปลอดภัยเรียบร้อยแล้ว",
+      "defaultLoadedToast": "โหลดรหัสผ่านเริ่มต้นเรียบร้อยแล้ว",
+      "defaultNotConfigured": "ยังไม่ได้ตั้งค่ารหัสผ่านเริ่มต้น กรุณาสุ่มรหัสผ่านหรือตั้งค่าในหน้าตั้งค่า",
+      "defaultLoadFailed": "โหลดรหัสผ่านเริ่มต้นไม่สำเร็จ",
+      "saveBtn": "บันทึกรหัสผ่านใหม่"
+    },
     "lastLogin": "เข้าใช้งานล่าสุด",
     "phone": "เบอร์โทรศัพท์",
     "position": "ตำแหน่ง",
@@ -1906,7 +1994,51 @@ export default {
         }
       }
     },
-    "noProjectsAssigned": "ยังไม่ได้มอบหมายโครงการ"
+    "noProjectsAssigned": "ยังไม่ได้มอบหมายโครงการ",
+    "fallbackModeTitle": "โหมดบริการผู้ดูแลระบบแบบจำกัด",
+    "fallbackModeDesc": "บริการจัดการผู้ใช้บางส่วนยังไม่พร้อมใช้งาน ระบบกำลังแสดงรายชื่อในโหมดสำรอง กรุณาติดต่อผู้ดูแลระบบ (SUPER)",
+    "form": {
+      "tabAccountInfo": "ข้อมูลบัญชี",
+      "tabRolesAccess": "บทบาทและสิทธิ์เข้าถึง",
+      "requiredFields": "กรุณากรอกอีเมลและชื่อ-นามสกุล",
+      "selectAtLeastOneProject": "กรุณาเลือกอย่างน้อย 1 โครงการสำหรับการจำกัดสิทธิ์รายโครงการ",
+      "defaultPasswordNoticeTitle": "รหัสผ่านเริ่มต้นชั่วคราว",
+      "defaultPasswordNoticeBody": "ระบบจะกำหนดรหัสผ่านเริ่มต้นชั่วคราวที่ตั้งค่าไว้ในหน้าตั้งค่า -> รหัสผ่านเริ่มต้น โดยอัตโนมัติ ผู้ใช้จะต้องเปลี่ยนรหัสผ่านเมื่อเข้าสู่ระบบครั้งแรก",
+      "profileAvatar": "รูปโปรไฟล์",
+      "assignedRole": "บทบาทที่กำหนด",
+      "accountStatus": "สถานะบัญชี",
+      "projectAccess": "สิทธิ์เข้าถึงโครงการ",
+      "allProjects": "ทุกโครงการ",
+      "allProjectsDesc": "ผู้ใช้สามารถดูและจัดการสต็อกในทุกโครงการของระบบได้",
+      "selectedProjectsOnly": "เฉพาะโครงการที่เลือก",
+      "selectedProjectsDesc": "จำกัดสิทธิ์การเข้าถึงเฉพาะโครงการที่เลือกด้านล่าง",
+      "selectedProjectsCount": "เลือกแล้ว: {{count}} โครงการ"
+    },
+    "actionModal": {
+      "title": "การจัดการความปลอดภัยบัญชีผู้ใช้",
+      "descStep1": "เลือกการดำเนินการสำหรับบัญชีผู้ใช้นี้",
+      "descStep2": "กรุณายืนยันการลบบัญชีผู้ใช้นี้อย่างถาวร",
+      "suspendTitle": "ระงับบัญชีผู้ใช้",
+      "suspendDesc": "ระงับสิทธิ์การเข้าสู่ระบบชั่วคราว ประวัติรายการทั้งหมดจะถูกเก็บรักษาไว้และสามารถเปิดใช้งานใหม่ได้ตลอดเวลา",
+      "reactivateTitle": "เปิดใช้งานบัญชีอีกครั้ง",
+      "reactivateDesc": "อนุญาตให้บัญชีผู้ใช้นี้เข้าสู่ระบบและทำรายการสต็อกได้ตามปกติ",
+      "dangerZoneTitle": "โซนอันตราย (ลบถาวร)",
+      "dangerZoneDesc": "การลบถาวรไม่สามารถย้อนกลับได้ บัญชีผู้ใช้และโปรไฟล์จะถูกลบออกจากฐานข้อมูล",
+      "checkingIntegrity": "กำลังตรวจสอบประวัติธุรกรรมและความสมบูรณ์ของข้อมูล...",
+      "deleteBlockedTitle": "ไม่สามารถลบถาวรได้",
+      "useSuspendInstead": "เพื่อรักษาบันทึกการตรวจสอบและประวัติสต็อก กรุณาใช้การระงับบัญชีแทน",
+      "proceedDeleteBtn": "ดำเนินการลบต่อ...",
+      "warningIrreversible": "คำเตือน: การดำเนินการนี้ไม่สามารถย้อนกลับได้",
+      "aboutToDelete": "คุณกำลังจะลบบัญชีผู้ใช้ {{name}} ออกจากระบบอย่างถาวร",
+      "typeToConfirm": "กรุณาพิมพ์ {{target}} หรือ DELETE เพื่อยืนยัน:",
+      "confirmPlaceholder": "พิมพ์ {{target}} หรือ DELETE",
+      "deletingAccount": "กำลังลบบัญชี...",
+      "confirmDeleteBtn": "ยืนยันการลบถาวร",
+      "blockLastAdmin": "ไม่สามารถลบหรือระงับบัญชีผู้ดูแลระบบคนสุดท้ายในระบบได้",
+      "blockTransactions": "พบประวัติธุรกรรมสต็อก {{count}} รายการที่เชื่อมโยงกับผู้ใช้นี้",
+      "blockWithdrawals": "พบใบขอเบิกพัสดุ {{count}} รายการที่เชื่อมโยงกับผู้ใช้นี้",
+      "blockStockIn": "พบใบรับเข้าพัสดุ {{count}} รายการที่เชื่อมโยงกับผู้ใช้นี้"
+    }
   },
   "roles": {
     "title": "จัดการบทบาทและสิทธิ์",
@@ -1923,7 +2055,46 @@ export default {
     "noRolesFound": "ไม่พบบทบาทในระบบ",
     "deleteRole": "ลบบทบาท",
     "confirmDeleteRole": "ยืนยันการลบบทบาท",
-    "deleteRolePrompt": "คุณแน่ใจหรือไม่ว่าต้องการลบบทบาท \"{{name}}\"? การกระทำนี้ไม่สามารถเรียกคืนได้"
+    "deleteRolePrompt": "คุณแน่ใจหรือไม่ว่าต้องการลบบทบาท \"{{name}}\"? การกระทำนี้ไม่สามารถเรียกคืนได้",
+    "rbacServiceUnavailableTitle": "ยังไม่สามารถโหลดข้อมูลบทบาทจากระบบ RBAC ได้",
+    "rbacServiceUnavailableDesc": "ไม่สามารถโหลดรายการบทบาทจากบริการ RBAC ได้ กรุณารีเฟรชหรือติดต่อผู้ดูแลระบบ",
+    "form": {
+      "codeAndNameRequired": "กรุณาระบุรหัสบทบาทและชื่อบทบาท",
+      "addTitle": "เพิ่มบทบาทใหม่",
+      "addDesc": "สร้างบทบาทใหม่ในระบบเพื่อกำหนดสิทธิ์การใช้งาน (RBAC) ให้กับผู้ใช้",
+      "roleCode": "รหัสบทบาท",
+      "roleCodePlaceholder": "เช่น WAREHOUSE_MANAGER, SITE_ENGINEER",
+      "roleCodeHint": "ต้องใช้อักษรภาษาอังกฤษตัวพิมพ์ใหญ่ ตัวเลข และขีดล่าง (_) เท่านั้น (ห้ามเว้นวรรค)",
+      "roleNamePlaceholder": "เช่น ผู้จัดการคลังสินค้า, วิศวกรหน้างาน",
+      "roleDescPlaceholder": "ระบุขอบเขตงานและความรับผิดชอบของบทบาทนี้",
+      "badgeTheme": "ธีมสีป้ายบทบาท",
+      "livePreview": "ตัวอย่าง",
+      "createBtn": "สร้างบทบาท",
+      "nameRequired": "กรุณาระบุชื่อบทบาท",
+      "editDesc": "แก้ไขชื่อ คำอธิบาย และธีมสีป้ายของบทบาทนี้ (ไม่สามารถแก้ไขรหัสบทบาทได้)",
+      "systemRoleNotice": "บทบาทหลักของระบบ — ไม่สามารถลบหรือเปลี่ยนรหัสบทบาทเพื่อรักษาเสถียรภาพของระบบ"
+    },
+    "permissionsModal": {
+      "title": "ตั้งค่าสิทธิ์การใช้งาน",
+      "superLockedDesc": "บทบาทผู้ดูแลระบบสูงสุด (SUPER) ได้รับและล็อกสิทธิ์ทั้งหมดในระบบโดยอัตโนมัติ",
+      "subtitle": "กำหนดสิทธิ์การใช้งานสำหรับบทบาทนี้ ระบบจะจัดการสิทธิ์ที่พึ่งพากันให้อัตโนมัติ",
+      "selectedCount": "สิทธิ์ที่เลือก",
+      "superAutoLocked": "ล็อกอัตโนมัติสำหรับผู้ดูแลระบบสูงสุด (SUPER)",
+      "selectAll": "เลือกทั้งหมด",
+      "clearAll": "ล้างทั้งหมด",
+      "searchPlaceholder": "ค้นหาสิทธิ์จากชื่อ รหัส หรือหมวดหมู่...",
+      "deselectCategory": "ยกเลิกทั้งหมวด",
+      "selectCategory": "เลือกทั้งหมวด",
+      "lockedPermanentSuper": "ล็อกสิทธิ์ถาวรสำหรับ SUPER",
+      "superGovernedOnly": "สงวนสิทธิ์ให้ SUPER เป็นผู้กำหนดเท่านั้น",
+      "superDelegated": "มอบหมายโดย SUPER",
+      "syncAll": "ซิงค์สิทธิ์ทั้งหมด",
+      "saveBtn": "บันทึกสิทธิ์",
+      "unsavedTitle": "ยกเลิกการแก้ไขสิทธิ์ที่ยังไม่บันทึก?",
+      "unsavedDesc": "คุณมีการแก้ไขสิทธิ์ที่ยังไม่ได้บันทึก หากปิดตอนนี้การเปลี่ยนแปลงทั้งหมดจะถูกยกเลิก",
+      "keepEditing": "แก้ไขต่อ",
+      "discardChanges": "ละทิ้งการแก้ไข"
+    }
   },
   "settings": {
     "title": "ตั้งค่าระบบ",
@@ -1978,7 +2149,10 @@ export default {
       "saveButton": "บันทึกการตั้งค่าปิดปรับปรุงระบบ",
       "superOnlyError": "เฉพาะ System Administrator (SUPER) เท่านั้นที่แก้ไข Maintenance Mode ได้",
       "enabledToast": "เปิดใช้งาน Maintenance Mode แล้ว — ผู้ใช้ทั่วไปจะไม่สามารถเข้าใช้งานระบบได้",
-      "disabledToast": "ปิด Maintenance Mode แล้ว — ระบบกลับมาเปิดให้บริการตามปกติ"
+      "disabledToast": "ปิด Maintenance Mode แล้ว — ระบบกลับมาเปิดให้บริการตามปกติ",
+      "confirmEnableTitle": "ยืนยันการเปิดโหมดปิดปรับปรุงระบบ?",
+      "confirmEnableDesc": "ผู้ใช้ทั่วไปที่ไม่ใช่ผู้ดูแลระบบสูงสุด (SUPER) จะถูกบล็อกการเข้าใช้งานทันทีจนกว่าจะปิดโหมดปิดปรับปรุง",
+      "confirmEnableBtn": "เปิดโหมดปิดปรับปรุง"
     },
     "app": {
       "appName": "ชื่อแอปพลิเคชัน",
@@ -2026,7 +2200,9 @@ export default {
       "savedSuccess": "บันทึกการตั้งค่าผู้อนุมัติเรียบร้อยแล้ว",
       "saveFailed": "ไม่สามารถบันทึกการตั้งค่าผู้อนุมัติได้",
       "deletedSuccess": "ลบการตั้งค่าเฉพาะคลังเรียบร้อยแล้ว (กลับไปใช้ค่าเริ่มต้นระดับระบบ)",
-      "deleteFailed": "ไม่สามารถลบการตั้งค่าผู้อนุมัติได้"
+      "deleteFailed": "ไม่สามารถลบการตั้งค่าผู้อนุมัติได้",
+      "deleteConfirmTitle": "ยืนยันการลบผู้อนุมัติเฉพาะคลัง?",
+      "deleteConfirmDesc": "คลังนี้จะกลับไปใช้ผู้อนุมัติเริ่มต้นของระบบ (Global Default)"
     },
     "securityPolicy": {
       "passwordPolicyTitle": "นโยบายรหัสผ่าน",
@@ -2088,7 +2264,10 @@ export default {
       "providerValue": "Object Storage (S3 API)",
       "bucketName": "ชื่อ Bucket",
       "maxFileSize": "ขนาดไฟล์สูงสุด",
-      "maxFileSizeValue": "5 MB (JPG / PNG / WebP)"
+      "maxFileSizeValue": "5 MB (JPG / PNG / WebP)",
+      "r2ProviderValue": "Cloudflare R2 (S3 Presigned URLs)",
+      "emailDeliveryLabel": "ระบบส่งอีเมล (SMTP)",
+      "emailDecommissioned": "ปิดใช้งานถาวร (ใช้การแจ้งเตือนในแอปแทน)"
     },
     "system": {
       "projects": "{{count}} โครงการ",
@@ -2103,7 +2282,8 @@ export default {
       "users_one": "{{count}} ผู้ใช้",
       "users_other": "{{count}} ผู้ใช้",
       "roles_one": "{{count}} บทบาท",
-      "roles_other": "{{count}} บทบาท"
+      "roles_other": "{{count}} บทบาท",
+      "disconnected": "ไม่สามารถเชื่อมต่อได้"
     },
     "toasts": {
       "saved": "บันทึกการตั้งค่าเรียบร้อยแล้ว",
@@ -2118,7 +2298,8 @@ export default {
       "geminiSaved": "บันทึก Google Gemini API Key เรียบร้อยแล้ว",
       "geminiCleared": "ลบการตั้งค่า Gemini API Key ในเบราว์เซอร์แล้ว",
       "fetchError": "โหลดข้อมูลการตั้งค่าระบบล้มเหลว"
-    }
+    },
+    "subtitleNoSmtp": "จัดการการตั้งค่าระบบ กฎการจัดการสต็อก AI Copilot และนโยบายความปลอดภัย"
   },
   "profile": {
     "title": "โปรไฟล์ส่วนตัว",
@@ -2198,8 +2379,14 @@ export default {
       "signatureSaveFailed": "ไม่สามารถบันทึกลายเซ็นได้",
       "signatureRemoved": "ลบลายเซ็นเรียบร้อยแล้ว",
       "signatureRemoveFailed": "ไม่สามารถลบลายเซ็นได้",
-      "signatureEmptyError": "กรุณาวาดลายเซ็นก่อนบันทึก"
-    }
+      "signatureEmptyError": "กรุณาวาดลายเซ็นก่อนบันทึก",
+      "signatureUploadFailed": "อัปโหลดลายเซ็นไปยัง Cloudflare R2 ไม่สำเร็จ"
+    },
+    "confirmRemoveSignatureTitle": "ยืนยันลบลายเซ็นที่บันทึกไว้?",
+    "confirmRemoveSignatureDesc": "ลายเซ็นดิจิทัลจะถูกลบออกจากโปรไฟล์ คุณจะต้องสร้างลายเซ็นใหม่ก่อนส่งหรืออนุมัติรายการ",
+    "digitalSignatureLabel": "ลายเซ็นดิจิทัล",
+    "signatureLineHint": "เซ็นชื่อเหนือเส้นนี้",
+    "undoStrokeBtn": "ย้อนกลับ"
   },
   "manual": {
     "title": "คู่มือการใช้งานระบบ StockFlow",
@@ -2437,7 +2624,8 @@ export default {
         "proTips": "ควรตรวจสอบเกณฑ์สต็อกขั้นต่ำ (Low Stock Threshold) ให้เหมาะสมกับปริมาณการใช้งานของแต่ละโครงการ",
         "warnings": "ต้องมีสิทธิ์ settings.update จึงจะบันทึกการเปลี่ยนแปลงได้ (บัญชีที่ไม่มีสิทธิ์จะเห็นแบบอ่านอย่างเดียว)"
       }
-    }
+    },
+    "tableOfContents": "สารบัญ"
   },
   "notifications": {
     "title": "การแจ้งเตือน",
@@ -2562,7 +2750,42 @@ export default {
     "saveFailed": "ไม่สามารถบันทึกสเปก BOM ได้",
     "resetConfirm": "คุณแน่ใจหรือไม่ว่าต้องการคืนค่าสเปก BOM สำหรับ \"{{name}}\" เป็นค่าเริ่มต้นจากโรงงาน?",
     "resetSuccess": "คืนค่าเริ่มต้นสเปก BOM สำหรับ {{name}} เรียบร้อยแล้ว",
-    "resetFailed": "ไม่สามารถคืนค่าเริ่มต้นสเปก BOM ได้"
+    "resetFailed": "ไม่สามารถคืนค่าเริ่มต้นสเปก BOM ได้",
+    "bom": {
+      "selectedAsSpareToast": "เลือก \"{{name}}\" เป็นอุปกรณ์สำรองแล้ว (นำออกจากชุดติดตั้งหลักอัตโนมัติ)",
+      "selectedAsCompleteToast": "เลือก \"{{name}}\" เป็นชุดติดตั้งหลักแล้ว (นำออกจากอุปกรณ์สำรองอัตโนมัติ)",
+      "adminOnlyError": "เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถแก้ไขข้อมูล BOM ได้",
+      "missingNameError": "กรุณาระบุชื่ออุปกรณ์ให้ครบทุกแถว หรือลบแถวว่างออก",
+      "negativeQtyError": "จำนวนต่อไซต์งานต้องไม่ติดลบ (>= 0)",
+      "inventoryViewsAria": "มุมมองรายการ BOM",
+      "dragToReorder": "ลากเพื่อจัดลำดับ",
+      "itemNameAria": "ชื่ออุปกรณ์",
+      "itemNamePlaceholder": "กรอกชื่ออุปกรณ์หรือเลือกจากคลังพัสดุ...",
+      "selectFromCatalog": "เลือกจากคลังพัสดุหลัก",
+      "fromCatalog": "จากคลังพัสดุ",
+      "partNumberSku": "รหัสอะไหล่ / SKU",
+      "qtyPerSiteAria": "จำนวนต่อไซต์งาน",
+      "moveToSpareTooltip": "คลิกเพื่อย้ายไปอุปกรณ์สำรอง (นำออกจากชุดติดตั้งหลัก)",
+      "moveToCompleteTooltip": "คลิกเพื่อย้ายไปชุดติดตั้งหลัก",
+      "completeSetBadge": "ชุดติดตั้งหลัก",
+      "spareEquipmentBadge": "อุปกรณ์สำรอง",
+      "removeItem": "ลบรายการ",
+      "noCompleteItems": "ยังไม่มีรายการในชุดติดตั้งหลัก",
+      "addCompleteItem": "เพิ่มรายการในชุดติดตั้งหลัก",
+      "completeItemsSummary": "ชุดติดตั้งหลักมีทั้งหมด {{count}} รายการ",
+      "stockLabel": "คงเหลือ",
+      "spareLabel": "สำรอง",
+      "noSpareItems": "ยังไม่มีรายการอุปกรณ์สำรอง",
+      "addSpareItem": "เพิ่มรายการอุปกรณ์สำรอง",
+      "spareItemsSummary": "อุปกรณ์สำรองมีทั้งหมด {{count}} รายการ",
+      "partPrefix": "พาร์ท",
+      "noSpareInCategory": "ไม่มีรายการอุปกรณ์สำรองในหมวดหมู่นี้",
+      "catalogPickerTitle": "เลือกพัสดุจากคลังหลักสำหรับ BOM",
+      "catalogPickerDesc": "ค้นหาด้วยชื่อพัสดุ รหัส SKU หรือรายละเอียดสินค้า",
+      "catalogSearchPlaceholder": "ค้นหาชื่อพัสดุ หรือ SKU...",
+      "noMatchingItems": "ไม่พบรายการพัสดุที่ตรงกัน",
+      "inStockLabel": "พร้อมใช้งาน"
+    }
   },
   "status": {
     "pending": "รอตรวจสอบ",
@@ -2621,7 +2844,12 @@ export default {
       "created": "สร้างโครงการเรียบร้อยแล้ว",
       "updated": "อัปเดตโครงการเรียบร้อยแล้ว",
       "deleted": "ลบโครงการเรียบร้อยแล้ว",
-      "error": "ไม่สามารถบันทึกโครงการได้"
+      "error": "ไม่สามารถบันทึกโครงการได้",
+      "loadFailed": "โหลดข้อมูลโครงการไม่สำเร็จ",
+      "createFailed": "สร้างโครงการไม่สำเร็จ",
+      "locationAdded": "เพิ่มสถานที่จัดเก็บสำหรับ \"{{name}}\" เรียบร้อยแล้ว",
+      "addLocationFailed": "เพิ่มสถานที่จัดเก็บไม่สำเร็จ",
+      "updateFailed": "อัปเดตข้อมูลโครงการไม่สำเร็จ"
     },
     "addLocation": "เพิ่มสถานที่",
     "addLocationModalTitle": "เพิ่มสถานที่จัดเก็บภายใต้โครงการ",
@@ -2632,7 +2860,21 @@ export default {
     "locationLabel": "สถานที่จัดเก็บเริ่มต้น",
     "locationNameLabel": "ชื่อสถานที่ / คลังย่อย",
     "notesPlaceholder": "บันทึกเพิ่มเติมหรือรายละเอียดจุดติดตั้ง",
-    "projectCodes": "รหัสโครงการ"
+    "projectCodes": "รหัสโครงการ",
+    "deleteModal": {
+      "transferTitle": "โอนย้ายสต็อกก่อนลบโครงการ",
+      "confirmTitle": "ยืนยันการลบโครงการ",
+      "deletingProject": "กำลังลบโครงการ:",
+      "deletingLocation": "กำลังลบสถานที่จัดเก็บ:",
+      "foundStockSummary": "พบพัสดุคงเหลือ {{items}} รายการ (รวม {{units}} หน่วย)",
+      "transferRequiredDesc": "เพื่อรักษาความถูกต้องของสต็อก กรุณาเลือกคลังปลายทางเพื่อรับโอนพัสดุทั้งหมดก่อนลบ",
+      "selectDestinationLabel": "เลือกสถานที่ปลายทางสำหรับโอนย้ายสต็อก",
+      "selectDestinationPlaceholder": "-- เลือกคลังปลายทางที่เปิดใช้งานอยู่ --",
+      "noRemainingStock": "โครงการนี้ไม่มีสต็อกคงเหลือ (ยอดคงเหลือ 0)",
+      "confirmNoStockDesc": "คุณแน่ใจหรือไม่ว่าต้องการลบรายการนี้ออกจากระบบ ข้อมูลจะถูกลบหรือปิดใช้งานอย่างปลอดภัย",
+      "transferAndDeleteBtn": "โอนย้ายสต็อกและลบ",
+      "confirmDeleteBtn": "ยืนยันการลบ"
+    }
   },
   "superRevert": {
     "title": "ย้อนสถานะการดำเนินการ",
@@ -2776,7 +3018,8 @@ export default {
     "adminLogin": "เข้าสู่ระบบผู้ดูแล",
     "superOnlyNote": "เฉพาะผู้ดูแลระบบสูงสุด เท่านั้นที่สามารถเข้าใช้งานได้ระหว่างปิดปรับปรุง",
     "superBanner": "กำลังเปิด Maintenance Mode — ผู้ใช้ทั่วไปไม่สามารถเข้าใช้งานระบบได้",
-    "manageInSettings": "จัดการ"
+    "manageInSettings": "จัดการ",
+    "lastChecked": "ตรวจสอบล่าสุด: {{time}}"
   },
   "pendingApprovalOverdue": {
     "badge": "รออนุมัติเกินกำหนด",
@@ -2808,5 +3051,42 @@ export default {
     "iosInstructions": "แตะปุ่มแชร์ (Share) ด้านล่างแล้วเลือก",
     "iosAddToHome": "เพิ่มไปยังหน้าจอโฮม",
     "installNow": "ติดตั้งเลย"
+  },
+  "copilot": {
+    "fabAria": "StockFlow Copilot (Ctrl+K)",
+    "title": "StockFlow Copilot",
+    "subtitle": "ผู้ช่วยวิเคราะห์และค้นหาข้อมูลคลังสินค้าอัจฉริยะ",
+    "welcomeMessage": "สวัสดีครับ! ผมคือ **StockFlow Copilot** ขับเคลื่อนด้วย **Google Gemini 3.5 Flash Lite**\n\nคุณสามารถสอบถามสถานะคลังสินค้า ตรวจสอบสต็อกพัสดุใกล้หมด หรือขอคำแนะนำการสั่งซื้อและกระจายสต็อกได้ทันทีครับ",
+    "clearedMessage": "ล้างประวัติการสนทนาแล้วครับ มีอะไรเกี่ยวกับคลังสินค้าให้ช่วยตรวจสอบไหมครับ?",
+    "apiErrorToast": "ไม่สามารถดึงข้อมูลจาก Gemini API ได้: {{message}}",
+    "processingError": "เกิดข้อผิดพลาดในการประมวลผล: {{message}}",
+    "tryAgainHint": "กรุณาลองใหม่อีกครั้ง",
+    "copiedToast": "คัดลอกคำตอบแล้ว",
+    "clearHistory": "ล้างการสนทนา",
+    "copyMessage": "คัดลอกข้อความ",
+    "thinking": "กำลังวิเคราะห์ข้อมูลคลังสินค้าด้วย Gemini Flash Lite...",
+    "inputAria": "ถามคำถาม StockFlow Copilot",
+    "inputPlaceholder": "ถามคำถามเกี่ยวกับสต็อก เช่น \"มีสายแลนเหลือที่คลังไหนบ้าง?\"...",
+    "send": "ส่ง",
+    "quickLowStock": "สต็อกใกล้หมด",
+    "quickLowStockQuery": "ตรวจสอบรายการพัสดุที่มีสต็อกต่ำกว่าเกณฑ์หรือใกล้หมดในแต่ละคลัง พร้อมสรุปรายการด่วน",
+    "quickWarehouseOverview": "ภาพรวมรายคลัง",
+    "quickWarehouseOverviewQuery": "สรุปภาพรวมยอดคงเหลือพัสดุแยกตามคลังสินค้าและโครงการทั้งหมด",
+    "quickRecentWithdrawals": "รายการเบิกล่าสุด",
+    "quickRecentWithdrawalsQuery": "สรุปรายการเบิกจ่ายพัสดุล่าสุด มีโครงการใดเบิกอะไรไปบ้างและสถานะเป็นอย่างไร",
+    "quickProcurementTips": "แนะนำการจัดซื้อ",
+    "quickProcurementTipsQuery": "วิเคราะห์แนวโน้มสต็อกและให้คำแนะนำการสั่งซื้อเพิ่มเติมหรือการเกลี่ยพัสดุระหว่างคลัง"
+  },
+  "errorBoundary": {
+    "unexpectedError": "เกิดข้อผิดพลาดที่ไม่คาดคิดในการแสดงผลหน้าจอ",
+    "chunkTitle": "ระบบมีการอัปเดตเวอร์ชันใหม่",
+    "genericTitle": "เกิดข้อผิดพลาดในการแสดงผลหน้าจอ",
+    "chunkDesc": "ตรวจพบว่ามีการอัปเดตระบบหรือทรัพยากรหน้าเว็บมีการเปลี่ยนแปลง กรุณากดปุ่มด้านล่างเพื่อโหลดเวอร์ชันล่าสุด",
+    "genericDesc": "ระบบพบข้อผิดพลาดที่ไม่คาดคิดในการประมวลผลข้อมูล กรุณากดลองใหม่อีกครั้ง หรือกลับสู่หน้าหลัก",
+    "chunkErrorPrefix": "ข้อผิดพลาดในการโหลดโมดูล: ",
+    "genericErrorPrefix": "ข้อผิดพลาด: ",
+    "refreshPage": "อัปเดตเป็นเวอร์ชันล่าสุด",
+    "retry": "ลองใหม่อีกครั้ง",
+    "goHome": "กลับหน้าหลัก"
   }
 };

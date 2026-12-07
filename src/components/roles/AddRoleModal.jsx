@@ -5,9 +5,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Shield, ShieldCheck, Check, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useTranslation } from '@/i18n';
 import { BADGE_COLOR_PRESETS } from '@/config/badgePresets';
 
 const AddRoleModal = ({ isOpen, onClose, onSave }) => {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     code: '',
@@ -18,15 +20,24 @@ const AddRoleModal = ({ isOpen, onClose, onSave }) => {
   });
 
   const handleCodeChange = (e) => {
-    // Normalize to uppercase and allow only A-Z, 0-9, _
     const val = e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '');
-    setFormData(prev => ({ ...prev, code: val }));
+    setFormData((prev) => ({ ...prev, code: val }));
+  };
+
+  const resetForm = () => {
+    setFormData({
+      code: '',
+      name: '',
+      description: '',
+      badge_background: BADGE_COLOR_PRESETS[0].bg,
+      badge_text_color: BADGE_COLOR_PRESETS[0].text,
+    });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.code || !formData.name) {
-      toast.error('Please enter Role Code and Role Name');
+      toast.error(t('roles.form.codeAndNameRequired', 'Please enter Role Code and Role Name'));
       return;
     }
 
@@ -48,76 +59,89 @@ const AddRoleModal = ({ isOpen, onClose, onSave }) => {
     }
   };
 
-  const resetForm = () => {
-    setFormData({
-      code: '',
-      name: '',
-      description: '',
-      badge_background: BADGE_COLOR_PRESETS[0].bg,
-      badge_text_color: BADGE_COLOR_PRESETS[0].text,
-    });
-  };
-
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) { resetForm(); onClose(); } }}>
-      <DialogContent className="max-w-lg rounded-xl bg-card text-card-foreground border border-border shadow-xl">
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open && !loading) {
+          resetForm();
+          onClose();
+        }
+      }}
+    >
+      <DialogContent
+        className="max-w-lg rounded-xl bg-card text-card-foreground border border-border shadow-xl"
+        onEscapeKeyDown={(e) => { if (loading) e.preventDefault(); }}
+        onPointerDownOutside={(e) => { if (loading) e.preventDefault(); }}
+      >
         <DialogHeader>
           <DialogTitle className="text-xl font-bold flex items-center gap-2">
-            <Shield className="w-5 h-5 text-primary" />
-            Add Custom Role
+            <Shield className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
+            {t('roles.form.addTitle', 'Add Custom Role')}
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">
-            Create a new role in the system to configure RBAC permissions for users
+            {t('roles.form.addDesc', 'Create a new role in the system to configure RBAC permissions for users')}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <Label htmlFor="role_code" className="text-sm font-medium">Role Code *</Label>
+            <Label htmlFor="role_code" className="text-sm font-medium">
+              {t('roles.form.roleCode', 'Role Code')} *
+            </Label>
             <Input
               id="role_code"
               required
-              placeholder="e.g. WAREHOUSE_MANAGER, SITE_ENGINEER"
+              disabled={loading}
+              placeholder={t('roles.form.roleCodePlaceholder', 'e.g. WAREHOUSE_MANAGER, SITE_ENGINEER')}
               value={formData.code}
               onChange={handleCodeChange}
-              className="mt-1 h-9 text-xs rounded-lg bg-background border border-input font-mono uppercase focus-visible:ring-1 focus-visible:ring-primary"
+              className="mt-1 h-11 sm:h-9 text-base sm:text-xs rounded-lg bg-background border border-input font-mono uppercase focus-visible:ring-1 focus-visible:ring-primary"
             />
             <p className="text-[11px] text-muted-foreground mt-1">
-              * Must contain uppercase letters, numbers, and underscore <code className="bg-muted px-1 rounded">_</code> only (no spaces)
+              {t('roles.form.roleCodeHint', 'Must contain uppercase letters, numbers, and underscores (_) only (no spaces)')}
             </p>
           </div>
 
           <div>
-            <Label htmlFor="role_name" className="text-sm font-medium">Role Name *</Label>
+            <Label htmlFor="role_name" className="text-sm font-medium">
+              {t('roles.roleName', 'Role Name')} *
+            </Label>
             <Input
               id="role_name"
               required
-              placeholder="e.g. Warehouse Manager, Site Engineer"
+              disabled={loading}
+              placeholder={t('roles.form.roleNamePlaceholder', 'e.g. Warehouse Manager, Site Engineer')}
               value={formData.name}
-              onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-              className="mt-1 h-9 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+              onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
+              className="mt-1 h-11 sm:h-9 text-base sm:text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
             />
           </div>
 
           <div>
-            <Label htmlFor="role_desc" className="text-sm font-medium">Description</Label>
+            <Label htmlFor="role_desc" className="text-sm font-medium">
+              {t('roles.roleDesc', 'Description')}
+            </Label>
             <Input
               id="role_desc"
-              placeholder="Describe the scope of work and responsibilities for this role"
+              disabled={loading}
+              placeholder={t('roles.form.roleDescPlaceholder', 'Describe the scope of work and responsibilities for this role')}
               value={formData.description}
-              onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-              className="mt-1 h-9 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+              onChange={(e) => setFormData((prev) => ({ ...prev, description: e.target.value }))}
+              className="mt-1 h-11 sm:h-9 text-base sm:text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
             />
           </div>
 
           {/* Color Palette Selector & Live Badge Preview */}
           <div className="p-3.5 rounded-lg bg-muted/30 border border-border/50 space-y-3">
-            <div className="flex items-center justify-between">
-              <Label className="text-sm font-medium">Badge Theme</Label>
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-sm font-medium text-foreground">
+                {t('roles.form.badgeTheme', 'Badge Theme')}
+              </span>
               <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <span>Live Preview:</span>
+                <span>{t('roles.form.livePreview', 'Live Preview')}:</span>
                 <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold ${formData.badge_background} ${formData.badge_text_color}`}>
-                  <ShieldCheck className="w-3 h-3 shrink-0" />
+                  <ShieldCheck className="w-3 h-3 shrink-0" aria-hidden="true" />
                   {formData.code || 'ROLE_CODE'}
                 </span>
               </div>
@@ -130,7 +154,8 @@ const AddRoleModal = ({ isOpen, onClose, onSave }) => {
                   <button
                     key={preset.name}
                     type="button"
-                    onClick={() => setFormData(prev => ({
+                    disabled={loading}
+                    onClick={() => setFormData((prev) => ({
                       ...prev,
                       badge_background: preset.bg,
                       badge_text_color: preset.text
@@ -146,24 +171,30 @@ const AddRoleModal = ({ isOpen, onClose, onSave }) => {
             </div>
           </div>
 
-          <DialogFooter className="pt-2">
-            <Button type="button" variant="ghost" onClick={() => { resetForm(); onClose(); }} className="h-9 px-4 rounded-lg text-xs">
-              Cancel
+          <DialogFooter className="pt-2 gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={loading}
+              onClick={() => { resetForm(); onClose(); }}
+              className="h-11 sm:h-9 px-4 rounded-lg text-xs cursor-pointer"
+            >
+              {t('common.cancel', 'Cancel')}
             </Button>
-            <Button 
-              type="submit" 
-              disabled={loading} 
-              className="h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            <Button
+              type="submit"
+              disabled={loading}
+              className="h-11 sm:h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <>
-                  <RefreshCw className="w-4 h-4 shrink-0 animate-spin" />
-                  <span>Saving...</span>
+                  <RefreshCw className="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />
+                  <span>{t('common.saving', 'Saving...')}</span>
                 </>
               ) : (
                 <>
-                  <Check className="w-4 h-4 shrink-0" />
-                  <span>Create Role</span>
+                  <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{t('roles.form.createBtn', 'Create Role')}</span>
                 </>
               )}
             </Button>

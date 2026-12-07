@@ -113,11 +113,11 @@ const WithdrawalCartPanel = ({
           <Button
             type="button"
             variant="ghost"
-            size="xs"
+            size="sm"
             onClick={onClearCart}
-            className="text-[11px] font-semibold text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg px-2.5 h-7 gap-1"
+            className="text-[11px] font-semibold text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg px-2.5 min-h-[44px] sm:min-h-7 sm:h-7 gap-1"
           >
-            <Trash2 className="w-3.5 h-3.5" />
+            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t('withdrawals.clearAll', 'Clear All')}</span>
           </Button>
         )}
@@ -221,18 +221,20 @@ const WithdrawalCartPanel = ({
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="h-7 w-7 rounded-none hover:bg-muted text-muted-foreground cursor-pointer"
+                      aria-label={t('withdrawals.decreaseQty', 'Decrease quantity')}
+                      className="min-h-[44px] min-w-[44px] sm:min-h-7 sm:min-w-7 sm:h-7 sm:w-7 rounded-none hover:bg-muted text-muted-foreground cursor-pointer"
                       onClick={() => onUpdateQuantity(lineKeyOf(item), -1)}
                       disabled={item.quantity <= 1}
                     >
-                      <Minus className="w-3 h-3" />
+                      <Minus className="w-3 h-3" aria-hidden="true" />
                     </Button>
 
                     <input
                       type="text"
                       inputMode="numeric"
                       pattern="[0-9]*"
-                      className="w-11 h-7 text-center font-mono text-xs font-bold bg-transparent border-none focus:outline-none p-0 text-foreground"
+                      aria-label={`${t('withdrawals.requestedQty', 'Requested Qty')} ${item.name || ''}`.trim()}
+                      className="w-11 h-11 sm:h-7 text-center font-mono text-base sm:text-xs font-bold bg-transparent border-none focus:outline-none p-0 text-foreground"
                       value={item.quantityInput !== undefined ? item.quantityInput : String(item.quantity)}
                       onChange={(e) => onDirectQuantityChange(lineKeyOf(item), e.target.value)}
                       onBlur={() => onQuantityBlur(lineKeyOf(item))}
@@ -245,11 +247,12 @@ const WithdrawalCartPanel = ({
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="h-7 w-7 rounded-none hover:bg-muted text-muted-foreground cursor-pointer"
+                      aria-label={t('withdrawals.increaseQty', 'Increase quantity')}
+                      className="min-h-[44px] min-w-[44px] sm:min-h-7 sm:min-w-7 sm:h-7 sm:w-7 rounded-none hover:bg-muted text-muted-foreground cursor-pointer"
                       onClick={() => onUpdateQuantity(lineKeyOf(item), 1)}
                       disabled={item.quantity >= availableStock}
                     >
-                      <Plus className="w-3 h-3" />
+                      <Plus className="w-3 h-3" aria-hidden="true" />
                     </Button>
                   </div>
 
@@ -257,11 +260,12 @@ const WithdrawalCartPanel = ({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg shrink-0 cursor-pointer"
+                    aria-label={t('withdrawals.removeItem', 'Remove item')}
+                    className="min-h-[44px] min-w-[44px] sm:min-h-7 sm:min-w-7 sm:h-7 sm:w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg shrink-0 cursor-pointer"
                     onClick={() => onRemoveFromCart(lineKeyOf(item))}
                     title={t('withdrawals.removeItem', 'Remove item')}
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   </Button>
                 </div>
 
@@ -279,7 +283,7 @@ const WithdrawalCartPanel = ({
                       id={`cart-source-${item.cartKey || item.id}`}
                       value={item.source_project_id || ''}
                       onChange={(e) => onChangeSourceWarehouse?.(lineKeyOf(item), e.target.value)}
-                      className="flex-1 min-w-0 h-7 rounded-lg border border-input bg-background px-2 text-[11px] font-semibold text-foreground focus:ring-2 focus:ring-indigo-500 focus:outline-none cursor-pointer"
+                      className="flex-1 min-w-0 h-10 sm:h-7 rounded-lg border border-input bg-background px-2 text-base sm:text-[11px] font-semibold text-foreground focus:ring-2 focus:ring-indigo-500 focus:outline-none cursor-pointer"
                     >
                       {sourceWarehouses.map((warehouse) => (
                         <option key={warehouse.project_id} value={warehouse.project_id}>
@@ -305,6 +309,7 @@ const WithdrawalCartPanel = ({
                 <div className="pt-0.5">
                   <button
                     type="button"
+                    aria-expanded={isExpanded}
                     onClick={() => toggleExpand(lineKeyOf(item))}
                     className={`text-[10px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
                       hasDetails
@@ -313,15 +318,21 @@ const WithdrawalCartPanel = ({
                     }`}
                   >
                     <span>{hasDetails ? t('withdrawals.editSnPartNo', 'Edit S/N / Part No. (Specified)') : t('withdrawals.specifySnPartNo', '+ Specify S/N / Part Number (Optional)')}</span>
-                    {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                    {isExpanded ? <ChevronUp className="w-3 h-3" aria-hidden="true" /> : <ChevronDown className="w-3 h-3" aria-hidden="true" />}
                   </button>
 
                   {isExpanded && (
                     <div className="mt-2.5 p-2.5 rounded-xl bg-muted/40 border border-border/50 space-y-2 text-xs animate-in fade-in-50 duration-150">
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-muted-foreground uppercase">{t('withdrawals.partNumber', 'Part Number')}</label>
+                        <label
+                          htmlFor={`cart-part-${lineKeyOf(item)}`}
+                          className="text-[10px] font-bold text-muted-foreground uppercase"
+                        >
+                          {t('withdrawals.partNumber', 'Part Number')}
+                        </label>
                         <Input
-                          className="h-8 text-xs rounded-lg bg-background"
+                          id={`cart-part-${lineKeyOf(item)}`}
+                          className="h-10 sm:h-8 text-base sm:text-xs rounded-lg bg-background"
                           placeholder="e.g. PN-990-AB"
                           value={item.part_number || ''}
                           onChange={(e) => onUpdateItemDetails(lineKeyOf(item), 'part_number', e.target.value)}
@@ -329,11 +340,15 @@ const WithdrawalCartPanel = ({
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-muted-foreground uppercase">
+                        <label
+                          htmlFor={`cart-sn-${lineKeyOf(item)}`}
+                          className="text-[10px] font-bold text-muted-foreground uppercase"
+                        >
                           {t('withdrawals.serialNumber', 'Serial Number')} (comma separated ,)
                         </label>
                         <textarea
-                          className="flex min-h-[48px] w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-indigo-500 resize-none font-mono"
+                          id={`cart-sn-${lineKeyOf(item)}`}
+                          className="flex min-h-[48px] w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-base sm:text-xs focus:ring-2 focus:ring-indigo-500 resize-none font-mono"
                           placeholder="SN001, SN002, SN003..."
                           value={item.serial_number || ''}
                           onChange={(e) => onUpdateItemDetails(lineKeyOf(item), 'serial_number', e.target.value)}
@@ -353,18 +368,19 @@ const WithdrawalCartPanel = ({
         {/* Purpose Input & Tags */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold text-foreground flex items-center gap-1">
-              <FileText className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+            <label htmlFor="withdrawal-cart-purpose" className="text-xs font-bold text-foreground flex items-center gap-1">
+              <FileText className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
               <span>{t('withdrawals.requisitionPurpose', 'Requisition Purpose')}</span>
             </label>
             <span className="text-[10px] text-muted-foreground">{t('withdrawals.quickTagsBelow', 'Quick tags below')}</span>
           </div>
 
           <Input
+            id="withdrawal-cart-purpose"
             value={purpose}
             onChange={(e) => setPurpose(e.target.value)}
             placeholder={t('withdrawals.purposePlaceholder', 'e.g. Base station maintenance...')}
-            className="h-9 text-xs rounded-lg bg-background border-border focus:ring-2 focus:ring-indigo-500"
+            className="h-10 sm:h-9 text-base sm:text-xs rounded-lg bg-background border-border focus:ring-2 focus:ring-indigo-500"
           />
 
           <div className="flex flex-wrap gap-1 pt-0.5">
@@ -384,8 +400,8 @@ const WithdrawalCartPanel = ({
         {/* Delivery Destination Field */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold text-foreground flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+            <label htmlFor="withdrawal-cart-delivery" className="text-xs font-bold text-foreground flex items-center gap-1">
+              <MapPin className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
               <span>{t('withdrawals.deliveryDestination', 'Delivery Destination')}</span>
             </label>
             <span className="text-[10px] text-muted-foreground">{t('withdrawals.selectTagOrCustom', 'Select tag or enter custom')}</span>
@@ -393,19 +409,21 @@ const WithdrawalCartPanel = ({
 
           <div className="relative">
             <Input
+              id="withdrawal-cart-delivery"
               value={deliveryAddress}
               onChange={(e) => setDeliveryAddress(e.target.value)}
               placeholder={t('withdrawals.deliveryPlaceholder', 'Select from tags below or enter destination / recipient...')}
-              className="h-9 pr-7 text-xs rounded-lg bg-background border-border focus:ring-2 focus:ring-indigo-500"
+              className="h-10 sm:h-9 pr-8 text-base sm:text-xs rounded-lg bg-background border-border focus:ring-2 focus:ring-indigo-500"
             />
             {deliveryAddress && (
               <button
                 type="button"
                 onClick={() => setDeliveryAddress('')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded cursor-pointer"
+                aria-label={t('common.clearSearch', 'Clear')}
                 title={t('common.clearSearch', 'Clear')}
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -437,7 +455,7 @@ const WithdrawalCartPanel = ({
         <Button
           type="submit"
           disabled={cart.length === 0 || !isValidProject || isSubmitting}
-          className="w-full h-10 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-xs flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+          className="w-full min-h-[44px] sm:min-h-10 sm:h-10 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-xs flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
         >
           {isSubmitting ? (
             <span>{t('withdrawals.submitting', 'Submitting requisition request...')}</span>

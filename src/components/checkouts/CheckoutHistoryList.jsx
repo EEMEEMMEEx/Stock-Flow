@@ -19,7 +19,7 @@ import { subDays, startOfMonth } from 'date-fns';
 import { useTranslation } from '@/i18n';
 import { formatRevertDate, REVERT_KINDS } from '@/lib/superRevert';
 import { resolveCheckoutMeta } from '@/lib/checkoutDisplay';
-import { formatI18nDate } from '@/lib/i18n-format';
+import { formatDate, formatDateTime } from '@/lib/i18n-format';
 import { cn } from '@/lib/utils';
 
 const HISTORY_FILTERS = [
@@ -353,9 +353,7 @@ const CheckoutHistoryList = ({
 
               // Request date & time
               const requestDateStr = order.created_at || order.checkout_date;
-              const formattedRequestDate = requestDateStr 
-                ? formatI18nDate(requestDateStr, 'd MMM yyyy, HH:mm', { lang })
-                : '-';
+              const formattedRequestDate = formatDateTime(requestDateStr, { lang, formatStr: 'd MMM yyyy, HH:mm' });
 
               // Compact Neutral Reason & Revert Info Block
               const rejectionReason = (isRejected && order.rejection_reason) ? order.rejection_reason.trim() : null;
@@ -518,11 +516,11 @@ const CheckoutHistoryList = ({
                       <div className="text-[10px] font-medium">
                         {bucket === 'completed' && order.actual_returned_date ? (
                           <span className="text-emerald-600 dark:text-emerald-400">
-                            {t('checkouts.returned')}: {formatI18nDate(order.actual_returned_date, 'd MMM yyyy', { lang })}
+                            {t('checkouts.returned')}: {formatDate(order.actual_returned_date, { lang, formatStr: 'd MMM yyyy' })}
                           </span>
                         ) : order.expected_return_date ? (
                           <span>
-                            {t('checkouts.dueDateLabel')}: {formatI18nDate(order.expected_return_date, 'd MMM yyyy', { lang })}
+                            {t('checkouts.dueDateLabel')}: {formatDate(order.expected_return_date, { lang, formatStr: 'd MMM yyyy' })}
                           </span>
                         ) : null}
                       </div>

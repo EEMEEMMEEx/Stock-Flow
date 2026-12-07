@@ -27,9 +27,9 @@ import {
   FileText, Search, Copy,
   Check, Eye, Download, RotateCcw, Printer, Ban, Loader2, MoreHorizontal, XCircle
 } from 'lucide-react';
-import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import { useTranslation } from '@/i18n';
+import { formatDateTime, formatShortDate, formatTime } from '@/lib/i18n-format';
 import { getWarehouseLabel } from '@/lib/withdrawalStock';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { REVERT_KINDS } from '@/lib/superRevert';
@@ -58,7 +58,7 @@ const WithdrawalOrdersList = ({
   canRevertAction = false,
   onOpenRevertModal
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
@@ -491,7 +491,7 @@ const WithdrawalOrdersList = ({
                         </button>
                         <span>•</span>
                         <span>
-                          {order.requested_at ? format(new Date(order.requested_at), 'dd/MM/yyyy HH:mm') : '-'}
+                          {formatDateTime(order.requested_at, { lang })}
                         </span>
                       </div>
                     </div>
@@ -638,10 +638,10 @@ const WithdrawalOrdersList = ({
                         {/* Date Column */}
                         <TableCell className="font-medium text-xs whitespace-nowrap">
                           <div className="font-bold text-foreground">
-                            {order.requested_at ? format(new Date(order.requested_at), 'dd/MM/yyyy') : '-'}
+                            {formatShortDate(order.requested_at, { lang })}
                           </div>
                           <div className="text-[10px] text-muted-foreground font-mono">
-                            {order.requested_at ? format(new Date(order.requested_at), 'HH:mm:ss') : ''}
+                            {formatTime(order.requested_at, { lang, includeSeconds: true, fallback: '' })}
                           </div>
                         </TableCell>
 

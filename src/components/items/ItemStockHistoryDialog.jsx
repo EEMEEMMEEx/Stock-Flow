@@ -3,17 +3,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { History, Building2, RefreshCw, ArrowRight, PackageCheck, Search, X, FileText, Hash } from 'lucide-react';
-import { format } from 'date-fns';
 import { useTranslation } from '@/i18n';
+import { formatDateTime, formatShortDate } from '@/lib/i18n-format';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { extractItemSerials } from '@/lib/stockInSerials';
-
-const formatSafeDateTime = (value) => {
-  if (!value) return '-';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return String(value);
-  return format(parsed, 'dd/MM/yyyy HH:mm');
-};
 
 export const ItemStockHistoryDialog = ({
   open,
@@ -24,7 +17,7 @@ export const ItemStockHistoryDialog = ({
   stockInEntries = [],
   initialSearch = '',
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const [activeTab, setActiveTab] = useState('stock_in');
   const [serialSearch, setSerialSearch] = useState('');
 
@@ -177,7 +170,9 @@ export const ItemStockHistoryDialog = ({
                   const projName = proj?.project_code
                     ? `${proj.project_code} — ${proj.name}`
                     : (proj?.name || t('items.dialogs.warehouse'));
-                  const dateDisplay = order.received_date || formatSafeDateTime(order.created_at || entry.created_at);
+                  const dateDisplay = order.received_date
+                    ? formatShortDate(order.received_date, { lang, fallback: String(order.received_date) })
+                    : formatDateTime(order.created_at || entry.created_at, { lang });
 
                   return (
                     <div
@@ -292,7 +287,7 @@ export const ItemStockHistoryDialog = ({
                     </div>
 
                     <div className="text-xs text-muted-foreground font-mono self-end sm:self-auto shrink-0">
-                      {formatSafeDateTime(log.created_at)}
+                      {formatDateTime(log.created_at, { lang })}
                     </div>
                   </div>
                 );

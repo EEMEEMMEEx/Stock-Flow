@@ -1,3 +1,4 @@
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useTranslation } from '@/i18n';
 
 /**
@@ -63,18 +64,27 @@ export const UserStatusDot = ({
   const currentSize = sizeMap[size] || sizeMap.md;
 
   return (
-    <span
-      className={`inline-flex items-center justify-center rounded-full ${currentSize.wrapper} ${haloClass} select-none shrink-0 transition-all ${className}`}
-      title={tooltipTitle}
-      aria-label={tooltipTitle}
-    >
-      <span
-        aria-hidden="true"
-        className={`rounded-full ${currentSize.dot} ${dotColor} ${
-          hasPulse ? 'motion-safe:animate-pulse' : ''
-        } shadow-xs shrink-0`}
-      />
-    </span>
+    <TooltipProvider delayDuration={200}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span
+            tabIndex={0}
+            className={`inline-flex items-center justify-center rounded-full ${currentSize.wrapper} ${haloClass} select-none shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${className}`}
+            aria-label={tooltipTitle}
+          >
+            <span
+              aria-hidden="true"
+              className={`rounded-full ${currentSize.dot} ${dotColor} ${
+                hasPulse ? 'motion-safe:animate-pulse' : ''
+              } shadow-xs shrink-0`}
+            />
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="top" sideOffset={6}>
+          {tooltipTitle}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 };
 

@@ -514,7 +514,7 @@ const CheckoutPosTerminal = ({
                 value={borrowerType === 'external' ? '__external__' : borrowerId}
                 onChange={(e) => handleBorrowerChange(e.target.value)}
                 disabled={loadingBorrowers}
-                className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-xs text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex h-10 sm:h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-base sm:text-xs text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {borrowerOptions.length === 0 ? (
                   <option value="">{t('checkouts.noActiveUsers')}</option>
@@ -534,24 +534,26 @@ const CheckoutPosTerminal = ({
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-xs font-semibold text-foreground">{t('checkouts.borrowerNameTechnician')} <span className="text-destructive">*</span></Label>
+              <Label htmlFor={`checkout_borrower_name${idSuffix}`} className="text-xs font-semibold text-foreground">{t('checkouts.borrowerNameTechnician')} <span className="text-destructive">*</span></Label>
               <Input
+                id={`checkout_borrower_name${idSuffix}`}
                 required
                 placeholder={borrowerType === 'external' ? t('checkouts.enterBorrowerName') : 'e.g. John Doe'}
                 value={borrowerName}
                 readOnly={borrowerType === 'profile'}
                 onChange={(e) => setBorrowerName(e.target.value)}
-                className="h-9 text-xs rounded-lg bg-background border border-input"
+                className="h-10 sm:h-9 text-base sm:text-xs rounded-lg bg-background border border-input"
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs font-semibold text-foreground">{t('checkouts.borrowerPhone')}</Label>
+              <Label htmlFor={`checkout_borrower_phone${idSuffix}`} className="text-xs font-semibold text-foreground">{t('checkouts.borrowerPhone')}</Label>
               <Input
+                id={`checkout_borrower_phone${idSuffix}`}
                 placeholder={borrowerType === 'external' ? t('checkouts.enterPhoneOptional') : 'e.g. 081-234-5678'}
                 value={borrowerPhone}
                 readOnly={borrowerType === 'profile'}
                 onChange={(e) => setBorrowerPhone(e.target.value)}
-                className="h-9 text-xs rounded-lg bg-background border border-input"
+                className="h-10 sm:h-9 text-base sm:text-xs rounded-lg bg-background border border-input"
               />
             </div>
           </div>
@@ -600,27 +602,29 @@ const CheckoutPosTerminal = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-xs font-semibold text-foreground">{t('checkouts.borrowerDepartment')}</Label>
+              <Label htmlFor={`checkout_borrower_dept${idSuffix}`} className="text-xs font-semibold text-foreground">{t('checkouts.borrowerDepartment')}</Label>
               <Input
+                id={`checkout_borrower_dept${idSuffix}`}
                 placeholder={t('checkouts.departmentPlaceholder')}
                 value={borrowerDepartment}
                 onChange={(e) => setBorrowerDepartment(e.target.value)}
-                className="h-9 text-xs rounded-lg bg-background border border-input"
+                className="h-10 sm:h-9 text-base sm:text-xs rounded-lg bg-background border border-input"
               />
             </div>
 
             {borrowType === 'standard' ? (
               <div className="space-y-1">
-                <Label className="text-xs font-semibold text-foreground flex items-center gap-1">
-                  <Calendar className="w-3 h-3" />
+                <Label htmlFor={`checkout_return_date${idSuffix}`} className="text-xs font-semibold text-foreground flex items-center gap-1">
+                  <Calendar className="w-3 h-3" aria-hidden="true" />
                   <span>{t('checkouts.expectedReturnDate')} <span className="text-destructive">*</span></span>
                 </Label>
                 <Input
+                  id={`checkout_return_date${idSuffix}`}
                   type="date"
                   required
                   value={expectedReturnDate}
                   onChange={(e) => setExpectedReturnDate(e.target.value)}
-                  className="h-9 text-xs rounded-lg font-semibold bg-background border border-input"
+                  className="h-10 sm:h-9 text-base sm:text-xs rounded-lg font-semibold bg-background border border-input"
                 />
               </div>
             ) : (
@@ -639,12 +643,13 @@ const CheckoutPosTerminal = ({
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs font-semibold text-foreground">{t('checkouts.purposeLabel')}</Label>
+            <Label htmlFor={`checkout_purpose${idSuffix}`} className="text-xs font-semibold text-foreground">{t('checkouts.purposeLabel')}</Label>
             <Input
+              id={`checkout_purpose${idSuffix}`}
               placeholder={t('checkouts.purposePlaceholder')}
               value={purpose}
               onChange={(e) => setPurpose(e.target.value)}
-              className="h-9 text-xs rounded-lg bg-background border border-input"
+              className="h-10 sm:h-9 text-base sm:text-xs rounded-lg bg-background border border-input"
             />
           </div>
         </div>
@@ -678,7 +683,7 @@ const CheckoutPosTerminal = ({
                 setBatchInputText({});
                 setShowBatchInput({});
               }}
-              className="h-7 px-2 text-[11px] text-muted-foreground hover:text-destructive cursor-pointer"
+              className="min-h-[44px] sm:min-h-7 sm:h-7 px-2 text-[11px] text-muted-foreground hover:text-destructive cursor-pointer"
             >
               {t('withdrawals.clearCart')}
             </Button>
@@ -715,7 +720,7 @@ const CheckoutPosTerminal = ({
                         variant="ghost"
                         size="icon"
                         onClick={() => handleRemoveFromCart(item.item_id)}
-                        className="h-9 w-9 sm:h-6 sm:w-6 min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 flex items-center justify-center text-muted-foreground hover:text-destructive rounded-lg shrink-0 cursor-pointer"
+                        className="min-h-[44px] min-w-[44px] sm:h-6 sm:w-6 sm:min-h-0 sm:min-w-0 flex items-center justify-center text-muted-foreground hover:text-destructive rounded-lg shrink-0 cursor-pointer"
                         title={t('common.delete')}
                         aria-label={t('common.delete')}
                       >
@@ -726,7 +731,7 @@ const CheckoutPosTerminal = ({
                     {/* Quantity Controls */}
                     <div className="flex items-center justify-between gap-2 bg-muted/30 p-2 rounded-lg border border-border/40">
                       <span className="text-[11px] font-semibold text-muted-foreground flex items-center gap-1">
-                        <Hash className="w-3.5 h-3.5 text-indigo-500" />
+                        <Hash className="w-3.5 h-3.5 text-indigo-500" aria-hidden="true" />
                         <span>{t('checkouts.checkoutQuantity', { unit: item.unit || t('common.piece') })}</span>
                       </span>
 
@@ -738,7 +743,7 @@ const CheckoutPosTerminal = ({
                           disabled={item.quantity <= 1}
                           onClick={() => handleUpdateQuantity(item.item_id, item.quantity - 1)}
                           aria-label={t('common.previous', 'Previous')}
-                          className="h-9 w-9 sm:h-7 sm:w-7 min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 rounded-lg text-xs flex items-center justify-center cursor-pointer"
+                          className="min-h-[44px] min-w-[44px] sm:h-7 sm:w-7 sm:min-h-0 sm:min-w-0 rounded-lg text-xs flex items-center justify-center cursor-pointer"
                         >
                           <Minus className="w-3 h-3" aria-hidden="true" />
                         </Button>
@@ -757,7 +762,7 @@ const CheckoutPosTerminal = ({
                               handleQtyInputCommit(item.item_id);
                             }
                           }}
-                          className="h-9 sm:h-7 w-16 text-center text-sm sm:text-xs font-semibold font-mono rounded-lg p-0"
+                          className="h-10 sm:h-7 w-16 text-center text-base sm:text-xs font-semibold font-mono rounded-lg p-0"
                         />
 
                         <Button
@@ -767,7 +772,7 @@ const CheckoutPosTerminal = ({
                           disabled={item.quantity >= item.availableStock}
                           onClick={() => handleUpdateQuantity(item.item_id, item.quantity + 1)}
                           aria-label={t('common.add', 'Add')}
-                          className="h-9 w-9 sm:h-7 sm:w-7 min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 rounded-lg text-xs flex items-center justify-center cursor-pointer"
+                          className="min-h-[44px] min-w-[44px] sm:h-7 sm:w-7 sm:min-h-0 sm:min-w-0 rounded-lg text-xs flex items-center justify-center cursor-pointer"
                         >
                           <Plus className="w-3 h-3" aria-hidden="true" />
                         </Button>
@@ -778,8 +783,8 @@ const CheckoutPosTerminal = ({
                     {!isMulti ? (
                       <div className="space-y-1">
                         <div className="flex items-center justify-between">
-                          <Label className="text-[10px] font-semibold text-muted-foreground flex items-center gap-1">
-                            <Barcode className="w-3 h-3 text-indigo-500" />
+                          <Label htmlFor={`checkout-sn-${item.item_id}${idSuffix}`} className="text-[10px] font-semibold text-muted-foreground flex items-center gap-1">
+                            <Barcode className="w-3 h-3 text-indigo-500" aria-hidden="true" />
                             <span>{t('checkouts.serialNumberIdentifier')}</span>
                           </Label>
                           {sns[0] && (
@@ -789,6 +794,7 @@ const CheckoutPosTerminal = ({
                           )}
                         </div>
                         <Input
+                          id={`checkout-sn-${item.item_id}${idSuffix}`}
                           ref={(el) => {
                             snInputRefs.current[`${item.item_id}:0`] = el;
                           }}
@@ -796,7 +802,7 @@ const CheckoutPosTerminal = ({
                           value={sns[0] || ''}
                           onChange={(e) => handleUpdateItemSN(item.item_id, 0, e.target.value)}
                           onKeyDown={(e) => handleSnKeyDown(e, item.item_id, 0, 1)}
-                          className="h-8 text-xs rounded-lg font-mono"
+                          className="h-10 sm:h-8 text-base sm:text-xs rounded-lg font-mono"
                         />
                       </div>
                     ) : (
@@ -804,7 +810,7 @@ const CheckoutPosTerminal = ({
                       <div className="space-y-2.5 pt-1 border-t border-border/50">
                         <div className="flex items-center justify-between">
                           <span className="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
-                            <Tag className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                            <Tag className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
                             <span>{t('checkouts.serialNumbersTitle', { count: item.quantity, unitLabel: item.quantity === 1 ? t('common.unit') : t('common.units') })}</span>
                           </span>
 
@@ -823,11 +829,12 @@ const CheckoutPosTerminal = ({
                               type="button"
                               variant="ghost"
                               size="sm"
+                              aria-expanded={isBatchOpen}
                               onClick={() => setShowBatchInput(prev => ({ ...prev, [item.item_id]: !prev[item.item_id] }))}
-                              className="h-6 px-2 text-[10px] font-semibold text-indigo-600 hover:bg-indigo-500/10 rounded-lg gap-1 cursor-pointer"
-                              title="Toggle batch S/N paste"
+                              className="min-h-[44px] sm:min-h-6 sm:h-6 px-2 text-[10px] font-semibold text-indigo-600 hover:bg-indigo-500/10 rounded-lg gap-1 cursor-pointer"
+                              title={t('checkouts.batchPaste')}
                             >
-                              <ClipboardPaste className="w-3 h-3" />
+                              <ClipboardPaste className="w-3 h-3" aria-hidden="true" />
                               <span>{isBatchOpen ? t('checkouts.closeBatch') : t('checkouts.batchPaste')}</span>
                             </Button>
                           </div>
@@ -838,7 +845,7 @@ const CheckoutPosTerminal = ({
                           <div className="p-2.5 rounded-lg bg-indigo-500/5 dark:bg-indigo-950/20 border border-indigo-500/20 space-y-2 animate-in fade-in duration-200">
                             <div className="flex items-center justify-between text-[10px] text-muted-foreground">
                               <span className="font-semibold text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
-                                <ClipboardPaste className="w-3 h-3 inline" />
+                                <ClipboardPaste className="w-3 h-3 inline" aria-hidden="true" />
                                 <span>{t('checkouts.batchPastePrompt')}</span>
                               </span>
                               {filledSNCount > 0 && (
@@ -853,6 +860,7 @@ const CheckoutPosTerminal = ({
                             </div>
                             <div className="flex gap-1.5">
                               <Input
+                                aria-label={t('checkouts.batchSnPlaceholder')}
                                 placeholder={t('checkouts.batchSnPlaceholder')}
                                 value={batchInputText[item.item_id] || ''}
                                 onChange={(e) => setBatchInputText(prev => ({ ...prev, [item.item_id]: e.target.value }))}
@@ -862,13 +870,13 @@ const CheckoutPosTerminal = ({
                                     handleApplyBatchSN(item.item_id);
                                   }
                                 }}
-                                className="h-8 text-xs font-mono rounded-lg flex-1"
+                                className="h-10 sm:h-8 text-base sm:text-xs font-mono rounded-lg flex-1"
                               />
                               <Button
                                 type="button"
                                 size="sm"
                                 onClick={() => handleApplyBatchSN(item.item_id)}
-                                className="h-8 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold rounded-lg cursor-pointer shrink-0"
+                                className="min-h-[44px] sm:min-h-8 sm:h-8 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold rounded-lg cursor-pointer shrink-0"
                               >
                                 {t('checkouts.importButton')}
                               </Button>
@@ -884,6 +892,7 @@ const CheckoutPosTerminal = ({
                                 {t('checkouts.unitSlot', { index: sIdx + 1 })}
                               </span>
                               <Input
+                                aria-label={t('checkouts.snSlotPlaceholder', { index: sIdx + 1 })}
                                 ref={(el) => {
                                   snInputRefs.current[`${item.item_id}:${sIdx}`] = el;
                                 }}
@@ -891,7 +900,7 @@ const CheckoutPosTerminal = ({
                                 value={snVal}
                                 onChange={(e) => handleUpdateItemSN(item.item_id, sIdx, e.target.value)}
                                 onKeyDown={(e) => handleSnKeyDown(e, item.item_id, sIdx, sns.length)}
-                                className="h-9 sm:h-7 text-xs sm:text-[11px] rounded-lg font-mono flex-1 p-2 sm:p-1.5"
+                                className="h-10 sm:h-7 text-base sm:text-[11px] rounded-lg font-mono flex-1 p-2 sm:p-1.5"
                               />
                             </div>
                           ))}

@@ -5,6 +5,17 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import DataStateBanner from '@/components/data-display/DataStateBanner';
+import {
   AlertTriangle,
   CheckCircle2,
   Plus,
@@ -26,9 +37,11 @@ import { getStockInWarehouseName } from '@/lib/stockInSubmission';
 const StockInApproverManager = ({ canManage = false }) => {
   const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(null);
   const [savingGlobal, setSavingGlobal] = useState(false);
   const [savingWarehouse, setSavingWarehouse] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [pendingDeleteRow, setPendingDeleteRow] = useState(null);
 
   const [projects, setProjects] = useState([]);
   const [approvers, setApprovers] = useState([]);
@@ -45,6 +58,7 @@ const StockInApproverManager = ({ canManage = false }) => {
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
+      setFetchError(null);
       const [projRes, appRes] = await Promise.all([
         supabase
           .from('projects')
@@ -54,9 +68,12 @@ const StockInApproverManager = ({ canManage = false }) => {
         supabase.rpc('get_stock_in_approvers'),
       ]);
 
+      if (projRes.error && projRes.error.code !== '42P01') throw projRes.error;
+      if (appRes.error && appRes.error.code !== '42P01') throw appRes.error;
+
       setProjects(projRes.data || []);
 
-      if (!appRes.error && Array.isArray(appRes.data)) {
+      if (Array.isArray(appRes.data)) {
         setApprovers(appRes.data);
         const globalRow = appRes.data.find((row) => !row.project_id);
         if (globalRow) {
@@ -68,10 +85,11 @@ const StockInApproverManager = ({ canManage = false }) => {
       }
     } catch (err) {
       console.error('[StockInApproverManager] loadData error:', err);
+      setFetchError(err?.message || t('common.error', 'Error'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     loadData();
@@ -178,6 +196,7 @@ const StockInApproverManager = ({ canManage = false }) => {
       const { error } = await supabase.rpc('admin_delete_stock_in_approver', { p_id: rowId });
       if (error) throw error;
       toast.success(t('settings.stockInApprovers.deletedSuccess'));
+      setPendingDeleteRow(null);
       await loadData();
     } catch (err) {
       console.error('Delete warehouse approver error:', err);
@@ -208,12 +227,21 @@ const StockInApproverManager = ({ canManage = false }) => {
           size="sm"
           disabled={loading}
           onClick={loadData}
-          className="h-8 text-xs gap-1.5 cursor-pointer"
+          className="h-11 sm:h-8 text-xs gap-1.5 cursor-pointer"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           <span>{t('common.refresh', 'รีเฟรช')}</span>
         </Button>
       </div>
+
+      {fetchError && !loading && (
+        <DataStateBanner
+          state="error"
+          title={t('common.error', 'Error')}
+          description={fetchError}
+          onRetry={loadData}
+        />
+      )}
 
       {/* Global Default Fallback Approver */}
       <form
@@ -264,7 +292,7 @@ const StockInApproverManager = ({ canManage = false }) => {
               value={globalPrimaryEmail}
               onChange={(e) => setGlobalPrimaryEmail(e.target.value)}
               placeholder={DEFAULT_GLOBAL_APPROVER_EMAIL}
-              className="mt-1 h-9 text-xs font-mono rounded-lg bg-background"
+              className="mt-1 h-11 sm:h-9 text-base sm:text-xs font-mono rounded-lg bg-background"
             />
           </div>
 
@@ -279,7 +307,7 @@ const StockInApproverManager = ({ canManage = false }) => {
               value={globalBackupInput}
               onChange={(e) => setGlobalBackupInput(e.target.value)}
               placeholder={t('settings.stockInApprovers.backupEmailsPlaceholder')}
-              className="mt-1 h-9 text-xs font-mono rounded-lg bg-background"
+              className="mt-1 h-11 sm:h-9 text-base sm:text-xs font-mono rounded-lg bg-background"
             />
           </div>
         </div>
@@ -290,7 +318,7 @@ const StockInApproverManager = ({ canManage = false }) => {
               type="submit"
               size="sm"
               disabled={savingGlobal}
-              className="h-8 px-3 text-xs gap-1.5 rounded-lg cursor-pointer"
+              className="h-11 sm:h-8 px-3 text-xs gap-1.5 rounded-lg cursor-pointer"
             >
               {savingGlobal ? (
                 <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -322,7 +350,7 @@ const StockInApproverManager = ({ canManage = false }) => {
                 value={selectedProjectId}
                 onChange={(e) => setSelectedProjectId(e.target.value)}
                 disabled={savingWarehouse}
-                className="mt-1 w-full h-9 px-2.5 text-xs rounded-lg border border-input bg-background text-foreground cursor-pointer"
+                className="mt-1 w-full h-11 sm:h-9 px-2.5 text-base sm:text-xs rounded-lg border border-input bg-background text-foreground cursor-pointer"
               >
                 <option value="">{t('stockIn.selectWarehouse')}</option>
                 {projects.map((p) => (
@@ -346,7 +374,7 @@ const StockInApproverManager = ({ canManage = false }) => {
                 value={warehousePrimaryEmail}
                 onChange={(e) => setWarehousePrimaryEmail(e.target.value)}
                 placeholder="approver@forth.co.th"
-                className="mt-1 h-9 text-xs font-mono rounded-lg bg-background"
+                className="mt-1 h-11 sm:h-9 text-base sm:text-xs font-mono rounded-lg bg-background"
               />
             </div>
 
@@ -361,7 +389,7 @@ const StockInApproverManager = ({ canManage = false }) => {
                 value={warehouseBackupInput}
                 onChange={(e) => setWarehouseBackupInput(e.target.value)}
                 placeholder={t('settings.stockInApprovers.backupEmailsPlaceholder')}
-                className="mt-1 h-9 text-xs font-mono rounded-lg bg-background"
+                className="mt-1 h-11 sm:h-9 text-base sm:text-xs font-mono rounded-lg bg-background"
               />
             </div>
           </div>
@@ -372,7 +400,7 @@ const StockInApproverManager = ({ canManage = false }) => {
               size="sm"
               variant="outline"
               disabled={savingWarehouse}
-              className="h-8 px-3 text-xs gap-1.5 rounded-lg cursor-pointer"
+              className="h-11 sm:h-8 px-3 text-xs gap-1.5 rounded-lg cursor-pointer"
             >
               {savingWarehouse ? (
                 <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -453,11 +481,11 @@ const StockInApproverManager = ({ canManage = false }) => {
                           variant="ghost"
                           size="icon"
                           disabled={deletingId === row.id}
-                          onClick={() => handleDeleteOverride(row.id)}
+                          onClick={() => setPendingDeleteRow(row)}
                           aria-label={t('common.delete')}
-                          className="h-8 w-8 text-muted-foreground hover:text-destructive cursor-pointer"
+                          className="h-11 w-11 sm:h-8 sm:w-8 text-muted-foreground hover:text-destructive cursor-pointer"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                         </Button>
                       </TableCell>
                     )}
@@ -468,6 +496,61 @@ const StockInApproverManager = ({ canManage = false }) => {
           </Table>
         </div>
       </div>
+
+      {/* Confirm Delete Warehouse Approver Override */}
+      <AlertDialog
+        open={Boolean(pendingDeleteRow)}
+        onOpenChange={(open) => {
+          if (!open && !deletingId) setPendingDeleteRow(null);
+        }}
+      >
+        <AlertDialogContent
+          onEscapeKeyDown={(e) => {
+            if (deletingId) e.preventDefault();
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-base font-bold text-foreground">
+              <AlertTriangle className="w-5 h-5 text-destructive shrink-0" aria-hidden="true" />
+              {t('settings.stockInApprovers.deleteConfirmTitle', 'Delete Warehouse Approver Override?')}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-xs text-muted-foreground">
+              {t('settings.stockInApprovers.deleteConfirmDesc', 'This warehouse will fall back to the Global Default Approver.')}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {pendingDeleteRow && (
+            <div className="rounded-lg border border-border/70 bg-muted/40 p-3 text-xs space-y-1">
+              <div className="font-semibold text-foreground">
+                {getStockInWarehouseName({
+                  location: pendingDeleteRow.project_location,
+                  name: pendingDeleteRow.project_name,
+                }) || '-'}
+              </div>
+              <div className="font-mono text-muted-foreground">
+                {pendingDeleteRow.primary_approver_email}
+              </div>
+            </div>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              type="button"
+              disabled={Boolean(deletingId)}
+              onClick={() => setPendingDeleteRow(null)}
+              className="cursor-pointer"
+            >
+              {t('common.cancel', 'Cancel')}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              type="button"
+              disabled={Boolean(deletingId)}
+              onClick={() => pendingDeleteRow && handleDeleteOverride(pendingDeleteRow.id)}
+              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground cursor-pointer"
+            >
+              {deletingId ? t('common.processing', 'Processing...') : t('common.delete', 'Delete')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

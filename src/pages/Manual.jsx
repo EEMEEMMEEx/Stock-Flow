@@ -12,6 +12,7 @@ import {
   BookmarkCheck, ListOrdered, Settings, PenTool
 } from 'lucide-react';
 import { useTranslation } from '@/i18n';
+import { useAuth } from '@/contexts/AuthContext';
 
 const SECTION_CONFIGS = [
   {
@@ -161,6 +162,7 @@ const SECTION_CONFIGS = [
 
 const Manual = () => {
   const { t } = useTranslation();
+  const { canAny } = useAuth();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeRoleFilter, setActiveRoleFilter] = useState('all'); // 'all' | 'staff' | 'supervisor' | 'admin' | 'checkouts' | 'inventory'
@@ -234,10 +236,11 @@ const Manual = () => {
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
                 type="search"
+                aria-label={t('manual.searchPlaceholder')}
                 placeholder={t('manual.searchPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 h-9 bg-background border border-input text-xs rounded-lg"
+                className="pl-10 h-9 bg-background border border-input text-base sm:text-sm rounded-lg"
               />
               {searchQuery && (
                 <button
@@ -351,8 +354,37 @@ const Manual = () => {
         )}
       </div>
 
-      {/* Manual Content Cards List */}
-      <div className="space-y-6">
+      {/* Sticky TOC + Manual Content Cards Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] gap-6 items-start">
+        {/* Sticky Table of Contents */}
+        {filteredSections.length > 0 && (
+          <nav
+            aria-label={t('manual.tableOfContents', 'Table of Contents')}
+            className="lg:sticky lg:top-20 rounded-xl border border-border bg-card p-3.5 shadow-xs space-y-2"
+          >
+            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground px-2">
+              {t('manual.tableOfContents', 'Table of Contents')}
+            </p>
+            <ul className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-x-visible pb-1 lg:pb-0">
+              {filteredSections.map((sec) => {
+                const TocIcon = sec.icon;
+                return (
+                  <li key={sec.id} className="shrink-0 lg:shrink">
+                    <a
+                      href={`#${sec.id}`}
+                      className="flex items-center gap-2 px-2.5 py-2 lg:py-1.5 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <TocIcon className={`w-3.5 h-3.5 shrink-0 ${sec.iconColor}`} aria-hidden="true" />
+                      <span className="truncate">{sec.title}</span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        )}
+
+        <div className={filteredSections.length > 0 ? 'space-y-6 min-w-0' : 'space-y-6 lg:col-span-2'}>
         {filteredSections.length === 0 ? (
           <div className="p-12 text-center rounded-xl bg-card border border-border shadow-xs space-y-3">
             <HelpCircle className="w-12 h-12 text-muted-foreground mx-auto opacity-50" />
@@ -373,11 +405,12 @@ const Manual = () => {
         ) : (
           filteredSections.map((sec) => {
             const Icon = sec.icon;
+            const canOpenModule = Boolean(sec.path) && (sec.permissions.length === 0 || canAny(sec.permissions));
             return (
               <Card 
                 key={sec.id} 
                 id={sec.id}
-                className={`rounded-xl bg-card border border-border shadow-xs overflow-hidden transition-all duration-200 hover:shadow-md`}
+                className="scroll-mt-24 rounded-xl bg-card border border-border shadow-xs overflow-hidden transition-all duration-200 hover:shadow-md"
               >
                 <CardHeader className="bg-muted/10 pb-4 border-b border-border/30">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -395,17 +428,17 @@ const Manual = () => {
                       </div>
                     </div>
 
-                    {/* Quick Jump Link to Live Feature Page */}
-                    {sec.path && (
+                    {/* Quick Jump Link to Live Feature Page (Permission-Gated) */}
+                    {canOpenModule && (
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
                         onClick={() => navigate(sec.path)}
-                        className="text-xs h-8 px-3 rounded-lg shrink-0 self-start sm:self-auto flex items-center gap-1.5 cursor-pointer"
+                        className="text-xs min-h-[44px] sm:min-h-8 sm:h-8 px-3 rounded-lg shrink-0 self-start sm:self-auto flex items-center gap-1.5 cursor-pointer"
                       >
                         <span>{t('manual.goToModule')}</span>
-                        <ExternalLink className="w-3 h-3" />
+                        <ExternalLink className="w-3 h-3" aria-hidden="true" />
                       </Button>
                     )}
                   </div>
@@ -485,6 +518,7 @@ const Manual = () => {
             );
           })
         )}
+        </div>
       </div>
 
       {/* Footer Support & System Info */}

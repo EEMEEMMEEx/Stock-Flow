@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -45,8 +46,6 @@ const AddUserModal = ({ isOpen, onClose, onSave, projects = [], roles = [] }) =>
     selected_projects: [],
   });
 
-
-
   const handleProjectToggle = (projectId) => {
     setFormData(prev => {
       const exists = prev.selected_projects.includes(projectId);
@@ -59,24 +58,24 @@ const AddUserModal = ({ isOpen, onClose, onSave, projects = [], roles = [] }) =>
     });
   };
 
-
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     if (!formData.email || !formData.full_name) {
-      toast.error('Please enter email and full name');
+      toast.error(t('users.form.requiredFields', 'Please enter email and full name'));
       return;
     }
 
     if (formData.access_type === 'selected' && formData.selected_projects.length === 0) {
-      toast.error('Please select at least 1 project for selected projects access');
+      toast.error(t('users.form.selectAtLeastOneProject', 'Please select at least 1 project for selected projects access'));
       setActiveTab('access');
       return;
     }
 
     try {
       setLoading(true);
-      const matchedRole = availableRoles.find(r => 
-        (formData.role_id && r.id === formData.role_id) || 
+      const matchedRole = availableRoles.find(r =>
+        (formData.role_id && r.id === formData.role_id) ||
         (r.code || '').toLowerCase() === (formData.role || '').toLowerCase() ||
         (['STAFF', 'REQUESTER'].includes(r.code) && ['staff', 'operator', 'requester'].includes(formData.role?.toLowerCase()))
       ) || null;
@@ -98,7 +97,6 @@ const AddUserModal = ({ isOpen, onClose, onSave, projects = [], roles = [] }) =>
       resetForm();
       onClose();
     } catch (error) {
-
       console.error('Create User Error:', error);
     } finally {
       setLoading(false);
@@ -124,119 +122,106 @@ const AddUserModal = ({ isOpen, onClose, onSave, projects = [], roles = [] }) =>
     setProjectSearch('');
   };
 
-  const filteredProjects = projects.filter(p => 
+  const filteredProjects = projects.filter(p =>
     (p.name || '').toLowerCase().includes(projectSearch.toLowerCase()) ||
     (p.project_code || '').toLowerCase().includes(projectSearch.toLowerCase())
   );
 
-
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) { resetForm(); onClose(); } }}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-card text-card-foreground rounded-xl border border-border shadow-xl">
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open && !loading) { resetForm(); onClose(); } }}>
+      <DialogContent
+        className="max-w-2xl max-h-[90vh] overflow-y-auto bg-card text-card-foreground rounded-xl border border-border shadow-xl"
+        onEscapeKeyDown={(e) => { if (loading) e.preventDefault(); }}
+        onPointerDownOutside={(e) => { if (loading) e.preventDefault(); }}
+      >
         <DialogHeader>
           <DialogTitle className="text-xl font-bold flex items-center gap-2">
-            <User className="w-5 h-5 text-primary" />
-            {t('users.addUser')}
+            <User className="w-5 h-5 text-primary" aria-hidden="true" />
+            <span>{t('users.addUser')}</span>
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">
             {t('users.subtitle')}
           </DialogDescription>
         </DialogHeader>
 
-        {/* Tab Selector */}
-        <div className="flex border-b border-border mb-4 overflow-x-auto scrollbar-none">
-          <button
-            type="button"
-            onClick={() => setActiveTab('account')}
-            className={`shrink-0 flex items-center gap-2 px-3.5 sm:px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap min-h-[40px] cursor-pointer ${
-              activeTab === 'account'
-                ? 'border-primary text-primary font-semibold'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <User className="w-4 h-4" />
-            TAB 1 — Account Info
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('access')}
-            className={`shrink-0 flex items-center gap-2 px-3.5 sm:px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap min-h-[40px] cursor-pointer ${
-              activeTab === 'access'
-                ? 'border-primary text-primary font-semibold'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <Shield className="w-4 h-4" />
-            TAB 2 — Roles & Access
-          </button>
-        </div>
-
         <form onSubmit={handleSubmit} className="space-y-4">
-          {activeTab === 'account' && (
-            <div className="space-y-4">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+            <TabsList className="w-full justify-start h-auto bg-muted/50 p-1 rounded-xl border border-border overflow-x-auto scrollbar-none">
+              <TabsTrigger value="account" className="gap-2 min-h-[40px] sm:min-h-[36px] text-xs sm:text-sm font-semibold">
+                <User className="w-4 h-4" aria-hidden="true" />
+                <span>{t('users.form.tabAccountInfo', 'Account Info')}</span>
+              </TabsTrigger>
+              <TabsTrigger value="access" className="gap-2 min-h-[40px] sm:min-h-[36px] text-xs sm:text-sm font-semibold">
+                <Shield className="w-4 h-4" aria-hidden="true" />
+                <span>{t('users.form.tabRolesAccess', 'Roles & Access')}</span>
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="account" className="mt-0 space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="full_name" className="text-sm font-medium">Full Name *</Label>
+                  <Label htmlFor="add_full_name" className="text-sm font-medium">{t('profile.fullName', 'Full Name')} *</Label>
                   <Input
-                    id="full_name"
+                    id="add_full_name"
                     required
-                    placeholder="e.g. John Doe"
+                    placeholder={t('profile.fullNamePlaceholder', 'e.g. John Doe')}
                     value={formData.full_name}
                     onChange={(e) => setFormData(prev => ({ ...prev, full_name: e.target.value }))}
-                    className="mt-1 h-9 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+                    className="mt-1 h-9 text-base sm:text-sm rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
                   />
                 </div>
 
                 <div>
-                  <Label htmlFor="email" className="text-sm font-medium">Email *</Label>
+                  <Label htmlFor="add_email" className="text-sm font-medium">{t('profile.emailAddress', 'Email')} *</Label>
                   <Input
-                    id="email"
+                    id="add_email"
                     type="email"
                     required
-                    placeholder="example@company.com"
+                    placeholder={t('profile.emailPlaceholder', 'example@company.com')}
                     value={formData.email}
                     onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
-                    className="mt-1 h-9 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+                    className="mt-1 h-9 text-base sm:text-sm rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
                   />
                 </div>
               </div>
 
               {/* Automatic Default Password Info Notice */}
               <div className="p-3.5 rounded-lg border border-primary/20 bg-primary/5 text-foreground text-xs flex items-start gap-2.5">
-                <Shield className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                <Shield className="w-4 h-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
-                  <strong className="font-semibold block text-sm mb-0.5">Default Temporary Password</strong>
-                  The system will automatically assign the active default temporary password configured in <span className="font-semibold text-foreground">Settings → Default Password</span>. Share it securely with the new user. Users must change their password on first login (First-Time Login — Password Change Required).
+                  <strong className="font-semibold block text-sm mb-0.5">
+                    {t('users.form.defaultPasswordNoticeTitle', 'Default Temporary Password')}
+                  </strong>
+                  {t('users.form.defaultPasswordNoticeBody', 'The system will automatically assign the active default temporary password configured in Settings -> Default Password. Users must change their password on first login.')}
                 </div>
               </div>
 
-
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="phone" className="text-sm font-medium">Phone (Optional)</Label>
+                  <Label htmlFor="add_phone" className="text-sm font-medium">{t('profile.phoneNumber', 'Phone')}</Label>
                   <Input
-                    id="phone"
-                    placeholder="081-234-5678"
+                    id="add_phone"
+                    placeholder={t('profile.phonePlaceholder', '081-234-5678')}
                     value={formData.phone}
                     onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
-                    className="mt-1 h-9 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+                    className="mt-1 h-9 text-base sm:text-sm rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
                   />
                 </div>
 
                 <div>
-                  <Label htmlFor="position" className="text-sm font-medium">Position / Job Title (Optional)</Label>
+                  <Label htmlFor="add_position" className="text-sm font-medium">{t('profile.position', 'Position / Job Title')}</Label>
                   <Input
-                    id="position"
-                    placeholder="e.g. Site Engineer / Storekeeper"
+                    id="add_position"
+                    placeholder={t('profile.positionPlaceholder', 'e.g. Site Engineer / Storekeeper')}
                     value={formData.position}
                     onChange={(e) => setFormData(prev => ({ ...prev, position: e.target.value }))}
-                    className="mt-1 h-9 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+                    className="mt-1 h-9 text-base sm:text-sm rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
                   />
                 </div>
               </div>
 
               <div>
-                <Label className="text-sm font-medium mb-1.5 block">Profile Avatar</Label>
+                <Label className="text-sm font-medium mb-1.5 block">{t('users.form.profileAvatar', 'Profile Avatar')}</Label>
                 <AvatarUpload
                   value={formData.avatar_url}
                   name={formData.full_name}
@@ -244,18 +229,15 @@ const AddUserModal = ({ isOpen, onClose, onSave, projects = [], roles = [] }) =>
                   onRemove={() => setFormData(prev => ({ ...prev, avatar_file: null, avatar_url: '' }))}
                 />
               </div>
+            </TabsContent>
 
-            </div>
-          )}
-
-          {activeTab === 'access' && (
-            <div className="space-y-5">
+            <TabsContent value="access" className="mt-0 space-y-5">
               {/* Role Selection */}
               <div>
-                <Label className="text-sm font-medium mb-2 block">Assigned Role *</Label>
-                <div 
+                <Label className="text-sm font-medium mb-2 block">{t('users.form.assignedRole', 'Assigned Role')} *</Label>
+                <div
                   role="radiogroup"
-                  aria-label="Assigned Role"
+                  aria-label={t('users.form.assignedRole', 'Assigned Role')}
                   className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-48 overflow-y-auto p-1"
                 >
                   {availableRoles.map((r) => {
@@ -282,10 +264,10 @@ const AddUserModal = ({ isOpen, onClose, onSave, projects = [], roles = [] }) =>
                       >
                         <div className="flex items-center justify-between mb-1">
                           <span className="font-semibold text-sm flex items-center gap-1.5">
-                            <Shield className={`w-3.5 h-3.5 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
+                            <Shield className={`w-3.5 h-3.5 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} aria-hidden="true" />
                             {getRoleLabel(r.code, r.name)}
                           </span>
-                          {isSelected && <Check className="w-4 h-4 text-primary shrink-0" />}
+                          {isSelected && <Check className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />}
                         </div>
                         {r.description && (
                           <p className="text-xs text-muted-foreground line-clamp-2">{r.description}</p>
@@ -296,36 +278,35 @@ const AddUserModal = ({ isOpen, onClose, onSave, projects = [], roles = [] }) =>
                 </div>
               </div>
 
-
               {/* Account Status */}
               <div>
-                <Label className="text-sm font-medium mb-2 block">Account Status *</Label>
+                <Label className="text-sm font-medium mb-2 block">{t('users.form.accountStatus', 'Account Status')} *</Label>
                 <div className="flex gap-4">
                   <label className="flex items-center gap-2 text-sm cursor-pointer">
                     <input
                       type="radio"
-                      name="status"
+                      name="add_user_status"
                       value="active"
                       checked={formData.status === 'active'}
                       onChange={() => setFormData(prev => ({ ...prev, status: 'active' }))}
                       className="text-primary focus:ring-primary"
                     />
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ACTIVE
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> {t('status.active', 'ACTIVE')}
                     </span>
                   </label>
 
                   <label className="flex items-center gap-2 text-sm cursor-pointer">
                     <input
                       type="radio"
-                      name="status"
+                      name="add_user_status"
                       value="inactive"
                       checked={formData.status === 'inactive'}
                       onChange={() => setFormData(prev => ({ ...prev, status: 'inactive' }))}
                       className="text-primary focus:ring-primary"
                     />
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300">
-                      <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span> INACTIVE
+                      <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span> {t('status.inactive', 'INACTIVE')}
                     </span>
                   </label>
                 </div>
@@ -333,35 +314,35 @@ const AddUserModal = ({ isOpen, onClose, onSave, projects = [], roles = [] }) =>
 
               {/* Project Authorization */}
               <div>
-                <Label className="text-sm font-medium mb-2 block">Project Access *</Label>
+                <Label className="text-sm font-medium mb-2 block">{t('users.form.projectAccess', 'Project Access')} *</Label>
                 <div className="space-y-3">
                   <label className={`flex items-center gap-2 text-sm cursor-pointer p-2.5 rounded-lg border transition-colors ${formData.access_type === 'all' ? 'border-primary bg-primary/5' : 'border-border bg-card hover:bg-muted/30'}`}>
                     <input
                       type="radio"
-                      name="access_type"
+                      name="add_user_access_type"
                       value="all"
                       checked={formData.access_type === 'all'}
                       onChange={() => setFormData(prev => ({ ...prev, access_type: 'all' }))}
                       className="text-primary"
                     />
                     <div>
-                      <span className="font-semibold text-sm">All Projects</span>
-                      <p className="text-xs text-muted-foreground">User can view and operate stock in all projects in the system</p>
+                      <span className="font-semibold text-sm">{t('users.form.allProjects', 'All Projects')}</span>
+                      <p className="text-xs text-muted-foreground">{t('users.form.allProjectsDesc', 'User can view and operate stock in all projects in the system')}</p>
                     </div>
                   </label>
 
                   <label className={`flex items-center gap-2 text-sm cursor-pointer p-2.5 rounded-lg border transition-colors ${formData.access_type === 'selected' ? 'border-primary bg-primary/5' : 'border-border bg-card hover:bg-muted/30'}`}>
                     <input
                       type="radio"
-                      name="access_type"
+                      name="add_user_access_type"
                       value="selected"
                       checked={formData.access_type === 'selected'}
                       onChange={() => setFormData(prev => ({ ...prev, access_type: 'selected' }))}
                       className="text-primary"
                     />
                     <div>
-                      <span className="font-semibold text-sm">Selected Projects Only</span>
-                      <p className="text-xs text-muted-foreground">Restrict access to only the projects checked below</p>
+                      <span className="font-semibold text-sm">{t('users.form.selectedProjectsOnly', 'Selected Projects Only')}</span>
+                      <p className="text-xs text-muted-foreground">{t('users.form.selectedProjectsDesc', 'Restrict access to only the projects checked below')}</p>
                     </div>
                   </label>
                 </div>
@@ -370,15 +351,16 @@ const AddUserModal = ({ isOpen, onClose, onSave, projects = [], roles = [] }) =>
                 {formData.access_type === 'selected' && (
                   <div className="mt-3 p-3 rounded-lg bg-muted/30 border border-border space-y-2">
                     <Input
-                      placeholder="Search by project name or code..."
+                      aria-label={t('projects.searchPlaceholder', 'Search by project name or code...')}
+                      placeholder={t('projects.searchPlaceholder', 'Search by project name or code...')}
                       value={projectSearch}
                       onChange={(e) => setProjectSearch(e.target.value)}
-                      className="text-xs bg-background border border-input h-8 rounded-lg"
+                      className="text-base sm:text-sm bg-background border border-input h-9 rounded-lg"
                     />
 
                     <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
                       {filteredProjects.length === 0 ? (
-                        <p className="text-xs text-muted-foreground p-2 text-center">No projects found</p>
+                        <p className="text-xs text-muted-foreground p-2 text-center">{t('common.noData', 'No projects found')}</p>
                       ) : (
                         filteredProjects.map(p => {
                           const isChecked = formData.selected_projects.includes(p.id);
@@ -406,44 +388,44 @@ const AddUserModal = ({ isOpen, onClose, onSave, projects = [], roles = [] }) =>
                         })
                       )}
                     </div>
-                    <div className="text-[11px] text-muted-foreground text-right">
-                      Selected: {formData.selected_projects.length} {formData.selected_projects.length === 1 ? 'project' : 'projects'}
+                    <div className="text-[11px] text-muted-foreground text-right tabular-nums">
+                      {t('users.form.selectedProjectsCount', { count: formData.selected_projects.length, defaultValue: `Selected: ${formData.selected_projects.length}` })}
                     </div>
                   </div>
                 )}
               </div>
-            </div>
-          )}
+            </TabsContent>
+          </Tabs>
 
           <DialogFooter className="pt-4 border-t border-border flex justify-between items-center">
             {activeTab === 'account' ? (
-              <Button type="button" variant="outline" onClick={() => setActiveTab('access')}>
-                Next (TAB 2: Roles & Access) →
+              <Button type="button" variant="outline" disabled={loading} onClick={() => setActiveTab('access')}>
+                {t('common.next', 'Next')}
               </Button>
             ) : (
-              <Button type="button" variant="outline" onClick={() => setActiveTab('account')}>
-                ← Back (TAB 1)
+              <Button type="button" variant="outline" disabled={loading} onClick={() => setActiveTab('account')}>
+                {t('common.back', 'Back')}
               </Button>
             )}
 
             <div className="flex gap-2">
-              <Button type="button" variant="ghost" onClick={() => { resetForm(); onClose(); }}>
-                Cancel
+              <Button type="button" variant="ghost" disabled={loading} onClick={() => { resetForm(); onClose(); }}>
+                {t('common.cancel', 'Cancel')}
               </Button>
-              <Button 
-                type="submit" 
-                disabled={loading} 
+              <Button
+                type="submit"
+                disabled={loading}
                 className="h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-xs flex items-center gap-2 transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? (
                   <>
-                    <RefreshCw className="w-4 h-4 shrink-0 animate-spin" />
-                    <span>Saving...</span>
+                    <RefreshCw className="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />
+                    <span>{t('common.saving', 'Saving...')}</span>
                   </>
                 ) : (
                   <>
-                    <Check className="w-4 h-4 shrink-0" />
-                    <span>Create User</span>
+                    <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>{t('users.addUser', 'Create User')}</span>
                   </>
                 )}
               </Button>

@@ -1,6 +1,4 @@
-import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
-import { useTranslation } from '@/i18n';
+import DataPagination from '@/components/data-display/DataPagination';
 
 const HistoryPagination = ({
   currentPage = 1,
@@ -10,116 +8,20 @@ const HistoryPagination = ({
   onPageChange,
   onPageSizeChange
 }) => {
-  const { t } = useTranslation();
   if (totalItems === 0) return null;
 
-  const startItem = (currentPage - 1) * pageSize + 1;
-  const endItem = Math.min(currentPage * pageSize, totalItems);
-
-  const getPageNumbers = () => {
-    const pages = [];
-    const maxVisible = 5;
-    let start = Math.max(1, currentPage - 2);
-    let end = Math.min(totalPages, start + maxVisible - 1);
-
-    if (end - start + 1 < maxVisible) {
-      start = Math.max(1, end - maxVisible + 1);
-    }
-
-    for (let i = start; i <= end; i++) {
-      pages.push(i);
-    }
-    return pages;
-  };
-
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 bg-card/60 backdrop-blur border border-border/60 rounded-2xl text-xs shadow-xs">
-      {/* Items count summary */}
-      <div className="flex items-center gap-3 text-muted-foreground font-medium">
-        <span>
-          {t('history.showing', 'Showing')} <strong className="text-foreground font-bold">{startItem}</strong> {t('history.to', 'to')}{' '}
-          <strong className="text-foreground font-bold">{endItem}</strong> {t('history.of', 'of')}{' '}
-          <strong className="text-foreground font-bold">{totalItems.toLocaleString()}</strong> {t('history.results', 'records')}
-        </span>
-
-        {/* Page size select */}
-        <div className="flex items-center gap-1.5 ml-2 border-l border-border/60 pl-3">
-          <span className="text-[11px]">{t('history.rowsPerPage', 'Per page')}:</span>
-          <select
-            value={pageSize}
-            onChange={(e) => onPageSizeChange(Number(e.target.value))}
-            className="h-7 px-2 rounded-lg border border-input bg-background text-xs font-semibold focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
-          >
-            <option value={10}>10</option>
-            <option value={25}>25</option>
-            <option value={50}>50</option>
-            <option value={100}>100</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Pagination controls */}
-      <div className="flex items-center gap-1">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onPageChange(1)}
-          disabled={currentPage === 1}
-          className="h-8 w-8 p-0 rounded-lg cursor-pointer"
-          title="First page"
-        >
-          <ChevronsLeft className="w-4 h-4" />
-        </Button>
-
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onPageChange(currentPage - 1)}
-          disabled={currentPage === 1}
-          className="h-8 w-8 p-0 rounded-lg cursor-pointer"
-          title="Previous page"
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </Button>
-
-        {getPageNumbers().map((page) => (
-          <Button
-            key={page}
-            variant={page === currentPage ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => onPageChange(page)}
-            className={`h-8 w-8 p-0 rounded-lg font-bold text-xs cursor-pointer ${
-              page === currentPage
-                ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {page}
-          </Button>
-        ))}
-
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onPageChange(currentPage + 1)}
-          disabled={currentPage === totalPages}
-          className="h-8 w-8 p-0 rounded-lg cursor-pointer"
-          title="Next page"
-        >
-          <ChevronRight className="w-4 h-4" />
-        </Button>
-
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onPageChange(totalPages)}
-          disabled={currentPage === totalPages}
-          className="h-8 w-8 p-0 rounded-lg cursor-pointer"
-          title="Last page"
-        >
-          <ChevronsRight className="w-4 h-4" />
-        </Button>
-      </div>
+    <div className="p-4 bg-card/60 backdrop-blur border border-border/60 rounded-2xl shadow-xs">
+      <DataPagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={totalItems}
+        pageSize={pageSize}
+        pageSizeOptions={[10, 25, 50, 100]}
+        onPageChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
+        className="border-t-0 pt-0"
+      />
     </div>
   );
 };

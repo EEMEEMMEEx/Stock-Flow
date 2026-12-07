@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTranslation } from '@/i18n';
 import RoleBadge from '@/components/ui/RoleBadge';
 import UserStatusDot from '@/components/ui/UserStatusDot';
 import { Button } from '@/components/ui/button';
@@ -35,6 +36,7 @@ const UserActionModal = ({
   onDeletePermanent,
 }) => {
   const { can } = useAuth();
+  const { t } = useTranslation();
   
   // RBAC Permission checks
   const canSuspend = can('users.deactivate') || can('users.suspend');
@@ -68,7 +70,7 @@ const UserActionModal = ({
         if (activeAdmins.length <= 1) {
           setIntegrityBlock({
             isBlocked: true,
-            reason: 'Cannot delete or disable the last Administrator account in the system',
+            reason: t('users.actionModal.blockLastAdmin', 'Cannot delete or disable the last Administrator account in the system'),
           });
           setCheckingIntegrity(false);
           return;
@@ -84,7 +86,7 @@ const UserActionModal = ({
       if (!txErr && txCount && txCount > 0) {
         setIntegrityBlock({
           isBlocked: true,
-          reason: `Found ${txCount} historical stock ${txCount === 1 ? 'transaction' : 'transactions'} linked to this user`,
+          reason: t('users.actionModal.blockTransactions', { count: txCount, defaultValue: `Found ${txCount} historical stock transaction(s) linked to this user` }),
         });
         setCheckingIntegrity(false);
         return;
@@ -99,7 +101,7 @@ const UserActionModal = ({
       if (!wdErr && withdrawalCount && withdrawalCount > 0) {
         setIntegrityBlock({
           isBlocked: true,
-          reason: `Found ${withdrawalCount} material withdrawal ${withdrawalCount === 1 ? 'request' : 'requests'} linked to this user`,
+          reason: t('users.actionModal.blockWithdrawals', { count: withdrawalCount, defaultValue: `Found ${withdrawalCount} material withdrawal request(s) linked to this user` }),
         });
         setCheckingIntegrity(false);
         return;
@@ -114,7 +116,7 @@ const UserActionModal = ({
       if (!siErr && stockInCount && stockInCount > 0) {
         setIntegrityBlock({
           isBlocked: true,
-          reason: `Found ${stockInCount} stock-in ${stockInCount === 1 ? 'order' : 'orders'} linked to this user`,
+          reason: t('users.actionModal.blockStockIn', { count: stockInCount, defaultValue: `Found ${stockInCount} stock-in order(s) linked to this user` }),
         });
         setCheckingIntegrity(false);
         return;
@@ -124,7 +126,7 @@ const UserActionModal = ({
     } finally {
       setCheckingIntegrity(false);
     }
-  }, [user, allUsers]);
+  }, [user, allUsers, t]);
 
   useEffect(() => {
     if (isOpen && user) {
@@ -177,20 +179,26 @@ const UserActionModal = ({
     }
   };
 
+  const isBusy = isDeleting || isSuspending;
+
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => { if (!isDeleting && !isSuspending && !open) onClose(); }}>
-      <DialogContent className="max-w-lg bg-card text-card-foreground border border-border shadow-xl p-0 overflow-hidden rounded-xl">
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!isBusy && !open) onClose(); }}>
+      <DialogContent
+        className="max-w-lg bg-card text-card-foreground border border-border shadow-xl p-0 overflow-hidden rounded-xl"
+        onEscapeKeyDown={(e) => { if (isBusy) e.preventDefault(); }}
+        onPointerDownOutside={(e) => { if (isBusy) e.preventDefault(); }}
+      >
         {/* Modal Header */}
         <div className="px-6 pt-6 pb-4 border-b border-border/40 bg-muted/20">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold flex items-center gap-2.5 text-foreground">
-              <ShieldAlert className="w-5 h-5 text-amber-500 shrink-0" />
-              User Security Actions
+              <ShieldAlert className="w-5 h-5 text-amber-500 shrink-0" aria-hidden="true" />
+              <span>{t('users.actionModal.title', 'User Security Actions')}</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground mt-1">
               {step === 1
-                ? 'Choose security action for this user account'
-                : 'Please confirm permanent deletion of this user account'}
+                ? t('users.actionModal.descStep1', 'Choose security action for this user account')
+                : t('users.actionModal.descStep2', 'Please confirm permanent deletion of this user account')}
             </DialogDescription>
           </DialogHeader>
         </div>
@@ -259,13 +267,13 @@ const UserActionModal = ({
                   <div>
                     <h4 className="text-sm font-bold text-amber-900 dark:text-amber-200">
                       {isActive
-                        ? 'Suspend Account'
-                        : 'Reactivate Account'}
+                        ? t('users.actionModal.suspendTitle', 'Suspend Account')
+                        : t('users.actionModal.reactivateTitle', 'Reactivate Account')}
                     </h4>
                     <p className="text-xs text-amber-800/80 dark:text-amber-300/80 mt-1 leading-relaxed">
                       {isActive
-                        ? 'Temporarily revoke sign-in access. All transaction history will be safely preserved and can be reactivated at any time.'
-                        : 'Allow this user account to sign in and perform inventory operations normally.'}
+                        ? t('users.actionModal.suspendDesc', 'Temporarily revoke sign-in access. All transaction history will be safely preserved and can be reactivated at any time.')
+                        : t('users.actionModal.reactivateDesc', 'Allow this user account to sign in and perform inventory operations normally.')}
                     </p>
                   </div>
                 </div>
@@ -274,8 +282,8 @@ const UserActionModal = ({
                   <Button
                     type="button"
                     onClick={handleSuspendAction}
-                    disabled={!canSuspend || isSuspending}
-                    className={`min-h-[44px] px-4 rounded-xl font-semibold text-xs transition-all w-full sm:w-auto ${
+                    disabled={!canSuspend || isBusy}
+                    className={`min-h-[44px] px-4 rounded-xl font-semibold text-xs transition-all w-full sm:w-auto cursor-pointer ${
                       isActive
                         ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-sm'
                         : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
@@ -283,18 +291,18 @@ const UserActionModal = ({
                   >
                     {isSuspending ? (
                       <span className="flex items-center gap-2">
-                        <RefreshCw className="w-4 h-4 animate-spin" />
-                        Processing...
+                        <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />
+                        {t('common.pleaseWait', 'Processing...')}
                       </span>
                     ) : isActive ? (
                       <span className="flex items-center gap-2">
-                        <UserX className="w-4 h-4" />
-                        Suspend Account
+                        <UserX className="w-4 h-4" aria-hidden="true" />
+                        {t('users.actionModal.suspendTitle', 'Suspend Account')}
                       </span>
                     ) : (
                       <span className="flex items-center gap-2">
-                        <UserCheck className="w-4 h-4" />
-                        Reactivate Account
+                        <UserCheck className="w-4 h-4" aria-hidden="true" />
+                        {t('users.actionModal.reactivateTitle', 'Reactivate Account')}
                       </span>
                     )}
                   </Button>
@@ -305,14 +313,14 @@ const UserActionModal = ({
               <div className="p-4 rounded-xl bg-red-500/5 dark:bg-red-950/20 border border-red-500/30 space-y-3">
                 <div className="flex items-start gap-3">
                   <div className="p-2 rounded-lg bg-red-500/20 text-red-600 dark:text-red-400 shrink-0">
-                    <Trash2 className="w-5 h-5" />
+                    <Trash2 className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <div className="space-y-1">
                     <h4 className="text-sm font-bold text-red-700 dark:text-red-300">
-                      Danger Zone (Permanent Delete)
+                      {t('users.actionModal.dangerZoneTitle', 'Danger Zone (Permanent Delete)')}
                     </h4>
                     <p className="text-xs text-muted-foreground leading-relaxed">
-                      Permanent deletion cannot be undone. The Auth account and profile will be deleted from the database.
+                      {t('users.actionModal.dangerZoneDesc', 'Permanent deletion cannot be undone. The Auth account and profile will be deleted from the database.')}
                     </p>
                   </div>
                 </div>
@@ -320,18 +328,18 @@ const UserActionModal = ({
                 {/* Audit Integrity Check Status */}
                 {checkingIntegrity ? (
                   <div className="p-3 rounded-lg bg-muted/40 text-xs text-muted-foreground flex items-center gap-2">
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-primary" />
-                    Checking transaction history and data integrity...
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-primary" aria-hidden="true" />
+                    <span>{t('users.actionModal.checkingIntegrity', 'Checking transaction history and data integrity...')}</span>
                   </div>
                 ) : integrityBlock.isBlocked ? (
                   /* Blocked Notice */
                   <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-300 text-xs space-y-1.5">
                     <div className="font-bold flex items-center gap-1.5">
-                      <AlertTriangle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
-                      Permanent Deletion Blocked
+                      <AlertTriangle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
+                      <span>{t('users.actionModal.deleteBlockedTitle', 'Permanent Deletion Blocked')}</span>
                     </div>
                     <p className="text-[11px] leading-relaxed opacity-90">
-                      {integrityBlock.reason}. To maintain audit trail and inventory history, please use <strong className="underline">&quot;Suspend Account&quot;</strong> instead.
+                      {integrityBlock.reason}. {t('users.actionModal.useSuspendInstead', 'To maintain audit trail and inventory history, please use Suspend Account instead.')}
                     </p>
                   </div>
                 ) : (
@@ -340,12 +348,12 @@ const UserActionModal = ({
                     <Button
                       type="button"
                       onClick={() => setStep(2)}
-                      disabled={!canDelete}
+                      disabled={!canDelete || isBusy}
                       variant="outline"
-                      className="min-h-[44px] px-4 rounded-xl font-semibold text-xs border-red-500/40 text-red-600 hover:bg-red-500/10 hover:text-red-700 dark:hover:bg-red-950/40 w-full sm:w-auto"
+                      className="min-h-[44px] px-4 rounded-xl font-semibold text-xs border-red-500/40 text-red-600 hover:bg-red-500/10 hover:text-red-700 dark:hover:bg-red-950/40 w-full sm:w-auto cursor-pointer"
                     >
-                      <Trash2 className="w-4 h-4 mr-2" />
-                      Proceed to Delete...
+                      <Trash2 className="w-4 h-4 mr-2" aria-hidden="true" />
+                      <span>{t('users.actionModal.proceedDeleteBtn', 'Proceed to Delete...')}</span>
                     </Button>
                   </div>
                 )}
@@ -358,25 +366,26 @@ const UserActionModal = ({
             <div className="space-y-4">
               <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/40 space-y-2">
                 <div className="flex items-center gap-2 font-bold text-red-700 dark:text-red-300 text-sm">
-                  <AlertCircle className="w-5 h-5 shrink-0 text-red-600 dark:text-red-400" />
-                  Warning: This action cannot be undone.
+                  <AlertCircle className="w-5 h-5 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
+                  <span>{t('users.actionModal.warningIrreversible', 'Warning: This action cannot be undone.')}</span>
                 </div>
                 <p className="text-xs text-red-800/90 dark:text-red-200/90 leading-relaxed">
-                  You are about to permanently delete user <strong>{user.full_name}</strong> from the system.
+                  {t('users.actionModal.aboutToDelete', { name: user.full_name, defaultValue: `You are about to permanently delete user ${user.full_name} from the system.` })}
                 </p>
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-foreground block">
-                  Please type <code className="bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 font-mono px-1.5 py-0.5 rounded border border-red-300 dark:border-red-800">{user.email}</code> or <code className="bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 font-mono px-1.5 py-0.5 rounded border border-red-300 dark:border-red-800">DELETE</code> to confirm:
+                <label htmlFor="user-delete-confirm-input" className="text-xs font-semibold text-foreground block">
+                  {t('users.actionModal.typeToConfirm', { target: user.email, defaultValue: `Please type ${user.email} or DELETE to confirm:` })}
                 </label>
                 <div className="relative">
                   <Input
+                    id="user-delete-confirm-input"
                     type="text"
                     value={confirmInput}
                     onChange={(e) => setConfirmInput(e.target.value)}
-                    placeholder={`Type ${user.email} or DELETE`}
-                    className={`h-10 text-sm pr-9 rounded-lg bg-background border ${
+                    placeholder={t('users.actionModal.confirmPlaceholder', { target: user.email, defaultValue: `Type ${user.email} or DELETE` })}
+                    className={`h-10 text-base sm:text-sm pr-9 rounded-lg bg-background border ${
                       confirmInput.length > 0
                         ? isConfirmMatched
                           ? 'border-emerald-500 ring-1 ring-emerald-500'
@@ -386,7 +395,7 @@ const UserActionModal = ({
                     autoFocus
                   />
                   {isConfirmMatched && (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 absolute right-3 top-1/2 -translate-y-1/2" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500 absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
                   )}
                 </div>
               </div>
@@ -402,29 +411,29 @@ const UserActionModal = ({
                 type="button"
                 variant="ghost"
                 onClick={() => setStep(1)}
-                disabled={isDeleting}
+                disabled={isBusy}
                 className="h-10 text-xs font-semibold cursor-pointer"
               >
-                <ArrowLeft className="w-4 h-4 mr-1.5" />
-                Back
+                <ArrowLeft className="w-4 h-4 mr-1.5" aria-hidden="true" />
+                {t('common.back', 'Back')}
               </Button>
 
               <Button
                 type="button"
                 variant="destructive"
                 onClick={handleDeleteAction}
-                disabled={!isConfirmMatched || isDeleting}
+                disabled={!isConfirmMatched || isBusy}
                 className="h-10 px-5 rounded-lg font-semibold text-xs shadow-xs bg-red-600 hover:bg-red-700 disabled:opacity-50 cursor-pointer"
               >
                 {isDeleting ? (
                   <span className="flex items-center gap-2">
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                    Deleting account...
+                    <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    {t('users.actionModal.deletingAccount', 'Deleting account...')}
                   </span>
                 ) : (
                   <span className="flex items-center gap-2">
-                    <Trash2 className="w-4 h-4" />
-                    Confirm Permanent Delete
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                    {t('users.actionModal.confirmDeleteBtn', 'Confirm Permanent Delete')}
                   </span>
                 )}
               </Button>
@@ -433,10 +442,11 @@ const UserActionModal = ({
             <Button
               type="button"
               variant="ghost"
+              disabled={isBusy}
               onClick={onClose}
               className="h-9 px-4 rounded-lg text-xs font-semibold ml-auto w-full sm:w-auto cursor-pointer"
             >
-              Cancel
+              {t('common.cancel', 'Cancel')}
             </Button>
           )}
         </div>

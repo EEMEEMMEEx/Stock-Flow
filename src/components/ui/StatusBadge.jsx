@@ -1,4 +1,5 @@
 import { Clock, CheckCircle2, CheckCheck, XCircle, AlertTriangle, Ban } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useTranslation } from '@/i18n';
 
 export const StatusBadge = ({
@@ -109,16 +110,25 @@ export const StatusBadge = ({
   const iconSize = iconSizes[size] || iconSizes.md;
 
   return (
-    <span
-      className={`inline-flex items-center justify-center rounded-full border font-medium ${badgeSize} ${config.colorClass} ${
-        config.pulse ? 'motion-safe:animate-pulse' : ''
-      } shrink-0 select-none shadow-2xs transition-colors ${className}`}
-      title={tooltipLabel}
-      aria-label={showLabel ? undefined : tooltipLabel}
-    >
-      <Icon className={`${iconSize} shrink-0`} aria-hidden="true" />
-      {showLabel && <span className="truncate">{config.label}</span>}
-    </span>
+    <TooltipProvider delayDuration={200}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span
+            tabIndex={showLabel ? undefined : 0}
+            className={`inline-flex items-center justify-center rounded-full border font-medium ${badgeSize} ${config.colorClass} ${
+              config.pulse ? 'motion-safe:animate-pulse' : ''
+            } shrink-0 select-none shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${className}`}
+            aria-label={showLabel ? undefined : tooltipLabel}
+          >
+            <Icon className={`${iconSize} shrink-0`} aria-hidden="true" />
+            {showLabel && <span className="truncate">{config.label}</span>}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="top" sideOffset={6}>
+          {tooltipLabel}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 };
 

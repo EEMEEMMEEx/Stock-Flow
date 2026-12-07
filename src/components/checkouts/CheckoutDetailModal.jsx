@@ -15,9 +15,9 @@ import EditSerialModal from '@/components/checkouts/EditSerialModal';
 import { useAuth } from '@/contexts/AuthContext';
 import { canAccessCheckoutRecord } from '@/lib/orderHistoryAuth';
 import toast from 'react-hot-toast';
-import { format } from 'date-fns';
 import { supabase } from '@/lib/supabase';
 import { useTranslation } from '@/i18n';
+import { formatDateTime, formatShortDate } from '@/lib/i18n-format';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { REVERT_KINDS, formatRevertDate } from '@/lib/superRevert';
 import { formatProjectLocation } from '@/lib/checkoutDisplay';
@@ -564,7 +564,7 @@ const CheckoutDetailModal = ({
                   )}
                 </DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                  {t('checkouts.borrowDate')}: {order.checkout_date ? format(new Date(order.checkout_date), 'dd/MM/yyyy HH:mm') : '-'}
+                  {t('checkouts.borrowDate')}: {formatDateTime(order.checkout_date, { lang })}
                 </DialogDescription>
               </div>
             </div>
@@ -618,7 +618,7 @@ const CheckoutDetailModal = ({
                 <span>{t('checkouts.rejectedNotice', 'คำขอนี้ถูกปฏิเสธ')}</span>
                 {order.rejected_at && (
                   <span className="text-[11px] font-normal text-muted-foreground">
-                    ({format(new Date(order.rejected_at), 'dd/MM/yyyy HH:mm')})
+                    ({formatDateTime(order.rejected_at, { lang })})
                   </span>
                 )}
               </div>
@@ -637,7 +637,7 @@ const CheckoutDetailModal = ({
                 <span>{t('checkouts.cancelledNotice', 'รายการนี้ถูกยกเลิกแล้ว')}</span>
                 {order.cancelled_at && (
                   <span className="text-[11px] font-normal text-muted-foreground">
-                    ({format(new Date(order.cancelled_at), 'dd/MM/yyyy HH:mm')})
+                    ({formatDateTime(order.cancelled_at, { lang })})
                   </span>
                 )}
               </div>
@@ -704,7 +704,7 @@ const CheckoutDetailModal = ({
                   <span>{t('checkouts.approvedBy')}:</span>
                   <strong className="text-foreground">{approverProfile?.full_name || 'Admin'}</strong>
                   {order.approved_at && (
-                    <span className="text-[10px] text-muted-foreground">({format(new Date(order.approved_at), 'dd/MM/yyyy HH:mm')})</span>
+                    <span className="text-[10px] text-muted-foreground">({formatDateTime(order.approved_at, { lang })})</span>
                   )}
                 </div>
               )}
@@ -723,7 +723,7 @@ const CheckoutDetailModal = ({
               }`}>
                 {isIndefinite ? <InfinityIcon className="w-3 h-3" /> : <Calendar className="w-3 h-3" />}
                 <span>
-                  {t('checkouts.dueDate')}: {isIndefinite ? t('checkouts.indefiniteLoan') : (order.expected_return_date ? format(new Date(order.expected_return_date), 'dd/MM/yyyy') : '-')}
+                  {t('checkouts.dueDate')}: {isIndefinite ? t('checkouts.indefiniteLoan') : formatShortDate(order.expected_return_date, { lang })}
                 </span>
               </div>
               {order.purpose && (
@@ -928,7 +928,7 @@ const CheckoutDetailModal = ({
 
                     <div className="flex flex-col items-end gap-1.5 shrink-0">
                       <div className="text-[11px] text-muted-foreground font-mono">
-                        {format(new Date(log.returned_at), 'dd/MM/yyyy HH:mm')}
+                        {formatDateTime(log.returned_at, { lang })}
                       </div>
                       {canApprove && !log.is_reverted && log.verification_status === 'pending_review' && (
                         <Button
@@ -1018,12 +1018,12 @@ const CheckoutDetailModal = ({
                     <div>
                       <div className="font-semibold text-foreground flex items-center gap-1.5 flex-wrap">
                         <span className="text-muted-foreground line-through font-mono text-[11px]">
-                          {log.previous_due_date ? format(new Date(log.previous_due_date), 'dd/MM/yyyy') : t('checkouts.indefiniteLoan')}
+                          {log.previous_due_date ? formatShortDate(log.previous_due_date, { lang }) : t('checkouts.indefiniteLoan')}
                         </span>
                         <ArrowRight className="w-3 h-3 text-amber-500" />
                         {log.new_due_date ? (
                           <span className="font-bold text-amber-700 dark:text-amber-400 font-mono">
-                            {format(new Date(log.new_due_date), 'dd/MM/yyyy')}
+                            {formatShortDate(log.new_due_date, { lang })}
                           </span>
                         ) : (
                           <span className="font-bold text-slate-600 dark:text-slate-400 font-mono inline-flex items-center gap-1">
@@ -1043,7 +1043,7 @@ const CheckoutDetailModal = ({
                     </div>
 
                     <div className="text-[11px] text-muted-foreground font-mono self-end sm:self-auto">
-                      {format(new Date(log.extended_at), 'dd/MM/yyyy HH:mm')}
+                      {formatDateTime(log.extended_at, { lang })}
                     </div>
                   </div>
                 ))}

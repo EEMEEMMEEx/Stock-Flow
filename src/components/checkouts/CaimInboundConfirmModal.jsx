@@ -17,24 +17,21 @@ import {
   ExternalLink
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useTranslation } from '@/i18n';
 import { confirmCaimInboundResolution } from '@/lib/caimSync';
 import { getSafeExternalUrl } from '@/lib/urlSafety';
 
-/**
- * Modal สำหรับยืนยันผลการเคลม/ซ่อมจาก CAIM
- * - Case A (repaired / replaced_new): ยืนยันรับเข้าคลัง เพิ่มสต็อก 1 หน่วย
- * - Case B (unrepairable): ยืนยันแทงจำหน่ายเป็นของเสีย สต็อกไม่ขยับ
- */
 const CaimInboundConfirmModal = ({
   isOpen = false,
   onClose,
   log = null,
   onSuccess
 }) => {
+  const { t } = useTranslation();
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [rejectedAction, setRejectedAction] = useState('confirm'); // 'confirm' (แทงจำหน่าย) | 'retry_internal' (ส่งกลับคิวซ่อมภายใน)
+  const [rejectedAction, setRejectedAction] = useState('confirm');
 
   useEffect(() => {
     setNotes('');
@@ -67,12 +64,16 @@ const CaimInboundConfirmModal = ({
         notes: notes.trim()
       });
 
-      toast.success(res?.message || 'บันทึกการดำเนินการเรียบร้อย');
+      toast.success(
+        res?.message || t('checkouts.caimInbound.saveSuccess', 'Resolution recorded successfully')
+      );
       if (onSuccess) onSuccess(res);
       onClose();
     } catch (err) {
       console.error('[CaimInboundConfirmModal] Error:', err);
-      setErrorMessage(err.message || 'ดำเนินการไม่สำเร็จ');
+      setErrorMessage(
+        err.message || t('checkouts.caimInbound.actionFailed', 'Operation failed')
+      );
     } finally {
       setSubmitting(false);
     }
@@ -82,43 +83,51 @@ const CaimInboundConfirmModal = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && !submitting && onClose()}>
-      <DialogContent className="sm:max-w-lg rounded-xl bg-card p-6 border border-border shadow-xl">
+      <DialogContent
+        className="sm:max-w-lg rounded-xl bg-card p-6 border border-border shadow-xl"
+        onEscapeKeyDown={(e) => {
+          if (submitting) e.preventDefault();
+        }}
+        onPointerDownOutside={(e) => {
+          if (submitting) e.preventDefault();
+        }}
+      >
         <div className="space-y-4">
           <DialogHeader className="space-y-1.5 border-b border-border/40 pb-3">
             <div className="flex items-center gap-2">
               {isRestoration ? (
                 <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                  <PackageCheck className="w-5 h-5" />
+                  <PackageCheck className="w-5 h-5" aria-hidden="true" />
                 </div>
               ) : isRejected ? (
                 <div className="p-1.5 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">
-                  <AlertCircle className="w-5 h-5" />
+                  <AlertCircle className="w-5 h-5" aria-hidden="true" />
                 </div>
               ) : (
                 <div className="p-1.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
-                  <PackageX className="w-5 h-5" />
+                  <PackageX className="w-5 h-5" aria-hidden="true" />
                 </div>
               )}
               <DialogTitle className="text-base text-foreground font-bold">
                 {isRestoration
-                  ? 'ยืนยันรับอุปกรณ์คืนเข้าคลัง (สต็อก +1 หน่วย)'
+                  ? t('checkouts.caimInbound.titleRestore', 'Confirm Return to Stock (+1 Unit)')
                   : isRejected
-                  ? 'ผลการเคลม: CAIM ปฏิเสธการเคลม (Rejected)'
-                  : 'ยืนยันแทงจำหน่ายของเสีย (สต็อกไม่เปลี่ยนแปลง)'}
+                  ? t('checkouts.caimInbound.titleRejected', 'Claim Result: Rejected by CAIM')
+                  : t('checkouts.caimInbound.titleScrap', 'Confirm Scrap Disposal (No Stock Change)')}
               </DialogTitle>
             </div>
             <DialogDescription className="text-xs text-muted-foreground">
               {isRestoration
-                ? 'CAIM แจ้งว่าอุปกรณ์ซ่อมเสร็จหรือได้เปลี่ยนเครื่องใหม่ เมื่อยืนยันระบบจะสร้างใบรับเข้าคลังทันที'
+                ? t('checkouts.caimInbound.descRestore', 'CAIM reported the unit repaired or replaced. Confirming will immediately create a stock-in receipt.')
                 : isRejected
-                ? 'CAIM ปฏิเสธการเคลมเนื่องจากไม่อยู่ในเงื่อนไขการรับประกัน คุณสามารถเลือกแทงจำหน่ายหรือส่งกลับเข้าคิวซ่อมภายใน'
-                : 'CAIM สรุปผลว่าอุปกรณ์ชำรุดเสียหายถาวรไม่สามารถซ่อมได้ เมื่อยืนยันระบบจะบันทึกลงทะเบียนของเสีย'}
+                ? t('checkouts.caimInbound.descRejected', 'CAIM rejected this claim as out of warranty. Choose to dispose as scrap or return to internal repair queue.')
+                : t('checkouts.caimInbound.descScrap', 'CAIM determined the unit is unrepairable. Confirming will log this item in the scrap registry.')}
             </DialogDescription>
           </DialogHeader>
 
           {errorMessage && (
-            <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 flex items-start gap-2 text-destructive text-xs">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <div role="alert" className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 flex items-start gap-2 text-destructive text-xs">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{errorMessage}</span>
             </div>
           )}
@@ -133,7 +142,7 @@ const CaimInboundConfirmModal = ({
                     href={safeTicketUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`Open CAIM ticket ${ticketId}`}
+                    aria-label={t('checkouts.caimInbound.openTicketAria', { ticket: ticketId, defaultValue: `Open CAIM ticket ${ticketId}` })}
                     className="text-blue-500 hover:text-blue-600 inline-flex items-center gap-0.5"
                   >
                     <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -152,18 +161,18 @@ const CaimInboundConfirmModal = ({
                 }`}
               >
                 {repairResult === 'repaired'
-                  ? 'ซ่อมสำเร็จ'
+                  ? t('checkouts.caimInbound.statusRepaired', 'Repaired')
                   : repairResult === 'replaced_new'
-                  ? 'เปลี่ยนเครื่องใหม่'
+                  ? t('checkouts.caimInbound.statusReplacedNew', 'Replaced New')
                   : repairResult === 'rejected'
-                  ? 'ปฏิเสธเคลม (Rejected)'
-                  : 'ซ่อมไม่ได้ (Scrap)'}
+                  ? t('checkouts.caimInbound.statusRejected', 'Claim Rejected')
+                  : t('checkouts.caimInbound.statusScrap', 'Unrepairable (Scrap)')}
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-muted-foreground pt-1 border-t border-border/30">
               <div className="truncate">
-                <span className="font-medium text-foreground">พัสดุ: </span>
+                <span className="font-medium text-foreground">{t('checkouts.caimInbound.itemLabel', 'Item')}: </span>
                 {masterItem.name || '-'}
               </div>
               <div className="truncate font-mono">
@@ -171,18 +180,18 @@ const CaimInboundConfirmModal = ({
                 {serialNo}
               </div>
               <div className="truncate">
-                <span className="font-medium text-foreground">คำสั่งยืม: </span>
+                <span className="font-medium text-foreground">{t('checkouts.caimInbound.orderNoLabel', 'Checkout Order')}: </span>
                 {order.order_number || '-'}
               </div>
               <div className="truncate">
-                <span className="font-medium text-foreground">โครงการ: </span>
+                <span className="font-medium text-foreground">{t('checkouts.caimInbound.projectLabel', 'Project')}: </span>
                 {log?.destination_project?.name || order.projects?.name || '-'}
               </div>
             </div>
 
             {(payload?.technicianNotes || payload?.notes) && (
               <div className="pt-1 border-t border-border/30 text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">บันทึกจาก CAIM: </span>
+                <span className="font-medium text-foreground">{t('checkouts.caimInbound.caimNotesLabel', 'CAIM Notes')}: </span>
                 {payload.technicianNotes || payload.notes}
               </div>
             )}
@@ -190,8 +199,10 @@ const CaimInboundConfirmModal = ({
 
           {/* Action selection for rejected claims */}
           {isRejected && (
-            <div className="space-y-2 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-xs">
-              <Label className="font-semibold text-foreground">เลือกแนวทางการจัดการพัสดุ:</Label>
+            <fieldset className="space-y-2 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-xs">
+              <legend className="font-semibold text-foreground px-1">
+                {t('checkouts.caimInbound.rejectedActionLabel', 'Choose resolution action:')}
+              </legend>
               <div className="space-y-1.5 pt-1">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -202,7 +213,9 @@ const CaimInboundConfirmModal = ({
                     onChange={() => setRejectedAction('confirm')}
                     className="text-primary focus:ring-primary"
                   />
-                  <span className="text-foreground">แทงจำหน่ายเป็นของเสีย (Scrap Disposal) — สต็อกไม่เปลี่ยนแปลง</span>
+                  <span className="text-foreground">
+                    {t('checkouts.caimInbound.actionScrap', 'Dispose as Scrap — no stock change')}
+                  </span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -213,24 +226,26 @@ const CaimInboundConfirmModal = ({
                     onChange={() => setRejectedAction('retry_internal')}
                     className="text-primary focus:ring-primary"
                   />
-                  <span className="text-foreground">ส่งกลับเข้าคิวรอซ่อม/จัดการภายใน (แท็บรอตรวจสอบ/ซ่อม)</span>
+                  <span className="text-foreground">
+                    {t('checkouts.caimInbound.actionRetryInternal', 'Return to internal repair queue (Pending Review/Repair tab)')}
+                  </span>
                 </label>
               </div>
-            </div>
+            </fieldset>
           )}
 
           {/* User confirmation notes */}
           <div>
             <Label htmlFor="inboundNotes" className="text-xs font-semibold">
-              หมายเหตุการรับเข้า / แทงจำหน่าย (ทางเลือก)
+              {t('checkouts.caimInbound.notesLabel', 'Restock / Disposal Notes (Optional)')}
             </Label>
             <textarea
               id="inboundNotes"
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="ระบุหมายเหตุเพิ่มเติม (ถ้ามี)..."
-              className="w-full text-xs rounded-lg border border-input bg-background px-3 py-2 text-foreground focus:ring-2 focus:ring-primary focus:outline-none resize-none disabled:opacity-50 mt-1"
+              placeholder={t('checkouts.caimInbound.notesPlaceholder', 'Add optional notes...')}
+              className="w-full text-base sm:text-xs rounded-lg border border-input bg-background px-3 py-2 text-foreground focus:ring-2 focus:ring-primary focus:outline-none resize-none disabled:opacity-50 mt-1"
               disabled={submitting}
             />
           </div>
@@ -242,16 +257,16 @@ const CaimInboundConfirmModal = ({
               size="sm"
               onClick={onClose}
               disabled={submitting}
-              className="h-8 text-xs cursor-pointer"
+              className="min-h-[44px] sm:min-h-8 sm:h-8 text-xs cursor-pointer"
             >
-              ยกเลิก
+              {t('common.cancel', 'Cancel')}
             </Button>
             <Button
               type="button"
               size="sm"
               onClick={handleConfirm}
               disabled={submitting}
-              className={`h-8 text-xs gap-1.5 font-semibold text-white cursor-pointer shadow-xs ${
+              className={`min-h-[44px] sm:min-h-8 sm:h-8 text-xs gap-1.5 font-semibold text-white cursor-pointer shadow-xs ${
                 isRestoration
                   ? 'bg-emerald-600 hover:bg-emerald-700'
                   : isRejected
@@ -261,23 +276,27 @@ const CaimInboundConfirmModal = ({
             >
               {submitting ? (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>กำลังบันทึก...</span>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  <span>{t('checkouts.caimInbound.saving', 'Saving...')}</span>
                 </>
               ) : isRestoration ? (
                 <>
-                  <PackageCheck className="w-3.5 h-3.5" />
-                  <span>ยืนยันรับเข้าสต็อก (+1)</span>
+                  <PackageCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{t('checkouts.caimInbound.confirmRestore', 'Confirm Restock (+1)')}</span>
                 </>
               ) : isRejected ? (
                 <>
-                  <AlertCircle className="w-3.5 h-3.5" />
-                  <span>{rejectedAction === 'retry_internal' ? 'ยืนยันส่งซ่อมภายใน' : 'ยืนยันแทงจำหน่าย'}</span>
+                  <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>
+                    {rejectedAction === 'retry_internal'
+                      ? t('checkouts.caimInbound.confirmRetryInternal', 'Confirm Internal Repair')
+                      : t('checkouts.caimInbound.confirmScrap', 'Confirm Scrap Disposal')}
+                  </span>
                 </>
               ) : (
                 <>
-                  <PackageX className="w-3.5 h-3.5" />
-                  <span>ยืนยันแทงจำหน่าย</span>
+                  <PackageX className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{t('checkouts.caimInbound.confirmScrap', 'Confirm Scrap Disposal')}</span>
                 </>
               )}
             </Button>

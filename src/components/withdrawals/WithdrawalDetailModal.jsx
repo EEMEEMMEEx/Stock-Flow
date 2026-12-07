@@ -16,8 +16,8 @@ import {
   FileText, XCircle, AlertTriangle, CheckCircle2, Loader2,
   Building2, User, MapPin, Package, Printer, Ban, RotateCcw
 } from 'lucide-react';
-import { format } from 'date-fns';
 import { useTranslation } from '@/i18n';
+import { formatDateTime } from '@/lib/i18n-format';
 import { getWarehouseLabel } from '@/lib/withdrawalStock';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { REVERT_KINDS } from '@/lib/superRevert';
@@ -48,7 +48,7 @@ const WithdrawalDetailModal = ({
   onOpenRevertModal,
   isProcessing = false
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const [confirmAction, setConfirmAction] = useState(null); // 'approve' | 'complete' | null
   const [localSubmitting, setLocalSubmitting] = useState(false);
   const mutationLockRef = useRef(false);
@@ -119,7 +119,7 @@ const WithdrawalDetailModal = ({
                   {t('withdrawals.detailModalDesc', 'รายละเอียดคำขอเบิกพัสดุและรายการวัสดุ')}
                 </DialogDescription>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  {t('withdrawals.createdAt', 'Created at')}: {order.requested_at ? format(new Date(order.requested_at), 'dd/MM/yyyy HH:mm:ss') : '-'}
+                  {t('withdrawals.createdAt', 'Created at')}: {formatDateTime(order.requested_at, { lang, includeSeconds: true })}
                 </p>
               </div>
             </div>
@@ -248,7 +248,7 @@ const WithdrawalDetailModal = ({
                   <span>
                     {t('superRevert.lastReverted', {
                       name: order.reverter?.full_name || 'SUPER',
-                      date: format(new Date(order.last_reverted_at), 'dd/MM/yyyy HH:mm')
+                      date: formatDateTime(order.last_reverted_at, { lang })
                     })}
                   </span>
                 </p>
@@ -281,7 +281,7 @@ const WithdrawalDetailModal = ({
                 )}
                 {order.cancelled_at && (
                   <p className="text-xs text-muted-foreground pl-5">
-                    {t('withdrawals.cancelledAt', 'ยกเลิกเมื่อ')}: {format(new Date(order.cancelled_at), 'dd/MM/yyyy HH:mm:ss')}
+                    {t('withdrawals.cancelledAt', 'ยกเลิกเมื่อ')}: {formatDateTime(order.cancelled_at, { lang, includeSeconds: true })}
                   </p>
                 )}
               </div>

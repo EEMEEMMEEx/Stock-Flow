@@ -7,12 +7,13 @@ import {
   Search, Clock, AlertTriangle, CheckCircle2, RotateCcw, 
   Eye, User, Building2, Phone, Layers, CalendarClock, Infinity as InfinityIcon, FileSpreadsheet, Camera
 } from 'lucide-react';
-import { format, differenceInDays } from 'date-fns';
+import { differenceInDays } from 'date-fns';
 import { CHECKOUT_DISPATCH_STATUSES, toSafeFileToken } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { canAccessCheckoutRecord } from '@/lib/orderHistoryAuth';
 import toast from 'react-hot-toast';
 import { useTranslation } from '@/i18n';
+import { formatShortDate } from '@/lib/i18n-format';
 import { REVERT_KINDS } from '@/lib/superRevert';
 import { resolveCheckoutMeta } from '@/lib/checkoutDisplay';
 
@@ -30,7 +31,7 @@ const CheckoutActiveList = ({
   canRevertAction = false,
   onOpenRevertModal
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const { user, profile, isAdmin, isSuperAdmin, can, canAny, permissions } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'overdue' | 'due_soon' | 'active'
@@ -398,7 +399,7 @@ const CheckoutActiveList = ({
                     <div className="flex flex-wrap items-center justify-end gap-2 min-w-0 w-full xl:w-auto self-end xl:self-center">
                       <div className="text-right mr-2 hidden sm:block whitespace-nowrap shrink-0">
                         <div className="text-[11px] text-muted-foreground">
-                          {t('checkouts.borrowDate')}: {order.checkout_date ? format(new Date(order.checkout_date), 'dd/MM/yyyy') : '-'}
+                          {t('checkouts.borrowDate')}: {formatShortDate(order.checkout_date, { lang })}
                         </div>
                         <div className={`text-xs font-bold ${
                           order.isOverdue 
@@ -407,7 +408,7 @@ const CheckoutActiveList = ({
                             ? 'text-slate-600 dark:text-slate-400 font-medium' 
                             : 'text-foreground'
                         }`}>
-                          {t('checkouts.dueDate')}: {order.isIndefinite ? t('checkouts.indefiniteLoan') : (order.expected_return_date ? format(new Date(order.expected_return_date), 'dd/MM/yyyy') : '-')}
+                          {t('checkouts.dueDate')}: {order.isIndefinite ? t('checkouts.indefiniteLoan') : formatShortDate(order.expected_return_date, { lang })}
                         </div>
                       </div>
 
