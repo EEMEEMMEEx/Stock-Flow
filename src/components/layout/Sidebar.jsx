@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -67,7 +67,6 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
   const { can, loading } = useAuth();
   const { t } = useTranslation();
   const location = useLocation();
-  const closeButtonRef = useRef(null);
 
   // Auto close mobile drawer on route change
   useEffect(() => {
@@ -133,7 +132,7 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
     return linkContent;
   };
 
-  const renderNavigationBody = (collapsedMode) => (
+  const renderNavigationBody = (collapsedMode, surface) => (
     <>
       <div className="flex-1 overflow-y-auto overflow-x-hidden py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <nav aria-label={t('nav.mainNavigation')} className={cn('space-y-2', collapsedMode ? 'px-2' : 'px-3')}>
@@ -161,14 +160,14 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
                 <div
                   key={group.id}
                   role="group"
-                  aria-labelledby={`sidebar-group-${collapsedMode ? 'rail' : 'full'}-${group.id}`}
+                  aria-labelledby={`sidebar-group-${surface}-${collapsedMode ? 'rail' : 'full'}-${group.id}`}
                   className="space-y-1"
                 >
                   {groupIdx > 0 && (
                     <div aria-hidden="true" className={cn('my-1.5 border-t border-border/30', collapsedMode ? 'mx-1' : 'mx-2')} />
                   )}
                   <div
-                    id={`sidebar-group-${collapsedMode ? 'rail' : 'full'}-${group.id}`}
+                    id={`sidebar-group-${surface}-${collapsedMode ? 'rail' : 'full'}-${group.id}`}
                     className={cn(
                       'px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground transition-all duration-200 whitespace-nowrap',
                       collapsedMode ? 'sr-only' : 'block'
@@ -249,9 +248,10 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
       {/* Mobile Drawer via accessible Radix Sheet (focus trap, aria-modal, Escape) */}
       <Sheet open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
         <SheetContent
-          id="stockflow-sidebar"
+          id="stockflow-mobile-drawer"
           side="left"
           hideCloseButton
+          overlayClassName="md:hidden"
           className="p-0 md:hidden overflow-x-hidden"
         >
           <SheetTitle className="sr-only">{t('nav.mainNavigation')}</SheetTitle>
@@ -266,7 +266,6 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
               </span>
             </div>
             <button
-              ref={closeButtonRef}
               type="button"
               aria-label={t('nav.closeNavigation')}
               title={t('nav.closeNavigation')}
@@ -276,12 +275,13 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
               <X className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
-          {renderNavigationBody(false)}
+          {renderNavigationBody(false, 'mobile')}
         </SheetContent>
       </Sheet>
 
       {/* Desktop Sticky Sidebar Rail */}
       <aside
+        id="stockflow-sidebar"
         aria-label={t('nav.sidebar', 'Sidebar')}
         className={cn(
           'hidden md:flex sticky top-0 z-20 h-dvh flex-shrink-0 flex-col border-r border-border bg-card transition-[width,color,background-color,border-color] duration-300 ease-in-out motion-reduce:transition-none overflow-x-hidden',
@@ -333,7 +333,7 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
           </div>
         )}
 
-        {renderNavigationBody(isCollapsed)}
+        {renderNavigationBody(isCollapsed, 'desktop')}
       </aside>
     </TooltipProvider>
   );

@@ -1,5 +1,4 @@
 import { Component } from 'react';
-import PropTypes from 'prop-types';
 import { AlertTriangle, RotateCcw, Home, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -141,11 +140,5 @@ export class ErrorBoundary extends Component {
     return this.props.children;
   }
 }
-
-ErrorBoundary.propTypes = {
-  children: PropTypes.node,
-  fallback: PropTypes.node,
-  onReset: PropTypes.func,
-};
 
 export default ErrorBoundary;

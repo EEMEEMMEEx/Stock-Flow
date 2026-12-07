@@ -112,7 +112,11 @@ export default {
     "dataRefreshed": "Data refreshed successfully",
     "noDataToExport": "No data to export",
     "exportSuccess": "Exported successfully",
-    "viewOnly": "View only"
+    "viewOnly": "View only",
+    "admin": "Admin",
+    "collapse": "Collapse",
+    "expandAll": "Expand All",
+    "unauthorized": "Unauthorized access"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -234,7 +238,10 @@ export default {
     "stockBalanceByProject": "Stock Balance by Project",
     "top10Items": "Top 10 Most Withdrawn Items",
     "showingProjectDesc": "Showing net in/out stock by project",
-    "showingItemDesc": "Showing items with highest inventory turnover"
+    "showingItemDesc": "Showing items with highest inventory turnover",
+    "items": "items",
+    "unit": "unit",
+    "viewMode": "Chart View Mode"
   },
   "stockIn": {
     "title": "Direct Stock In",
@@ -707,7 +714,8 @@ export default {
         "selectDifferent": "Source and destination must be different",
         "invalidQty": "Transfer quantity must be valid and not exceed balance"
       }
-    }
+    },
+    "noSku": "NO SKU"
   },
   "withdrawals": {
     "title": "Requisitions & Withdrawals",
@@ -878,7 +886,72 @@ export default {
     "workflowNav": "Requisition Workflow",
     "insufficientInventory": "Insufficient stock for approval",
     "stockCount": "Stock: {{count}} {{unit}}",
-    "otherCount": "Other ({{count}})"
+    "otherCount": "Other ({{count}})",
+    "actualDeducted": "Actual Deducted",
+    "addToRequest": "Add to Request",
+    "approveRequest": "Approve Request",
+    "approveWithShortage": "Approve with Shortage Override",
+    "available": "Available",
+    "cancellationNotice": "This request has been cancelled",
+    "cancelledAt": "Cancelled at",
+    "cartEmptyHint": "Click \"+ Add to Request\" on an item card to start adding items.",
+    "clearAll": "Clear All",
+    "completedShortage": "Completed (Shortage)",
+    "confirmShortageOverride": "Confirm Shortage Override",
+    "createdAt": "Created at",
+    "deliveryDestination": "Delivery Destination",
+    "deliveryDestinationRecipient": "Delivery Destination / Recipient",
+    "deliveryPlaceholder": "Select from tags below or enter destination / recipient...",
+    "deliveryTag1": "Forth (EMS)",
+    "deliveryTag2": "Forth (Office)",
+    "deliveryTag3": "Job Site / Project",
+    "deliveryTag4": "Private Courier (Kerry/Flash)",
+    "destinationSN": "Destination / S/N",
+    "editSnPartNo": "Edit S/N / Part No. (Specified)",
+    "inCart": "in cart",
+    "inThisLocation": "In this location",
+    "multiWarehouseAuto": "Per-item Warehouse",
+    "notSpecified": "Not specified",
+    "orderId": "Order ID",
+    "overrideReason": "Override Reason",
+    "overrideReasonDefault": "Approved with shortage per administrator decision",
+    "overrideReasonPlaceholder": "e.g. Issue available stock first, remaining quantity to be fulfilled later",
+    "partNumber": "Part Number",
+    "purposeTag1": "Maintenance / PM",
+    "purposeTag2": "New Project Installation",
+    "purposeTag3": "Emergency Backup",
+    "purposeTag4": "System Testing / QC",
+    "purposeTag5": "Replace Damaged Equipment",
+    "quickTagsBelow": "Quick tags below",
+    "rejectPreset1": "Insufficient stock in project location",
+    "rejectPreset2": "Incorrect requisition information",
+    "rejectPreset3": "Requester requested cancellation",
+    "rejectPreset4": "Project ended or requisitions closed",
+    "rejectReason": "Rejection Reason",
+    "rejectReasonPlaceholder": "e.g. Insufficient stock in location or incorrect details...",
+    "rejectRequest": "Reject Request",
+    "removeItem": "Remove item",
+    "requested": "Requested",
+    "requestedItems": "Requested Items",
+    "requester": "Requester",
+    "requisitionCart": "Requisition Cart",
+    "requisitionPurpose": "Requisition Purpose",
+    "requisitionRequest": "Requisition Request",
+    "selectItemsFirst": "Please select items before submitting",
+    "selectLocation": "Please select a destination storage location",
+    "selectLocationNotice": "Please select a storage location above to deduct stock accurately.",
+    "selectTagOrCustom": "Select tag or enter custom",
+    "serialNumber": "Serial Number",
+    "shortage": "Shortage",
+    "shortageOverrideNotes": "Shortage Override Notes",
+    "specifySnPartNo": "+ Specify S/N / Part Number (Optional)",
+    "stepApprovedDeducted": "Approved & Deducted",
+    "stepDeliveredCompleted": "Delivered & Completed",
+    "stepRequestSubmitted": "Request Submitted",
+    "stockDeductedActual": "Stock deducted based on actual available inventory",
+    "stockWillNotGoNegative": "Available stock will be reduced to 0 and will not go negative.",
+    "toDeduct": "To Deduct",
+    "viewOtherLocations": "View Other Locations"
   },
   "checkouts": {
     "title": "Equipment Checkout & Return",
@@ -993,7 +1066,7 @@ export default {
     "snSlotPlaceholder": "S/N #{{index}}",
     "confirmCheckoutBtn": "Confirm Checkout ({{count}} {{unitLabel}})",
     "cannotCheckoutMoreThanStock": "Cannot checkout more than available stock ({{available}} {{unit}})",
-    "importedSns": "Imported {{count}} Serial Number{{plural}}",
+    "importedSns": "Imported {{count}} Serial Number(s)",
     "snsCleared": "Serial numbers cleared successfully",
     "errSelectLocation": "Please select source project/location",
     "errResolveUser": "Unable to resolve the checkout user. Please refresh and try again.",
@@ -1349,7 +1422,8 @@ export default {
     "pendingCancelReasonPlaceholder": "Optional reason, e.g., duplicate request, plan changed...",
     "keepRequisitionBtn": "Keep Request",
     "cancellingRequisition": "Cancelling...",
-    "confirmPendingCancelBtn": "Confirm Cancellation"
+    "confirmPendingCancelBtn": "Confirm Cancellation",
+    "availableInAllWarehouses": "Available items (all warehouses):"
   },
   "history": {
     "title": "Transaction History Audit Log",
@@ -1383,7 +1457,8 @@ export default {
       "itemsCount": "Items",
       "purpose": "Purpose / Location",
       "status": "Status",
-      "actions": "Actions"
+      "actions": "Actions",
+      "totalQty": "Total Qty"
     },
     "viewVoucher": "View Voucher / PDF",
     "detailsModalTitle": "Transaction Audit Record",
@@ -1403,7 +1478,52 @@ export default {
     "requester": "Requester",
     "items": "Items",
     "totalQty": "Total Qty",
-    "orderDetails": "Withdrawal Request Details #{{id}}"
+    "orderDetails": "Withdrawal Request Details #{{id}}",
+    "allProjects": "All Projects",
+    "allRequesters": "All Requesters",
+    "allStatuses": "All Statuses",
+    "clearFilters": "Clear Filters",
+    "deliveryLocation": "Delivery Location",
+    "details": "Details",
+    "endDate": "End Date",
+    "historyFilters": "History Filters",
+    "itemsInOrder": "Items in Order ({{count}} {{itemWord}})",
+    "itemWord_one": "item",
+    "itemWord_other": "items",
+    "kpiAllRecords": "All historical records in system",
+    "kpiApprovedSubtext": "Approved requests ready for handover",
+    "kpiCompletedSubtext": "Items verified and received",
+    "kpiRejectedSubtext": "Requests rejected by admin",
+    "kpiShortageActive": "Items partially fulfilled or pending delivery",
+    "kpiShortageNone": "No pending shortages",
+    "last30Days": "Last 30 days",
+    "last7Days": "Last 7 days",
+    "lastUpdated": "Last Updated",
+    "moreItems": "+{{count}} more items",
+    "noHistoryFound": "No History Records Found",
+    "noHistoryFoundDesc": "No records match the selected project, status, requester, or date range. Try adjusting your filters.",
+    "of": "of",
+    "orderWord_one": "order",
+    "orderWord_other": "orders",
+    "pdf": "PDF",
+    "pendingLabel": "- (Pending)",
+    "purpose": "Purpose",
+    "quickRanges": "Quick ranges:",
+    "record": "record",
+    "records": "records",
+    "resetFilters": "Reset Filters",
+    "results": "records",
+    "rowsPerPage": "Per page",
+    "searchLabel": "Search (Order # / Project / Item / Requester)",
+    "searchPlaceholder": "Search order #, project, item name...",
+    "shortage": "Shortage",
+    "shortages": "Shortages",
+    "showing": "Showing",
+    "startDate": "Start Date",
+    "stockDeducted": "Stock Deducted",
+    "thisMonth": "This month",
+    "to": "to",
+    "today": "Today"
   },
   "reports": {
     "title": "Reports & Inventory Analytics",
@@ -1634,7 +1754,8 @@ export default {
       "colQtyPerSite": "Qty Per Site",
       "colCurrentStock": "Current Stock",
       "colKitsPossible": "Kits Possible",
-      "colMissingForNextSet": "Shortage (Min 1 Set)"
+      "colMissingForNextSet": "Shortage (Min 1 Set)",
+      "generatingExcel": "Exporting..."
     },
     "generatingPdf": "Generating PDF..."
   },
@@ -1775,7 +1896,8 @@ export default {
           "desc": "System-level access: manage everything including admins, permissions, system settings, security, integrations"
         }
       }
-    }
+    },
+    "noProjectsAssigned": "No projects assigned"
   },
   "roles": {
     "title": "Roles & Permission Management",
@@ -2389,7 +2511,8 @@ export default {
       "testFailed": "Failed to send test notification",
       "testNotifTitle": "Stock Flow — Test Notification",
       "testNotifBody": "This device is ready to receive withdrawal, checkout, and stock alerts."
-    }
+    },
+    "failedToLoad": "Unable to connect to database. Please check your internet connection and try again."
   },
   "siteKits": {
     "title": "Site Installation Kits Availability",
@@ -2490,7 +2613,17 @@ export default {
       "updated": "Project updated successfully",
       "deleted": "Project removed successfully",
       "error": "Failed to save project"
-    }
+    },
+    "addLocation": "Add Location",
+    "addLocationModalTitle": "Add Storage Location under Project",
+    "addLocationUnder": "Add storage location under project",
+    "confirmAddLocation": "Confirm Add Location",
+    "deleteEntireProject": "Delete Project & Transfer Stock",
+    "editTitle": "Edit Project / Storage Location",
+    "locationLabel": "Default Storage Location",
+    "locationNameLabel": "Location / Sub-warehouse Name",
+    "notesPlaceholder": "Additional notes or installation site details",
+    "projectCodes": "Project Codes"
   },
   "superRevert": {
     "title": "Revert action",

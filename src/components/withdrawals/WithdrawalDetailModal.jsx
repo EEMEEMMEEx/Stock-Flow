@@ -1,8 +1,19 @@
+import { useState, useRef, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogAction,
+  AlertDialogCancel
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { 
-  FileText, XCircle, AlertTriangle, 
+  FileText, XCircle, AlertTriangle, CheckCircle2, Loader2,
   Building2, User, MapPin, Package, Printer, Ban, RotateCcw
 } from 'lucide-react';
 import { format } from 'date-fns';
@@ -34,9 +45,22 @@ const WithdrawalDetailModal = ({
   onDownloadPDF,
   onDownloadDispatchPDF,
   canRevertAction = false,
-  onOpenRevertModal
+  onOpenRevertModal,
+  isProcessing = false
 }) => {
   const { t } = useTranslation();
+  const [confirmAction, setConfirmAction] = useState(null); // 'approve' | 'complete' | null
+  const [localSubmitting, setLocalSubmitting] = useState(false);
+  const mutationLockRef = useRef(false);
+
+  const isBusy = Boolean(isProcessing || localSubmitting);
+
+  useEffect(() => {
+    if (!isOpen && !mutationLockRef.current) {
+      setConfirmAction(null);
+    }
+  }, [isOpen, order?.id]);
+
   if (!order) return null;
 
   const isPending = order.status === 'pending';
@@ -46,12 +70,41 @@ const WithdrawalDetailModal = ({
   const isCancelled = order.status === 'cancelled';
   const hasShortage = order.has_shortage || order.is_shortage_override;
 
+  const handleConfirmMutation = async () => {
+    if (!confirmAction || !order?.id || mutationLockRef.current || isBusy) return;
+    mutationLockRef.current = true;
+    setLocalSubmitting(true);
+    try {
+      let result;
+      if (confirmAction === 'approve' && onApproveOrder) {
+        result = await onApproveOrder(order.id);
+      } else if (confirmAction === 'complete' && onCompleteOrder) {
+        result = await onCompleteOrder(order.id);
+      }
+      if (result !== false) {
+        setConfirmAction(null);
+      }
+    } finally {
+      mutationLockRef.current = false;
+      setLocalSubmitting(false);
+    }
+  };
+
   // Current balance per (source warehouse, item) for the transparency label.
   const stockByKey = new Map((stockRows || []).map(row => [`${row.project_id}::${row.item_id}`, row]));
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-3xl max-h-[90vh] overflow-hidden flex flex-col grid-cols-[minmax(0,1fr)] rounded-xl bg-card p-4 sm:p-6 border border-border shadow-xl">
+    <>
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open && !isBusy) onClose(); }}>
+      <DialogContent
+        onEscapeKeyDown={(e) => {
+          if (isBusy) e.preventDefault();
+        }}
+        onPointerDownOutside={(e) => {
+          if (isBusy) e.preventDefault();
+        }}
+        className="w-[calc(100%-2rem)] max-w-3xl max-h-[90vh] overflow-hidden flex flex-col grid-cols-[minmax(0,1fr)] rounded-xl bg-card p-4 sm:p-6 border border-border shadow-xl"
+      >
         <DialogHeader className="min-w-0 space-y-3 border-b border-border/40 pb-4 shrink-0">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -363,7 +416,8 @@ const WithdrawalDetailModal = ({
                     type="button"
                     variant="destructive"
                     size="sm"
-                    className="rounded-lg text-xs font-semibold cursor-pointer h-9 min-h-[44px] sm:min-h-0 px-4"
+                    disabled={isBusy}
+                    className="rounded-lg text-xs font-semibold cursor-pointer h-9 min-h-[44px] sm:min-h-0 px-4 disabled:opacity-50"
                     onClick={() => onOpenRejectModal(order)}
                   >
                     {t('withdrawals.rejectRequest', 'Reject Request')}
@@ -373,10 +427,12 @@ const WithdrawalDetailModal = ({
                   <Button
                     type="button"
                     size="sm"
-                    className="rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer h-9 min-h-[44px] sm:min-h-0 px-4 shadow-xs"
-                    onClick={() => onApproveOrder(order.id)}
+                    disabled={isBusy}
+                    className="rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer h-9 min-h-[44px] sm:min-h-0 px-4 shadow-xs gap-1.5 disabled:opacity-50"
+                    onClick={() => setConfirmAction('approve')}
                   >
-                    {t('withdrawals.approveRequest', 'Approve Request')}
+                    {isBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+                    <span>{t('withdrawals.approveRequest', 'Approve Request')}</span>
                   </Button>
                 )}
               </>
@@ -386,10 +442,12 @@ const WithdrawalDetailModal = ({
               <Button
                 type="button"
                 size="sm"
-                className="rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer h-9 min-h-[44px] sm:min-h-0 px-4 shadow-xs"
-                onClick={() => onCompleteOrder(order.id)}
+                disabled={isBusy}
+                className="rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer h-9 min-h-[44px] sm:min-h-0 px-4 shadow-xs gap-1.5 disabled:opacity-50"
+                onClick={() => setConfirmAction('complete')}
               >
-                {t('withdrawals.confirmReceiptComplete', 'Confirm Receipt Complete')}
+                {isBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+                <span>{t('withdrawals.confirmReceiptComplete', 'Confirm Receipt Complete')}</span>
               </Button>
             )}
 
@@ -398,7 +456,8 @@ const WithdrawalDetailModal = ({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="rounded-lg text-xs font-semibold text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 gap-1.5 cursor-pointer h-9 min-h-[44px] sm:min-h-0 px-4"
+                disabled={isBusy}
+                className="rounded-lg text-xs font-semibold text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 gap-1.5 cursor-pointer h-9 min-h-[44px] sm:min-h-0 px-4 disabled:opacity-50"
                 onClick={() => onOpenRevertModal && onOpenRevertModal(
                   order,
                   isCompleted
@@ -428,7 +487,8 @@ const WithdrawalDetailModal = ({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 gap-1.5 cursor-pointer h-9 min-h-[44px] sm:min-h-0 px-4"
+                  disabled={isBusy}
+                  className="rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 gap-1.5 cursor-pointer h-9 min-h-[44px] sm:min-h-0 px-4 disabled:opacity-50"
                   onClick={() => {
                     onOpenCancelModal && onOpenCancelModal(order);
                     onClose();
@@ -444,8 +504,9 @@ const WithdrawalDetailModal = ({
               type="button"
               variant="outline"
               size="sm"
+              disabled={isBusy}
               onClick={onClose}
-              className="rounded-lg text-xs h-9 min-h-[44px] sm:min-h-0 px-4 font-semibold"
+              className="rounded-lg text-xs h-9 min-h-[44px] sm:min-h-0 px-4 font-semibold disabled:opacity-50"
             >
               {t('common.close', 'Close')}
             </Button>
@@ -453,6 +514,86 @@ const WithdrawalDetailModal = ({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+
+    <AlertDialog
+      open={Boolean(confirmAction)}
+      onOpenChange={(open) => {
+        if (!open && !isBusy) setConfirmAction(null);
+      }}
+    >
+      <AlertDialogContent
+        onEscapeKeyDown={(e) => {
+          if (isBusy) e.preventDefault();
+        }}
+      >
+        <AlertDialogHeader>
+          <AlertDialogTitle className="flex items-center gap-2 text-base font-bold text-foreground">
+            <CheckCircle2
+              className={confirmAction === 'approve' ? 'w-5 h-5 text-emerald-500' : 'w-5 h-5 text-primary'}
+              aria-hidden="true"
+            />
+            {confirmAction === 'approve'
+              ? t('withdrawals.confirmApproveTitle')
+              : t('withdrawals.confirmCompleteTitle')}
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-xs text-muted-foreground pt-1">
+            {confirmAction === 'approve'
+              ? t('withdrawals.confirmApproveDesc')
+              : t('withdrawals.confirmCompleteDesc')}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+
+        <div className="rounded-lg border border-border/70 bg-muted/40 p-3 text-xs space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-muted-foreground">{t('withdrawals.orderId', 'Order ID')}:</span>
+            <span className="font-mono font-bold text-foreground">
+              #{order.id?.split('-')[0]?.toUpperCase()}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-muted-foreground">{t('common.project', 'Project')}:</span>
+            <span className="font-medium text-foreground text-right truncate">
+              {order.projects?.name || '—'}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-muted-foreground">{t('withdrawals.requester', 'Requester')}:</span>
+            <span className="font-medium text-foreground text-right truncate">
+              {order.profiles?.full_name || '—'}
+            </span>
+          </div>
+        </div>
+
+        <AlertDialogFooter>
+          <AlertDialogCancel
+            type="button"
+            disabled={isBusy}
+            onClick={() => setConfirmAction(null)}
+            className="cursor-pointer"
+          >
+            {t('common.cancel', 'Cancel')}
+          </AlertDialogCancel>
+          <AlertDialogAction
+            type="button"
+            disabled={isBusy}
+            onClick={handleConfirmMutation}
+            className={
+              confirmAction === 'approve'
+                ? 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer gap-1.5'
+                : 'bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer gap-1.5'
+            }
+          >
+            {isBusy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+            <span>
+              {confirmAction === 'approve'
+                ? t('withdrawals.approveOrder', 'Approve')
+                : t('withdrawals.confirmReceipt', 'Confirm Receipt')}
+            </span>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 };
 

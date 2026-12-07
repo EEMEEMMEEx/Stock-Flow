@@ -13,3 +13,7 @@ if (typeof globalThis !== 'undefined') {
     };
   }
 }
+
+if (typeof window !== 'undefined' && !window.Buffer) {
+  window.Buffer = Buffer;
+}

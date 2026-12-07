@@ -53,9 +53,9 @@ export const LanguageProvider = ({ children }) => {
         // Handle 2-arg call: t(key, optionsObject)
         options = { ...paramsOrOptions };
       }
-      return i18n.t(key, options);
+      return i18n.t(key, { lng: lang, ...options });
     },
-    []
+    [lang]
   );
 
   const contextValue = useMemo(

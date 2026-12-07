@@ -181,7 +181,7 @@ const UserManagement = () => {
     try {
       const { data, error } = await supabase.rpc('admin_create_user', {
         p_email: userPayload.email,
-        p_password: userPayload.password || 'F0rth2026@dtrs',
+        p_password: userPayload.password || null,
         p_full_name: userPayload.full_name,
         p_role: userPayload.role,
         p_phone: userPayload.phone || null,
@@ -194,10 +194,11 @@ const UserManagement = () => {
       });
 
       if (error) {
-        // Fallback for fallback creation directly in profiles if RPC not installed
         if (error.code === 'PGRST202' || error.status === 404) {
-          toast.error('Please run Migration 73 in Supabase SQL Editor to enable RPC auth user creation');
-          return;
+          const rpcErr = new Error('User creation service is unavailable. Please contact a system administrator.');
+          toast.error(rpcErr.message);
+          rpcErr.alreadyToasted = true;
+          throw rpcErr;
         }
         throw error;
       }
@@ -218,11 +219,17 @@ const UserManagement = () => {
         toast.success('User account created successfully');
         await fetchUsers();
       } else {
-        toast.error(data?.message || 'Failed to create user');
+        const failureMessage = data?.message || 'Failed to create user';
+        toast.error(failureMessage);
+        const failureErr = new Error(failureMessage);
+        failureErr.alreadyToasted = true;
+        throw failureErr;
       }
     } catch (error) {
       console.error('Admin Create User Error:', error);
-      toast.error(error.message || 'An error occurred while creating user');
+      if (!error?.alreadyToasted) {
+        toast.error(error.message || 'An error occurred while creating user');
+      }
       throw error;
     }
   };

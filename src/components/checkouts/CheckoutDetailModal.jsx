@@ -23,6 +23,7 @@ import { REVERT_KINDS, formatRevertDate } from '@/lib/superRevert';
 import { formatProjectLocation } from '@/lib/checkoutDisplay';
 import { resolveDefectiveSerial } from '@/lib/scrapSerial';
 import { resolveStorageUrl, handleStorageImageError } from '@/lib/r2Storage';
+import { getSafeExternalUrl } from '@/lib/urlSafety';
 import PendingApprovalOverdueNotice, { PendingOverdueBadge } from '@/components/common/PendingApprovalOverdueNotice';
 
 /**
@@ -860,18 +861,26 @@ const CheckoutDetailModal = ({
                               {t('superRevert.returnLogReverted', { date: formatRevertDate(log.reverted_at, lang) })}
                             </span>
                           )}
-                          {log.caim_ticket_id ? (
-                            <a
-                              href={log.caim_ticket_url || `https://claims-nu-taupe.vercel.app/tickets?search=${encodeURIComponent(log.caim_ticket_id)}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 font-mono text-[10px] font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20 px-1.5 py-0.5 rounded-md transition-colors"
-                              title={t('checkouts.viewInCaim', 'ดูใบแจ้งเคลมในระบบ CAIM')}
-                            >
-                              <span>Ticket: {log.caim_ticket_id}</span>
-                              <ExternalLink className="w-2.5 h-2.5" />
-                            </a>
-                          ) : log.verification_status !== 'pending_review' && log.item_condition === 'consumed' && log.replaced_serial_number && (
+                          {log.caim_ticket_id ? (() => {
+                            const fallbackTicketUrl = `https://claims-nu-taupe.vercel.app/tickets?search=${encodeURIComponent(log.caim_ticket_id)}`;
+                            const safeTicketUrl = getSafeExternalUrl(log.caim_ticket_url, fallbackTicketUrl);
+                            return safeTicketUrl ? (
+                              <a
+                                href={safeTicketUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 font-mono text-[10px] font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20 px-1.5 py-0.5 rounded-md transition-colors"
+                                title={t('checkouts.viewInCaim', 'ดูใบแจ้งเคลมในระบบ CAIM')}
+                              >
+                                <span>Ticket: {log.caim_ticket_id}</span>
+                                <ExternalLink className="w-2.5 h-2.5" aria-hidden="true" />
+                              </a>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 border border-blue-500/20 px-1.5 py-0.5 rounded-md">
+                                Ticket: {log.caim_ticket_id}
+                              </span>
+                            );
+                          })() : log.verification_status !== 'pending_review' && log.item_condition === 'consumed' && log.replaced_serial_number && (
                             <button
                               type="button"
                               disabled={syncingCaimId === log.id}

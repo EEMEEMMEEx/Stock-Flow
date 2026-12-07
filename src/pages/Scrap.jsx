@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   PackageX,
@@ -27,18 +27,21 @@ import { useTranslation } from '@/i18n';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter
-} from '@/components/ui/dialog';
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogAction,
+  AlertDialogCancel
+} from '@/components/ui/alert-dialog';
 import RepairResolutionModal from '@/components/checkouts/RepairResolutionModal';
 import EditSerialModal from '@/components/checkouts/EditSerialModal';
 import CaimClaimSubmitModal from '@/components/checkouts/CaimClaimSubmitModal';
 import CaimInboundConfirmModal from '@/components/checkouts/CaimInboundConfirmModal';
 import { resolveDefectiveSerial, formatDefectiveSerial } from '@/lib/scrapSerial';
+import { getSafeExternalUrl } from '@/lib/urlSafety';
 
 const SCRAP_TABS = ['outbound_claim', 'inbound_caim', 'pending', 'disposed'];
 
@@ -100,6 +103,7 @@ const Scrap = () => {
   const [selectedInboundLog, setSelectedInboundLog] = useState(null);
   const [sendingRepairId, setSendingRepairId] = useState(null);
   const [repairConfirmLog, setRepairConfirmLog] = useState(null);
+  const sendingRepairLockRef = useRef(false);
 
   // Fetch projects for filter dropdown
   const fetchProjects = useCallback(async () => {
@@ -349,7 +353,8 @@ const Scrap = () => {
 
   // Handle transfer to internal repair queue (Single Triage)
   const handleSendToInternalRepair = async (log) => {
-    if (!log?.id || sendingRepairId) return false;
+    if (!log?.id || sendingRepairLockRef.current || sendingRepairId) return false;
+    sendingRepairLockRef.current = true;
     setSendingRepairId(log.id);
     try {
       const { error } = await supabase.rpc('mark_return_for_internal_repair', {
@@ -364,6 +369,7 @@ const Scrap = () => {
       toast.error(err.message || t('scrap.sentToInternalRepairFailed', 'เกิดข้อผิดพลาดในการย้ายเข้าคิวซ่อมภายใน'));
       return false;
     } finally {
+      sendingRepairLockRef.current = false;
       setSendingRepairId(null);
     }
   };
@@ -945,20 +951,25 @@ const Scrap = () => {
                     const repairResult = log.caim_repair_result || '';
                     const isRestoration = repairResult === 'repaired' || repairResult === 'replaced_new';
                     const ticketId = log.caim_ticket_id || payload.ticketId || '-';
-                    const ticketUrl = log.caim_ticket_url || `https://claims-nu-taupe.vercel.app/tickets?search=${encodeURIComponent(ticketId)}`;
+                    const fallbackTicketUrl = `https://claims-nu-taupe.vercel.app/tickets?search=${encodeURIComponent(ticketId)}`;
+                    const safeTicketUrl = getSafeExternalUrl(log.caim_ticket_url, fallbackTicketUrl);
 
                     return (
                       <tr key={log.id} className="hover:bg-muted/30 transition-colors">
                         <td className="py-3 px-4 font-mono font-bold">
-                          <a
-                            href={ticketUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline"
-                          >
+                          {safeTicketUrl ? (
+                            <a
+                              href={safeTicketUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline"
+                            >
+                              <span>{ticketId}</span>
+                              <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                            </a>
+                          ) : (
                             <span>{ticketId}</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
+                          )}
                         </td>
                         <td className="py-3 px-4 font-mono text-muted-foreground">
                           {orderNumber}
@@ -1315,22 +1326,26 @@ const Scrap = () => {
       )}
 
       {/* Modal 5: Confirm Transfer to Internal Repair Queue */}
-      <Dialog
+      <AlertDialog
         open={Boolean(repairConfirmLog)}
         onOpenChange={(open) => {
           if (!open && !sendingRepairId) setRepairConfirmLog(null);
         }}
       >
-        <DialogContent className="w-[calc(100%-2rem)] sm:max-w-md rounded-xl bg-card border border-border shadow-xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-bold text-foreground">
+        <AlertDialogContent
+          onEscapeKeyDown={(e) => {
+            if (sendingRepairId) e.preventDefault();
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-base font-bold text-foreground">
               <Wrench className="w-5 h-5 text-emerald-500" aria-hidden="true" />
               {t('scrap.confirmInternalRepairTitle')}
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground pt-1">
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-xs text-muted-foreground pt-1">
               {t('scrap.confirmInternalRepairDesc')}
-            </DialogDescription>
-          </DialogHeader>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
 
           {repairConfirmLog && (
             <div className="rounded-lg border border-border/70 bg-muted/40 p-3 text-xs space-y-1.5">
@@ -1349,17 +1364,16 @@ const Scrap = () => {
             </div>
           )}
 
-          <DialogFooter className="gap-2 pt-2">
-            <Button
+          <AlertDialogFooter>
+            <AlertDialogCancel
               type="button"
-              variant="outline"
               disabled={Boolean(sendingRepairId)}
               onClick={() => setRepairConfirmLog(null)}
               className="cursor-pointer"
             >
               {t('common.cancel', 'Cancel')}
-            </Button>
-            <Button
+            </AlertDialogCancel>
+            <AlertDialogAction
               type="button"
               disabled={Boolean(sendingRepairId)}
               onClick={async () => {
@@ -1370,10 +1384,10 @@ const Scrap = () => {
             >
               {sendingRepairId && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
               <span>{t('scrap.sendToInternalRepairAction', 'ส่งซ่อมภายใน')}</span>
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

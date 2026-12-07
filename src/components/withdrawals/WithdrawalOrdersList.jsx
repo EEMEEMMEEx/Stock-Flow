@@ -1,16 +1,18 @@
-import { Fragment, useState, useMemo } from 'react';
+import { Fragment, useState, useMemo, useRef } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter
-} from '@/components/ui/dialog';
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogAction,
+  AlertDialogCancel
+} from '@/components/ui/alert-dialog';
 import { 
   ArrowUpFromLine, CheckCircle2, Clock, 
   FileText, Search, Copy, 
@@ -52,20 +54,33 @@ const WithdrawalOrdersList = ({
   const [statusFilter, setStatusFilter] = useState('all');
   const [copiedId, setCopiedId] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null);
+  const [localConfirming, setLocalConfirming] = useState(false);
+  const confirmLockRef = useRef(false);
 
   const isConfirmProcessing = Boolean(
-    confirmAction && processingOrderId === confirmAction.order?.id
+    localConfirming ||
+      (confirmAction && processingOrderId === confirmAction.order?.id)
   );
 
   const handleConfirmMutation = async () => {
-    if (!confirmAction?.order || isConfirmProcessing) return;
-    const { type, order } = confirmAction;
-    if (type === 'approve' && onApproveOrder) {
-      await onApproveOrder(order.id);
-    } else if (type === 'complete' && onCompleteOrder) {
-      await onCompleteOrder(order.id);
+    if (!confirmAction?.order || confirmLockRef.current || isConfirmProcessing) return;
+    confirmLockRef.current = true;
+    setLocalConfirming(true);
+    try {
+      const { type, order } = confirmAction;
+      let result;
+      if (type === 'approve' && onApproveOrder) {
+        result = await onApproveOrder(order.id);
+      } else if (type === 'complete' && onCompleteOrder) {
+        result = await onCompleteOrder(order.id);
+      }
+      if (result !== false) {
+        setConfirmAction(null);
+      }
+    } finally {
+      confirmLockRef.current = false;
+      setLocalConfirming(false);
     }
-    setConfirmAction(null);
   };
 
   // Filter orders
@@ -515,7 +530,8 @@ const WithdrawalOrdersList = ({
                           type="button"
                           variant="outline"
                           size="xs"
-                          className="h-9 min-h-[44px] sm:min-h-0 sm:h-8 px-2.5 rounded-lg text-xs font-semibold text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 gap-1 cursor-pointer"
+                          disabled={processingOrderId === order.id}
+                          className="h-9 min-h-[44px] sm:min-h-0 sm:h-8 px-2.5 rounded-lg text-xs font-semibold text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 gap-1 cursor-pointer disabled:opacity-50"
                           onClick={() => onOpenRevertModal && onOpenRevertModal(
                             order,
                             order.status === 'completed'
@@ -550,7 +566,8 @@ const WithdrawalOrdersList = ({
                           type="button"
                           variant="outline"
                           size="xs"
-                          className="h-8 px-2.5 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 gap-1 cursor-pointer"
+                          disabled={processingOrderId === order.id}
+                          className="h-8 px-2.5 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 gap-1 cursor-pointer disabled:opacity-50"
                           onClick={() => onOpenCancelModal && onOpenCancelModal(order)}
                           title={t('withdrawals.cancelOrder', 'Cancel Request (SUPER)')}
                         >
@@ -578,27 +595,31 @@ const WithdrawalOrdersList = ({
         </Table>
       </Card>
 
-      {/* Confirmation Dialog for Stock-Mutating Row Actions */}
-      <Dialog
+      {/* Confirmation AlertDialog for Stock-Mutating Row Actions */}
+      <AlertDialog
         open={Boolean(confirmAction)}
         onOpenChange={(open) => {
           if (!open && !isConfirmProcessing) setConfirmAction(null);
         }}
       >
-        <DialogContent className="w-[calc(100%-2rem)] sm:max-w-md rounded-xl bg-card border border-border shadow-xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-bold text-foreground">
-              <CheckCircle2 className={confirmAction?.type === 'approve' ? 'w-5 h-5 text-emerald-500' : 'w-5 h-5 text-primary'} />
+        <AlertDialogContent
+          onEscapeKeyDown={(e) => {
+            if (isConfirmProcessing) e.preventDefault();
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-base font-bold text-foreground">
+              <CheckCircle2 className={confirmAction?.type === 'approve' ? 'w-5 h-5 text-emerald-500' : 'w-5 h-5 text-primary'} aria-hidden="true" />
               {confirmAction?.type === 'approve'
                 ? t('withdrawals.confirmApproveTitle')
                 : t('withdrawals.confirmCompleteTitle')}
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground pt-1">
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-xs text-muted-foreground pt-1">
               {confirmAction?.type === 'approve'
                 ? t('withdrawals.confirmApproveDesc')
                 : t('withdrawals.confirmCompleteDesc')}
-            </DialogDescription>
-          </DialogHeader>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
 
           {confirmAction?.order && (
             <div className="rounded-lg border border-border/70 bg-muted/40 p-3 text-xs space-y-1.5">
@@ -623,17 +644,16 @@ const WithdrawalOrdersList = ({
             </div>
           )}
 
-          <DialogFooter className="gap-2 pt-2">
-            <Button
+          <AlertDialogFooter>
+            <AlertDialogCancel
               type="button"
-              variant="outline"
               disabled={isConfirmProcessing}
               onClick={() => setConfirmAction(null)}
               className="cursor-pointer"
             >
               {t('common.cancel', 'Cancel')}
-            </Button>
-            <Button
+            </AlertDialogCancel>
+            <AlertDialogAction
               type="button"
               disabled={isConfirmProcessing}
               onClick={handleConfirmMutation}
@@ -649,10 +669,10 @@ const WithdrawalOrdersList = ({
                   ? t('withdrawals.approveOrder', 'Approve')
                   : t('withdrawals.confirmReceipt', 'Confirm Receipt')}
               </span>
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

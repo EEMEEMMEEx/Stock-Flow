@@ -112,7 +112,11 @@ export default {
     "dataRefreshed": "อัปเดตข้อมูลล่าสุดเรียบร้อยแล้ว",
     "noDataToExport": "ไม่มีข้อมูลสำหรับส่งออก",
     "exportSuccess": "ส่งออกไฟล์สำเร็จ",
-    "viewOnly": "ดูได้อย่างเดียว"
+    "viewOnly": "ดูได้อย่างเดียว",
+    "admin": "ผู้ดูแลระบบ",
+    "collapse": "ย่อ",
+    "expandAll": "ขยายทั้งหมด",
+    "unauthorized": "ไม่มีสิทธิ์เข้าถึง"
   },
   "nav": {
     "dashboard": "แดชบอร์ด",
@@ -234,7 +238,10 @@ export default {
     "stockBalanceByProject": "ยอดคงเหลือแยกตามโครงการ",
     "top10Items": "10 อันดับพัสดุยอดเบิกสูงสุด",
     "showingProjectDesc": "แสดงยอดรับเข้า-เบิกจ่ายสุทธิตามโครงการ",
-    "showingItemDesc": "แสดงรายการพัสดุที่มีการเคลื่อนไหวสูงสุด"
+    "showingItemDesc": "แสดงรายการพัสดุที่มีการเคลื่อนไหวสูงสุด",
+    "items": "รายการ",
+    "unit": "ชิ้น",
+    "viewMode": "โหมดการแสดงผลกราฟ"
   },
   "stockIn": {
     "title": "รับเข้าพัสดุโดยตรง",
@@ -707,7 +714,8 @@ export default {
         "selectDifferent": "คลังต้นทางและปลายทางต้องไม่เป็นที่เดียวกัน",
         "invalidQty": "จำนวนที่โอนย้ายต้องถูกต้องและไม่เกินยอดคงเหลือ"
       }
-    }
+    },
+    "noSku": "ไม่มีรหัส SKU"
   },
   "withdrawals": {
     "title": "คำขอเบิกและจ่ายพัสดุ",
@@ -878,7 +886,72 @@ export default {
     "workflowNav": "ขั้นตอนการขอเบิกพัสดุ",
     "insufficientInventory": "พัสดุในคลังมีไม่เพียงพอสำหรับการอนุมัติ",
     "stockCount": "สต็อก: {{count}} {{unit}}",
-    "otherCount": "คลังอื่น ({{count}})"
+    "otherCount": "คลังอื่น ({{count}})",
+    "actualDeducted": "หักสต็อกจริง",
+    "addToRequest": "เพิ่มลงใบเบิก",
+    "approveRequest": "อนุมัติคำขอ",
+    "approveWithShortage": "อนุมัติแบบจ่ายตามสต็อกคงเหลือ (Shortage Override)",
+    "available": "คงเหลือ",
+    "cancellationNotice": "คำขอนี้ถูกยกเลิกแล้ว (Cancelled)",
+    "cancelledAt": "ยกเลิกเมื่อ",
+    "cartEmptyHint": "คลิก \"+ เพิ่มลงใบเบิก\" ที่รายการพัสดุเพื่อเริ่มเพิ่มสินค้าเข้าตะกร้า",
+    "clearAll": "ล้างทั้งหมด",
+    "completedShortage": "เสร็จสิ้น (ขาดสต็อก)",
+    "confirmShortageOverride": "ยืนยันอนุมัติแบบขาดสต็อก",
+    "createdAt": "สร้างเมื่อ",
+    "deliveryDestination": "ปลายทางจัดส่ง",
+    "deliveryDestinationRecipient": "ปลายทางจัดส่ง / ผู้รับพัสดุ",
+    "deliveryPlaceholder": "เลือกจากแท็กด้านล่าง หรือระบุปลายทางจัดส่ง / ผู้รับ...",
+    "deliveryTag1": "Forth (EMS)",
+    "deliveryTag2": "Forth (สำนักงาน)",
+    "deliveryTag3": "หน้างาน / โครงการ",
+    "deliveryTag4": "ขนส่งเอกชน (Kerry/Flash)",
+    "destinationSN": "ปลายทาง / S/N",
+    "editSnPartNo": "แก้ไข S/N / Part No. (ระบุแล้ว)",
+    "inCart": "ในตะกร้า",
+    "inThisLocation": "คงเหลือในคลังนี้",
+    "multiWarehouseAuto": "เบิกตามคลังพัสดุ",
+    "notSpecified": "ไม่ระบุ",
+    "orderId": "เลขที่คำขอ",
+    "overrideReason": "เหตุผลการอนุมัติแบบขาดสต็อก",
+    "overrideReasonDefault": "อนุมัติแบบจ่ายตามสต็อกคงเหลือตามดุลยพินิจผู้ดูแลระบบ",
+    "overrideReasonPlaceholder": "เช่น จ่ายตามสต็อกที่มีก่อน ส่วนที่เหลือจะจัดส่งเพิ่มเติมภายหลัง",
+    "partNumber": "หมายเลขอะไหล่ (Part Number)",
+    "purposeTag1": "บำรุงรักษา / PM",
+    "purposeTag2": "ติดตั้งโครงการใหม่",
+    "purposeTag3": "สำรองฉุกเฉิน",
+    "purposeTag4": "ทดสอบระบบ / QC",
+    "purposeTag5": "เปลี่ยนทดแทนอุปกรณ์ชำรุด",
+    "quickTagsBelow": "เลือกแท็กด่วนด้านล่าง",
+    "rejectPreset1": "สต็อกคงเหลือในคลังโครงการไม่เพียงพอ",
+    "rejectPreset2": "ข้อมูลใบขอเบิกไม่ถูกต้อง",
+    "rejectPreset3": "ผู้ขอเบิกแจ้งขอยกเลิกรายการ",
+    "rejectPreset4": "โครงการสิ้นสุดหรือปิดการเบิกจ่ายแล้ว",
+    "rejectReason": "เหตุผลที่ปฏิเสธ",
+    "rejectReasonPlaceholder": "เช่น สต็อกในคลังไม่เพียงพอ หรือรายละเอียดไม่ถูกต้อง...",
+    "rejectRequest": "ปฏิเสธคำขอ",
+    "removeItem": "ลบรายการ",
+    "requested": "ขอเบิก",
+    "requestedItems": "รายการพัสดุที่ขอเบิก",
+    "requester": "ผู้ขอเบิก",
+    "requisitionCart": "ตะกร้าเบิกพัสดุ",
+    "requisitionPurpose": "วัตถุประสงค์การเบิก",
+    "requisitionRequest": "คำขอเบิกพัสดุ",
+    "selectItemsFirst": "กรุณาเลือกรายการพัสดุก่อนส่งคำขอ",
+    "selectLocation": "กรุณาเลือกคลังจัดเก็บปลายทาง",
+    "selectLocationNotice": "กรุณาเลือกสถานที่จัดเก็บด้านบนเพื่อให้ระบบตัดสต็อกได้อย่างถูกต้อง",
+    "selectTagOrCustom": "เลือกแท็กหรือระบุเอง",
+    "serialNumber": "หมายเลข Serial Number",
+    "shortage": "ขาดสต็อก",
+    "shortageOverrideNotes": "หมายเหตุการอนุมัติแบบขาดสต็อก",
+    "specifySnPartNo": "+ ระบุ S/N / Part Number (ไม่บังคับ)",
+    "stepApprovedDeducted": "อนุมัติและตัดสต็อกแล้ว",
+    "stepDeliveredCompleted": "ส่งมอบและเสร็จสิ้น",
+    "stepRequestSubmitted": "ส่งคำขอเบิกแล้ว",
+    "stockDeductedActual": "ตัดสต็อกตามจำนวนคงเหลือที่มีอยู่จริงในคลัง",
+    "stockWillNotGoNegative": "ยอดสต็อกคงเหลือจะถูกลดลงเหลือ 0 และจะไม่ติดลบ",
+    "toDeduct": "จะหักสต็อก",
+    "viewOtherLocations": "ดูคลังอื่น"
   },
   "checkouts": {
     "title": "ระบบยืม-คืนอุปกรณ์",
@@ -953,7 +1026,7 @@ export default {
     "step1Location": "1. โครงการต้นทางและสถานที่จัดเก็บ",
     "step2SelectItems": "2. เลือกอุปกรณ์ที่ต้องการยืม",
     "step3Borrower": "3. ข้อมูลผู้ยืมและกำหนดส่งคืน",
-    "step4Cart": "4. รายการอุปกรณ์ที่ขอยืม ({{itemCount}} รายการ / {{unitCount}} {{unitLabel}})",
+    "step4Cart": "4. รายการอุปกรณ์ที่ขอยืม ({{itemCount}} {{itemLabel}} / {{unitCount}} {{unitLabel}})",
     "availableInWarehouse": "อุปกรณ์ที่มีพร้อมให้ยืมในคลังนี้:",
     "selectLocationFirst": "กรุณาเลือกโครงการและสถานที่จัดเก็บก่อน",
     "selectLocationFirstDesc": "เพื่อแสดงรายการอุปกรณ์ที่มีสต็อกคงเหลือพร้อมให้ยืม",
@@ -1349,7 +1422,8 @@ export default {
     "pendingCancelReasonPlaceholder": "ระบุเหตุผลเพิ่มเติม เช่น ยื่นคำขอซ้ำ, เปลี่ยนแผนการใช้งาน...",
     "keepRequisitionBtn": "เก็บคำขอไว้",
     "cancellingRequisition": "กำลังยกเลิกคำขอ...",
-    "confirmPendingCancelBtn": "ยืนยันยกเลิกคำขอ"
+    "confirmPendingCancelBtn": "ยืนยันยกเลิกคำขอ",
+    "availableInAllWarehouses": "อุปกรณ์ที่มีพร้อมให้ยืม (รวมทุกคลัง):"
   },
   "history": {
     "title": "ประวัติรายการย้อนหลัง",
@@ -1383,7 +1457,8 @@ export default {
       "itemsCount": "รายการพัสดุ",
       "purpose": "วัตถุประสงค์ / สถานที่",
       "status": "สถานะ",
-      "actions": "การจัดการ"
+      "actions": "การจัดการ",
+      "totalQty": "จำนวนรวม"
     },
     "viewVoucher": "ดูใบสำคัญ / PDF",
     "detailsModalTitle": "บันทึกตรวจสอบรายการ (Audit Log)",
@@ -1403,7 +1478,52 @@ export default {
     "requester": "ผู้ขอเบิก",
     "items": "รายการพัสดุ",
     "totalQty": "จำนวนรวม",
-    "orderDetails": "รายละเอียดคำขอเบิก #{{id}}"
+    "orderDetails": "รายละเอียดคำขอเบิก #{{id}}",
+    "allProjects": "ทุกโครงการ",
+    "allRequesters": "ผู้ขอเบิกทั้งหมด",
+    "allStatuses": "ทุกสถานะ",
+    "clearFilters": "ล้างตัวกรอง",
+    "deliveryLocation": "สถานที่จัดส่ง",
+    "details": "รายละเอียด",
+    "endDate": "วันที่สิ้นสุด",
+    "historyFilters": "ตัวกรองประวัติ",
+    "itemsInOrder": "รายการพัสดุในใบเบิก ({{count}} {{itemWord}})",
+    "itemWord_one": "รายการ",
+    "itemWord_other": "รายการ",
+    "kpiAllRecords": "รายการประวัติทั้งหมดในระบบ",
+    "kpiApprovedSubtext": "คำขอที่อนุมัติแล้ว รอส่งมอบพัสดุ",
+    "kpiCompletedSubtext": "พัสดุตรวจสอบและรับมอบเรียบร้อยแล้ว",
+    "kpiRejectedSubtext": "คำขอที่ถูกปฏิเสธโดยผู้ดูแลระบบ",
+    "kpiShortageActive": "รายการที่จ่ายไม่ครบหรือรอส่งมอบเพิ่มเติม",
+    "kpiShortageNone": "ไม่มีรายการขาดสต็อกค้างจ่าย",
+    "last30Days": "30 วันล่าสุด",
+    "last7Days": "7 วันล่าสุด",
+    "lastUpdated": "อัปเดตล่าสุด",
+    "moreItems": "+{{count}} รายการเพิ่มเติม",
+    "noHistoryFound": "ไม่พบข้อมูลประวัติการเบิกจ่าย",
+    "noHistoryFoundDesc": "ไม่พบรายการที่ตรงกับโครงการ สถานะ ผู้ขอเบิก หรือช่วงวันที่ที่เลือก กรุณาลองปรับตัวกรองใหม่",
+    "of": "จาก",
+    "orderWord_one": "รายการ",
+    "orderWord_other": "รายการ",
+    "pdf": "PDF",
+    "pendingLabel": "- (รอดำเนินการ)",
+    "purpose": "วัตถุประสงค์",
+    "quickRanges": "ช่วงเวลาด่วน:",
+    "record": "รายการ",
+    "records": "รายการ",
+    "resetFilters": "รีเซ็ตตัวกรอง",
+    "results": "รายการ",
+    "rowsPerPage": "ต่อหน้า",
+    "searchLabel": "ค้นหา (เลขใบเบิก / โครงการ / พัสดุ / ผู้ขอเบิก)",
+    "searchPlaceholder": "ค้นหาเลขใบเบิก, โครงการ, ชื่อพัสดุ...",
+    "shortage": "ขาดสต็อก",
+    "shortages": "มีรายการขาดสต็อก",
+    "showing": "แสดง",
+    "startDate": "วันที่เริ่มต้น",
+    "stockDeducted": "ตัดสต็อกจริง",
+    "thisMonth": "เดือนนี้",
+    "to": "ถึง",
+    "today": "วันนี้"
   },
   "reports": {
     "title": "รายงานและสถิติคลังพัสดุ",
@@ -1634,7 +1754,8 @@ export default {
       "colQtyPerSite": "จำนวนต่อชุด",
       "colCurrentStock": "สต็อกปัจจุบัน",
       "colKitsPossible": "ประกอบได้ (ชุด)",
-      "colMissingForNextSet": "ขาด (ขั้นต่ำ 1 ชุด)"
+      "colMissingForNextSet": "ขาด (ขั้นต่ำ 1 ชุด)",
+      "generatingExcel": "กำลังส่งออก Excel..."
     },
     "generatingPdf": "กำลังสร้างเอกสาร PDF..."
   },
@@ -1775,7 +1896,8 @@ export default {
           "desc": "สิทธิ์ระดับสูงสุดของระบบ: จัดการทุกส่วนรวมถึงแอดมิน, สิทธิ์การใช้งาน, การตั้งค่าระบบ, ความปลอดภัย และการเชื่อมต่อภายนอก"
         }
       }
-    }
+    },
+    "noProjectsAssigned": "ยังไม่ได้มอบหมายโครงการ"
   },
   "roles": {
     "title": "จัดการบทบาทและสิทธิ์",
@@ -2389,7 +2511,8 @@ export default {
       "testFailed": "ไม่สามารถส่งการแจ้งเตือนทดสอบได้",
       "testNotifTitle": "Stock Flow — ทดสอบการแจ้งเตือน",
       "testNotifBody": "อุปกรณ์นี้พร้อมรับแจ้งเตือนเมื่อมีคำขอเบิก ยืม หรือแจ้งเตือนสต็อกแล้ว"
-    }
+    },
+    "failedToLoad": "ไม่สามารถเชื่อมต่อฐานข้อมูลได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่อีกครั้ง"
   },
   "siteKits": {
     "title": "ความพร้อมชุดอุปกรณ์หน้างาน (Site Installation Kits)",
@@ -2490,7 +2613,17 @@ export default {
       "updated": "อัปเดตโครงการเรียบร้อยแล้ว",
       "deleted": "ลบโครงการเรียบร้อยแล้ว",
       "error": "ไม่สามารถบันทึกโครงการได้"
-    }
+    },
+    "addLocation": "เพิ่มสถานที่",
+    "addLocationModalTitle": "เพิ่มสถานที่จัดเก็บภายใต้โครงการ",
+    "addLocationUnder": "เพิ่มจุดจัดเก็บภายใต้โครงการ",
+    "confirmAddLocation": "ยืนยันเพิ่มสถานที่",
+    "deleteEntireProject": "ลบโครงการและโอนย้ายสต็อก",
+    "editTitle": "แก้ไขโครงการ / สถานที่จัดเก็บ",
+    "locationLabel": "สถานที่จัดเก็บเริ่มต้น",
+    "locationNameLabel": "ชื่อสถานที่ / คลังย่อย",
+    "notesPlaceholder": "บันทึกเพิ่มเติมหรือรายละเอียดจุดติดตั้ง",
+    "projectCodes": "รหัสโครงการ"
   },
   "superRevert": {
     "title": "ย้อนสถานะการดำเนินการ",

@@ -1,3 +1,4 @@
+import './polyfills';
 import { Document, Page, Text, View, StyleSheet, Font, Image } from '@react-pdf/renderer';
 import { resolveCheckoutBorrower } from '@/lib/pdf-signatures';
 import { resolveStorageUrl } from '@/lib/r2Storage';

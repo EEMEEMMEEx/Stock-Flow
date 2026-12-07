@@ -1,3 +1,4 @@
+import './polyfills';
 import { Document, Page, Text, View } from '@react-pdf/renderer';
 import {
   sharedReportStyles,

@@ -8,10 +8,9 @@
   --font-sans: "Sarabun", "Inter", ui-sans-serif, system-ui, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 
-  --radius-lg: var(--radius-lg);
-  --radius-md: var(--radius-md);
-  --radius-sm: var(--radius-sm);
-  --radius: var(--radius);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
 
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -85,10 +84,10 @@
     --destructive: 0 84.2% 48.5%; /* Deeper Red — WCAG AA 4.56:1 with near-white fg */
     --destructive-foreground: 210 40% 98%;
 
-    --success: 158 64% 34%; /* Emerald 700 — WCAG AA >= 4.5:1 with white fg */
+    --success: 158 72% 28%; /* Deep Emerald — WCAG AA 5.27:1 on card, 5.03:1 with near-white fg */
     --success-foreground: 210 40% 98%;
 
-    --warning: 32 95% 40%; /* Amber 700 — WCAG AA >= 4.5:1 on light surfaces */
+    --warning: 30 92% 33%; /* Deep Amber — WCAG AA 5.52:1 on card, 5.27:1 with near-white fg */
     --warning-foreground: 210 40% 98%;
 
     --info: 217 91% 50%; /* Blue 600 — WCAG AA >= 4.5:1 with white fg */
@@ -104,11 +103,8 @@
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
 
-    /* Standardized Enterprise Radii */
+    /* Standardized Enterprise Base Radius (derived into sm/md/lg in @theme) */
     --radius: 0.5rem; /* 8px default controls */
-    --radius-sm: 0.375rem; /* 6px */
-    --radius-md: 0.5rem; /* 8px */
-    --radius-lg: 0.75rem; /* 12px for cards & modals */
   }
 
   .dark {
@@ -204,10 +200,6 @@
 
   .dark body {
     color-scheme: dark;
-  }
-
-  body[data-mobile-menu-open="true"] {
-    overflow: hidden;
   }
 }
 

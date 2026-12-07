@@ -1,6 +1,8 @@
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
+const LEGACY_KEY = 'stockflow_gemini_api_key';
+
 // Mock localStorage and window in node test environment
 const mockStorage = new Map();
 globalThis.localStorage = {
@@ -24,72 +26,61 @@ globalThis.window = {
   }
 };
 
-// Import module after mocks
 const {
   getGeminiApiKey,
   saveGeminiApiKey,
   getGeminiApiKeyDetails
 } = await import('../geminiCopilot.js');
 
-describe('Gemini API Key Storage & Retrieval', () => {
+describe('Gemini API Key Client Isolation (Server-Only Proxy)', () => {
   beforeEach(() => {
     mockStorage.clear();
     eventDispatched = null;
+    delete process.env.VITE_GEMINI_API_KEY;
   });
 
-  it('should return empty string when no key is configured', () => {
+  it('never exposes a client-side API key even when VITE_GEMINI_API_KEY or legacy localStorage exists', () => {
+    process.env.VITE_GEMINI_API_KEY = 'AIzaSy_should_never_be_exposed_client_side';
+    mockStorage.set(LEGACY_KEY, 'AIzaSy_legacy_browser_key');
+
     const key = getGeminiApiKey();
     assert.equal(key, '');
+    assert.equal(mockStorage.has(LEGACY_KEY), false, 'Legacy localStorage key must be purged');
+  });
+
+  it('reports server-managed details without exposing activeKey or localKey', () => {
+    mockStorage.set(LEGACY_KEY, 'AIzaSy_legacy_browser_key');
 
     const details = getGeminiApiKeyDetails();
     assert.equal(details.hasKey, false);
-    assert.equal(details.source, 'none');
+    assert.equal(details.source, 'server');
+    assert.equal(details.managedByServer, true);
+    assert.equal(details.endpoint, '/api/gemini-copilot');
+    assert.equal(details.activeKey, '');
     assert.equal(details.localKey, '');
+    assert.equal(details.hasEnvKey, false);
+    assert.equal(mockStorage.has(LEGACY_KEY), false, 'Legacy localStorage key must be purged');
   });
 
-  it('should save API key and retrieve it accurately', () => {
-    const sampleKey = 'AIzaSyA_sample_valid_gemini_key_12345';
-    const result = saveGeminiApiKey(sampleKey);
+  it('refuses to persist API keys in localStorage and purges any existing legacy key', () => {
+    mockStorage.set(LEGACY_KEY, 'AIzaSy_old_key');
 
-    assert.equal(result, true);
-    assert.equal(getGeminiApiKey(), sampleKey);
-
-    const details = getGeminiApiKeyDetails();
-    assert.equal(details.hasKey, true);
-    assert.equal(details.source, 'local');
-    assert.equal(details.localKey, sampleKey);
-    assert.equal(details.activeKey, sampleKey);
+    const result = saveGeminiApiKey('AIzaSy_new_key_attempt');
+    assert.equal(result, false);
+    assert.equal(mockStorage.has(LEGACY_KEY), false);
+    assert.equal(getGeminiApiKey(), '');
 
     assert.ok(eventDispatched, 'Should dispatch stockflow:gemini-key-updated');
     assert.equal(eventDispatched.name, 'stockflow:gemini-key-updated');
-    assert.equal(eventDispatched.detail.hasKey, true);
-  });
-
-  it('should trim surrounding whitespace when saving and retrieving key', () => {
-    const untrimmed = '   AIzaSyA_untrimmed_key_test   ';
-    saveGeminiApiKey(untrimmed);
-
-    assert.equal(getGeminiApiKey(), 'AIzaSyA_untrimmed_key_test');
-    assert.equal(getGeminiApiKeyDetails().localKey, 'AIzaSyA_untrimmed_key_test');
-  });
-
-  it('should remove key when saving empty string or whitespace', () => {
-    saveGeminiApiKey('AIzaSyA_temp_key');
-    assert.equal(getGeminiApiKey(), 'AIzaSyA_temp_key');
-
-    saveGeminiApiKey('   ');
-    assert.equal(getGeminiApiKey(), '');
-    assert.equal(getGeminiApiKeyDetails().hasKey, false);
-    assert.equal(getGeminiApiKeyDetails().localKey, '');
     assert.equal(eventDispatched.detail.hasKey, false);
+    assert.equal(eventDispatched.detail.mode, 'server');
   });
 
-  it('should remove key when passing null or undefined', () => {
-    saveGeminiApiKey('AIzaSyA_temp_key');
-    assert.equal(getGeminiApiKey(), 'AIzaSyA_temp_key');
+  it('handles empty or null saveGeminiApiKey calls safely', () => {
+    mockStorage.set(LEGACY_KEY, 'AIzaSy_temp_key');
 
-    saveGeminiApiKey(null);
-    assert.equal(getGeminiApiKey(), '');
-    assert.equal(getGeminiApiKeyDetails().hasKey, false);
+    assert.equal(saveGeminiApiKey(null), false);
+    assert.equal(mockStorage.has(LEGACY_KEY), false);
+    assert.equal(getGeminiApiKeyDetails().source, 'server');
   });
 });

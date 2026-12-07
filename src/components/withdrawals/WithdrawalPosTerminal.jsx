@@ -3,7 +3,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { 
   Search, ShoppingCart, Plus, Minus, Package, 
   ChevronLeft, ChevronRight, RotateCcw, Tag,
@@ -45,8 +45,20 @@ const WithdrawalPosTerminal = ({
   const [stockStatusFilter, setStockStatusFilter] = useState('all'); // 'all' | 'in_stock' | 'low_stock' | 'cross_warehouse' | 'out_of_stock'
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'table'
 
-  // Mobile cart sheet state
+  // Mobile cart sheet state & lifted cart metadata (persists across mobile cart close/reopen)
   const [isMobileCartOpen, setIsMobileCartOpen] = useState(false);
+  const [purpose, setPurpose] = useState('');
+  const [deliveryAddress, setDeliveryAddress] = useState('');
+
+  const handleSubmitCartOrder = async (orderParams) => {
+    const submitted = await onSubmitOrder?.(orderParams);
+    if (submitted) {
+      setPurpose('');
+      setDeliveryAddress('');
+      setIsMobileCartOpen(false);
+    }
+    return submitted;
+  };
 
   // Cross-warehouse modal state
   const [breakdownModalItem, setBreakdownModalItem] = useState(null);
@@ -638,7 +650,11 @@ const WithdrawalPosTerminal = ({
           onRemoveFromCart={onRemoveFromCart}
           onClearCart={onClearCart}
           onUpdateItemDetails={onUpdateItemDetails}
-          onSubmitOrder={onSubmitOrder}
+          purpose={purpose}
+          onPurposeChange={setPurpose}
+          deliveryAddress={deliveryAddress}
+          onDeliveryAddressChange={setDeliveryAddress}
+          onSubmitOrder={handleSubmitCartOrder}
           isSubmitting={isSubmitting}
         />
       </Card>
@@ -668,8 +684,25 @@ const WithdrawalPosTerminal = ({
       )}
 
       {/* Mobile/Tablet Cart Dialog Sheet */}
-      <Dialog open={isMobileCartOpen} onOpenChange={setIsMobileCartOpen}>
-        <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto rounded-xl bg-card border border-border shadow-xl p-5">
+      <Dialog
+        open={isMobileCartOpen}
+        onOpenChange={(open) => {
+          if (!isSubmitting) setIsMobileCartOpen(open);
+        }}
+      >
+        <DialogContent
+          onEscapeKeyDown={(e) => {
+            if (isSubmitting) e.preventDefault();
+          }}
+          onPointerDownOutside={(e) => {
+            if (isSubmitting) e.preventDefault();
+          }}
+          className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto rounded-xl bg-card border border-border shadow-xl p-5"
+        >
+          <DialogHeader className="sr-only">
+            <DialogTitle>{t('withdrawals.requisitionCart', 'Requisition Cart')}</DialogTitle>
+            <DialogDescription>{t('withdrawals.viewCartAndSubmit', 'View Cart & Submit')}</DialogDescription>
+          </DialogHeader>
           <WithdrawalCartPanel
             cart={cart}
             projects={projects}
@@ -683,12 +716,11 @@ const WithdrawalPosTerminal = ({
             onRemoveFromCart={onRemoveFromCart}
             onClearCart={onClearCart}
             onUpdateItemDetails={onUpdateItemDetails}
-            onSubmitOrder={async (orderParams) => {
-              const submitted = await onSubmitOrder(orderParams);
-              if (submitted) {
-                setIsMobileCartOpen(false);
-              }
-            }}
+            purpose={purpose}
+            onPurposeChange={setPurpose}
+            deliveryAddress={deliveryAddress}
+            onDeliveryAddressChange={setDeliveryAddress}
+            onSubmitOrder={handleSubmitCartOrder}
             isSubmitting={isSubmitting}
           />
         </DialogContent>

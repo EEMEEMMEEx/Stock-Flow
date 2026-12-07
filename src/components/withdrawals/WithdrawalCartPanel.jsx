@@ -22,13 +22,22 @@ const WithdrawalCartPanel = ({
   onSubmitOrder,
   onChangeSourceWarehouse,
   lineSourceEnabled = false,
-  isSubmitting = false
+  isSubmitting = false,
+  purpose: controlledPurpose,
+  onPurposeChange,
+  deliveryAddress: controlledDeliveryAddress,
+  onDeliveryAddressChange
 }) => {
   const { t } = useTranslation();
   const lineKeyOf = (line) => line.cartKey || line.id;
-  const [purpose, setPurpose] = useState('');
-  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [localPurpose, setLocalPurpose] = useState('');
+  const [localDeliveryAddress, setLocalDeliveryAddress] = useState('');
   const [expandedItemId, setExpandedItemId] = useState(null);
+
+  const purpose = controlledPurpose !== undefined ? controlledPurpose : localPurpose;
+  const setPurpose = onPurposeChange || setLocalPurpose;
+  const deliveryAddress = controlledDeliveryAddress !== undefined ? controlledDeliveryAddress : localDeliveryAddress;
+  const setDeliveryAddress = onDeliveryAddressChange || setLocalDeliveryAddress;
 
   const QUICK_PURPOSE_TAGS = [
     t('withdrawals.purposeTag1', 'Maintenance / PM'),

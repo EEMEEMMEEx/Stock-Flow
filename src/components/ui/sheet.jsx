@@ -41,9 +41,9 @@ const sheetVariants = cva(
 );
 
 const SheetContent = React.forwardRef(
-  ({ side = 'right', className, children, hideCloseButton = false, ...props }, ref) => (
+  ({ side = 'right', className, overlayClassName, children, hideCloseButton = false, ...props }, ref) => (
     <SheetPortal>
-      <SheetOverlay />
+      <SheetOverlay className={overlayClassName} />
       <DialogPrimitive.Content
         ref={ref}
         className={cn(sheetVariants({ side }), className)}

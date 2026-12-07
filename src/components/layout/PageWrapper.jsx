@@ -82,6 +82,26 @@ const PageWrapper = () => {
     wasMobileMenuOpen.current = isMobileMenuOpen;
   }, [isMobileMenuOpen]);
 
+  // Auto-close mobile drawer when viewport grows to desktop (>= 768px)
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return undefined;
+    }
+    const mediaQuery = window.matchMedia('(min-width: 768px)');
+    const handleViewportChange = (event) => {
+      if (event.matches) {
+        setIsMobileMenuOpen(false);
+      }
+    };
+    if (mediaQuery.matches) {
+      setIsMobileMenuOpen(false);
+    }
+    mediaQuery.addEventListener('change', handleViewportChange);
+    return () => {
+      mediaQuery.removeEventListener('change', handleViewportChange);
+    };
+  }, []);
+
   if (loading) {
     return (
       <div className="h-screen w-screen flex items-center justify-center bg-background transition-colors duration-300 ease-in-out motion-reduce:transition-none">

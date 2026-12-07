@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { confirmCaimInboundResolution } from '@/lib/caimSync';
+import { getSafeExternalUrl } from '@/lib/urlSafety';
 
 /**
  * Modal สำหรับยืนยันผลการเคลม/ซ่อมจาก CAIM
@@ -51,7 +52,8 @@ const CaimInboundConfirmModal = ({
   const isRejected = repairResult === 'rejected';
 
   const ticketId = log?.caim_ticket_id || payload?.ticketId || '-';
-  const ticketUrl = log?.caim_ticket_url || `https://claims-nu-taupe.vercel.app/tickets?search=${encodeURIComponent(ticketId)}`;
+  const fallbackTicketUrl = `https://claims-nu-taupe.vercel.app/tickets?search=${encodeURIComponent(ticketId)}`;
+  const safeTicketUrl = getSafeExternalUrl(log?.caim_ticket_url, fallbackTicketUrl);
   const serialNo = payload?.newSerialNo || payload?.replacedNewSerialNo || payload?.serialNo || log?.returned_serial_number || log?.replaced_serial_number || checkoutItem?.serial_number || '-';
 
   const handleConfirm = async () => {
@@ -126,14 +128,17 @@ const CaimInboundConfirmModal = ({
             <div className="flex items-center justify-between">
               <span className="font-semibold text-foreground flex items-center gap-1.5">
                 <span>Ticket: {ticketId}</span>
-                <a
-                  href={ticketUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-blue-500 hover:text-blue-600 inline-flex items-center gap-0.5"
-                >
-                  <ExternalLink className="w-3 h-3" />
-                </a>
+                {safeTicketUrl && (
+                  <a
+                    href={safeTicketUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Open CAIM ticket ${ticketId}`}
+                    className="text-blue-500 hover:text-blue-600 inline-flex items-center gap-0.5"
+                  >
+                    <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                  </a>
+                )}
               </span>
               <span
                 className={`px-2 py-0.5 rounded-full font-semibold text-xs border ${

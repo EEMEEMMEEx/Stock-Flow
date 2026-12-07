@@ -1,8 +1,6 @@
 import { useState, useEffect } from 'react';
-import PropTypes from 'prop-types';
-import { 
-  Bot, CheckCircle2, AlertCircle, 
-  ExternalLink, Server, Cpu, Sparkles, Loader2
+import {
+  Bot, CheckCircle2, ExternalLink, Server, Cpu, Sparkles, Loader2
 } from 'lucide-react';
 import { getGeminiApiKeyDetails } from '@/lib/geminiCopilot';
 import { supabase } from '@/lib/supabase';
@@ -14,7 +12,9 @@ export default function GeminiApiKeyManager({ canUpdate = true }) {
   const { t } = useTranslation();
   const [keyDetails, setKeyDetails] = useState({
     hasKey: false,
-    source: 'none',
+    source: 'server',
+    managedByServer: true,
+    endpoint: '/api/gemini-copilot',
     activeKey: '',
     hasEnvKey: false
   });
@@ -77,27 +77,28 @@ export default function GeminiApiKeyManager({ canUpdate = true }) {
       }));
     }
 
-    const nextState = !isCopilotEnabled;
+    const previousState = isCopilotEnabled;
+    const nextState = !previousState;
     setIsToggling(true);
-    // Optimistic UI update
     setIsCopilotEnabled(nextState);
 
     try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem('stockflow_copilot_enabled', String(nextState));
-      }
-
-      // Persist in system_settings database
-      const { error } = await supabase.rpc('admin_update_system_settings', {
+      const { data, error } = await supabase.rpc('admin_update_system_settings', {
         p_settings: { enable_copilot: nextState },
         p_category: 'copilot'
       });
 
       if (error) {
-        console.warn('[GeminiApiKeyManager] DB update warning, using local state:', error);
+        throw error;
+      }
+      if (data && data.success === false) {
+        throw new Error(data.message || 'Failed to update Copilot setting');
       }
 
-      // Dispatch global events so Copilot FAB and Modal update immediately
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('stockflow_copilot_enabled', String(nextState));
+      }
+
       window.dispatchEvent(new CustomEvent('stockflow:copilot-toggle', { detail: { enabled: nextState } }));
       window.dispatchEvent(new Event('stockflow:settings-updated'));
 
@@ -107,8 +108,12 @@ export default function GeminiApiKeyManager({ canUpdate = true }) {
         toast.success(t('settings.gemini.copilotDisabledToast', 'ปิดการใช้งาน StockFlow Copilot เรียบร้อยแล้ว'));
       }
     } catch (err) {
+      setIsCopilotEnabled(previousState);
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('stockflow_copilot_enabled', String(previousState));
+      }
       console.error('[GeminiApiKeyManager] Toggle error:', err);
-      toast.error(err.message || 'Failed to update Copilot setting');
+      toast.error(err?.message || 'Failed to update Copilot setting');
     } finally {
       setIsToggling(false);
     }
@@ -127,28 +132,15 @@ export default function GeminiApiKeyManager({ canUpdate = true }) {
               <span className="font-bold text-sm text-foreground">
                 {t('settings.gemini.statusTitle', 'สถานะการเชื่อมต่อ Gemini AI')}
               </span>
-              {keyDetails.hasKey ? (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                  <CheckCircle2 className="h-3 w-3" />
-                  {t('settings.gemini.connected', 'เชื่อมต่อแล้ว')}
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                  <AlertCircle className="h-3 w-3" />
-                  {t('settings.gemini.notConfigured', 'ยังไม่ได้กำหนดค่า')}
-                </span>
-              )}
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                <CheckCircle2 className="h-3 w-3" />
+                {t('settings.gemini.connected', 'เชื่อมต่อแล้ว')}
+              </span>
             </div>
             <p className="text-[11px] text-muted-foreground mt-0.5">
-              {keyDetails.hasKey ? (
-                <span className="text-primary font-medium">
-                  {t('settings.gemini.sourceEnv', '● กำหนดค่าผ่านตัวแปรระบบ (Vercel Environment Variables: VITE_GEMINI_API_KEY)')}
-                </span>
-              ) : (
-                <span>
-                  {t('settings.gemini.sourceNone', 'ยังไม่มีการกำหนด API Key สำหรับ StockFlow Copilot')}
-                </span>
-              )}
+              <span className="text-primary font-medium">
+                {t('settings.gemini.securityDesc', 'Key ของคุณถูกจัดเก็บใน Vercel Environment Variables อย่างปลอดภัย และใช้งานเฉพาะการประมวลผลสต็อกภายในระบบเท่านั้น')} ({keyDetails.endpoint || '/api/gemini-copilot'})
+              </span>
             </p>
           </div>
         </div>
@@ -201,6 +193,7 @@ export default function GeminiApiKeyManager({ canUpdate = true }) {
             type="button"
             role="switch"
             aria-checked={isCopilotEnabled}
+            aria-label={t('settings.gemini.enableCopilotTitle', 'เปิด-ปิดการใช้งาน StockFlow Copilot')}
             disabled={!canUpdate || isToggling}
             onClick={handleToggleCopilot}
             className={cn(
@@ -267,7 +260,3 @@ export default function GeminiApiKeyManager({ canUpdate = true }) {
     </div>
   );
 }
-
-GeminiApiKeyManager.propTypes = {
-  canUpdate: PropTypes.bool
-};

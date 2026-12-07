@@ -76,6 +76,8 @@ const Withdrawals = () => {
   const [loading, setLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const processingLockRef = useRef(false);
+  const submitLockRef = useRef(false);
 
   // Master Data & Stock Balances
   const [projects, setProjects] = useState([]);
@@ -625,7 +627,7 @@ const Withdrawals = () => {
 
   // Submit Requisition Order
   const handleSubmitOrder = async ({ projectId, purpose, deliveryAddress }) => {
-    if (cart.length === 0) return false;
+    if (cart.length === 0 || submitLockRef.current || isSubmitting) return false;
 
     if (!profile?.signature_url) {
       toast.error(t('profile.signatureRequired', 'กรุณาเพิ่มลายเซ็นก่อนทำรายการ'));
@@ -642,9 +644,10 @@ const Withdrawals = () => {
       return false;
     }
 
+    submitLockRef.current = true;
+    setIsSubmitting(true);
+    const toastId = toast.loading(t('withdrawals.toasts.submitting'));
     try {
-      setIsSubmitting(true);
-      const toastId = toast.loading(t('withdrawals.toasts.submitting'));
 
       // 1. Create order with status = 'pending'
       const { data: orderData, error: orderError } = await supabase
@@ -690,23 +693,25 @@ const Withdrawals = () => {
       return true;
     } catch (error) {
       console.error('Submit Requisition Error:', error);
-      toast.error(t('withdrawals.toasts.submitFailed'));
+      toast.error(t('withdrawals.toasts.submitFailed'), { id: toastId });
       return false;
     } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };
 
   // Atomic Approve via Supabase RPC with Shortage Override support
   const handleApproveOrder = async (orderId, allowShortage = false, overrideReason = '') => {
-    if (!canApprove || isProcessing) return false;
+    if (!canApprove || processingLockRef.current || isProcessing) return false;
 
     if (!profile?.signature_url) {
       toast.error(t('profile.signatureRequired', 'กรุณาเพิ่มลายเซ็นก่อนทำรายการ'));
       setShowSigModal(true);
-      return false;
+      return 'signature_required';
     }
 
+    processingLockRef.current = true;
     setIsProcessing(true);
     setProcessingOrderId(orderId);
     const toastId = toast.loading(t('withdrawals.toasts.approving'));
@@ -752,6 +757,7 @@ const Withdrawals = () => {
           setShortageData({ orderId, shortages });
           setShortageOverrideReason('');
           setIsShortageModalOpen(true);
+          return 'shortage';
         } catch {
           toast.error(t('withdrawals.toasts.insufficientStock', 'พัสดุในคลังมีไม่เพียงพอสำหรับการอนุมัติ'));
         }
@@ -775,6 +781,7 @@ const Withdrawals = () => {
       }
       return false;
     } finally {
+      processingLockRef.current = false;
       setIsProcessing(false);
       setProcessingOrderId(null);
     }
@@ -828,7 +835,8 @@ const Withdrawals = () => {
 
   // Complete Order via Supabase RPC
   const handleCompleteOrder = async (orderId, remarks = null) => {
-    if (isProcessing) return false;
+    if (processingLockRef.current || isProcessing) return false;
+    processingLockRef.current = true;
     setIsProcessing(true);
     setProcessingOrderId(orderId);
     const toastId = toast.loading(t('withdrawals.toasts.completing'));
@@ -854,6 +862,7 @@ const Withdrawals = () => {
       toast.error(cleanErrMsg, { id: toastId, duration: 6000 });
       return false;
     } finally {
+      processingLockRef.current = false;
       setIsProcessing(false);
       setProcessingOrderId(null);
     }
@@ -1201,7 +1210,9 @@ const Withdrawals = () => {
       {/* View Order Details Modal */}
       <WithdrawalDetailModal
         isOpen={isDetailsModalOpen}
-        onClose={() => setIsDetailsModalOpen(false)}
+        onClose={() => {
+          if (!isProcessing) setIsDetailsModalOpen(false);
+        }}
         order={selectedOrder}
         pendingFollowUp={selectedOrder ? getPendingFollowUp(selectedOrder) : null}
         orderDetails={orderDetails}
@@ -1214,11 +1225,13 @@ const Withdrawals = () => {
         canReject={canReject}
         canComplete={canComplete}
         canCancel={canCancel}
+        isProcessing={isProcessing}
         onApproveOrder={async (orderId) => {
           // Keep the modal open when approval fails so the error stays visible
           // next to the request that failed.
           const approved = await handleApproveOrder(orderId);
-          if (approved) setIsDetailsModalOpen(false);
+          if (approved === true) setIsDetailsModalOpen(false);
+          return approved;
         }}
         onOpenRejectModal={(order) => {
           openRejectModal(order);
@@ -1227,7 +1240,8 @@ const Withdrawals = () => {
         onOpenCancelModal={openCancelModal}
         onCompleteOrder={async (orderId) => {
           const completed = await handleCompleteOrder(orderId);
-          if (completed) setIsDetailsModalOpen(false);
+          if (completed === true) setIsDetailsModalOpen(false);
+          return completed;
         }}
         onDownloadPDF={handleDownloadPDF}
         onDownloadDispatchPDF={handleDownloadDispatchPDF}
