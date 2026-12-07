@@ -1,7 +1,17 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import {
   AlertCircle,
   Check,
@@ -185,7 +195,61 @@ export const StockInCreateModal = ({
   const { t } = useTranslation();
   const attachmentInputRef = useRef(null);
   const [expandedRows, setExpandedRows] = useState({});
+  const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
   const isEditingDraft = Boolean(editingOrderId);
+  const isBusy = isSubmitting || isUploadingAttachment || Boolean(uploadingItemImageRowId);
+
+  useEffect(() => {
+    if (!open) {
+      setShowDiscardConfirm(false);
+    }
+  }, [open]);
+
+  const hasUnsavedChanges = useMemo(() => {
+    if (
+      String(formData?.supplier || '').trim() ||
+      String(formData?.po_number || '').trim() ||
+      String(formData?.notes || '').trim() ||
+      attachments.length > 0
+    ) {
+      return true;
+    }
+    if (lineItems.length > 1) return true;
+    return lineItems.some((row) =>
+      Boolean(
+        String(row?.name || '').trim() ||
+          String(row?.sku || '').trim() ||
+          String(row?.model || '').trim() ||
+          String(row?.part_number || '').trim() ||
+          String(row?.serial_number || '').trim() ||
+          String(row?.notes || '').trim() ||
+          String(row?.image_url || '').trim() ||
+          (parseInt(row?.quantity, 10) || 1) > 1
+      )
+    );
+  }, [formData, attachments.length, lineItems]);
+
+  const handleRequestClose = () => {
+    if (isBusy) return;
+    if (hasUnsavedChanges) {
+      setShowDiscardConfirm(true);
+      return;
+    }
+    onOpenChange?.(false);
+  };
+
+  const handleDialogOpenChange = (nextOpen) => {
+    if (nextOpen) {
+      onOpenChange?.(true);
+      return;
+    }
+    handleRequestClose();
+  };
+
+  const handleConfirmDiscard = () => {
+    setShowDiscardConfirm(false);
+    onOpenChange?.(false);
+  };
 
   const totalItemsCount = lineItems.length;
   const totalQuantitySum = lineItems.reduce(
@@ -280,8 +344,24 @@ export const StockInCreateModal = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-5xl max-h-[92vh] overflow-y-auto p-6 rounded-xl bg-card border border-border shadow-lg">
+    <>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
+      <DialogContent
+        className="max-w-5xl max-h-[92vh] overflow-y-auto p-6 rounded-xl bg-card border border-border shadow-lg"
+        onEscapeKeyDown={(e) => {
+          if (isBusy) e.preventDefault();
+        }}
+        onPointerDownOutside={(e) => {
+          if (isBusy || e.target?.closest?.('[data-combobox-portal="true"]')) {
+            e.preventDefault();
+          }
+        }}
+        onInteractOutside={(e) => {
+          if (isBusy || e.target?.closest?.('[data-combobox-portal="true"]')) {
+            e.preventDefault();
+          }
+        }}
+      >
         <form onSubmit={handleFormSubmit} className="space-y-4">
           <DialogHeader className="border-b border-border pb-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1291,8 +1371,9 @@ export const StockInCreateModal = ({
             <Button
               type="button"
               variant="ghost"
-              className="rounded-md h-9 px-3 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer"
-              onClick={() => onOpenChange?.(false)}
+              disabled={isBusy}
+              className="rounded-md h-9 px-3 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer disabled:opacity-50"
+              onClick={handleRequestClose}
             >
               {t('common.cancel')}
             </Button>
@@ -1346,5 +1427,30 @@ export const StockInCreateModal = ({
         </form>
       </DialogContent>
     </Dialog>
+
+    <AlertDialog open={showDiscardConfirm} onOpenChange={setShowDiscardConfirm}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {t('stockIn.manualDialog.unsavedTitle', 'Discard unsaved stock-in draft?')}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {t(
+              'stockIn.manualDialog.unsavedDesc',
+              'You have entered items, serial numbers, or notes that have not been saved. Closing now will discard these changes.'
+            )}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>
+            {t('stockIn.manualDialog.keepEditing', 'Keep Editing')}
+          </AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={handleConfirmDiscard}>
+            {t('stockIn.manualDialog.discardChanges', 'Discard & Close')}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 };

@@ -241,7 +241,8 @@ export default {
     "showingItemDesc": "Showing items with highest inventory turnover",
     "items": "items",
     "unit": "unit",
-    "viewMode": "Chart View Mode"
+    "viewMode": "Chart View Mode",
+    "statusDisconnected": "Disconnected"
   },
   "stockIn": {
     "title": "Direct Stock In",
@@ -380,7 +381,11 @@ export default {
       "uploadingItemImage": "Uploading...",
       "editDraftTitle": "Edit Draft Stock-In Receipt",
       "editDraftSubtitle": "Edit items, serial numbers (S/N), or submit for approval / complete receipt",
-      "editingDraftBadge": "Editing Draft"
+      "editingDraftBadge": "Editing Draft",
+      "unsavedTitle": "Discard unsaved stock-in draft?",
+      "unsavedDesc": "You have entered items, serial numbers, or notes that have not been saved. Closing now will discard these changes.",
+      "keepEditing": "Keep Editing",
+      "discardChanges": "Discard & Close"
     },
     "toasts": {
       "submitting": "Creating stock in order...",
@@ -666,7 +671,11 @@ export default {
       "searchSerialPlaceholder": "Search S/N, PO #, or supplier...",
       "noStockInHistory": "No stock-in receipts found for this item",
       "noSerialMatch": "No matching receipts or serial numbers found",
-      "serialCountBadge": "S/N ({{count}})"
+      "serialCountBadge": "S/N ({{count}})",
+      "editItemDesc": "Update item details, image, and optional direct stock adjustment.",
+      "invalidStockQty": "Stock quantity must be a whole number of 0 or greater",
+      "forceDeleteConfirmLabel": "Type {{target}} to confirm permanent deletion",
+      "forceDeleteConfirmMismatch": "Entered value does not match {{target}}"
     },
     "toasts": {
       "loadCatalogFailed": "Failed to load items catalog",

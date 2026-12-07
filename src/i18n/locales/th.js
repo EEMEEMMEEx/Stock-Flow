@@ -241,7 +241,8 @@ export default {
     "showingItemDesc": "แสดงรายการพัสดุที่มีการเคลื่อนไหวสูงสุด",
     "items": "รายการ",
     "unit": "ชิ้น",
-    "viewMode": "โหมดการแสดงผลกราฟ"
+    "viewMode": "โหมดการแสดงผลกราฟ",
+    "statusDisconnected": "ขาดการเชื่อมต่อ"
   },
   "stockIn": {
     "title": "รับเข้าพัสดุโดยตรง",
@@ -380,7 +381,11 @@ export default {
       "uploadingItemImage": "กำลังอัปโหลด...",
       "editDraftTitle": "แก้ไขแบบร่างใบรับเข้าพัสดุ",
       "editDraftSubtitle": "แก้ไขรายการพัสดุ หมายเลขเครื่อง (S/N) หรือส่งขออนุมัติ / เสร็จสิ้นการรับเข้า",
-      "editingDraftBadge": "กำลังแก้ไขแบบร่าง"
+      "editingDraftBadge": "กำลังแก้ไขแบบร่าง",
+      "unsavedTitle": "ละทิ้งรายการรับเข้าที่ยังไม่ได้บันทึก?",
+      "unsavedDesc": "คุณได้กรอกรายการพัสดุ หมายเลข Serial Number หรือหมายเหตุไว้และยังไม่ได้บันทึก หากปิดตอนนี้ข้อมูลที่กรอกจะหายไป",
+      "keepEditing": "แก้ไขต่อ",
+      "discardChanges": "ละทิ้งและปิด"
     },
     "toasts": {
       "submitting": "กำลังสร้างใบรับเข้าพัสดุ...",
@@ -666,7 +671,11 @@ export default {
       "searchSerialPlaceholder": "ค้นหา S/N, เลข PO หรือผู้จัดจำหน่าย...",
       "noStockInHistory": "ไม่มีประวัติการรับเข้าพัสดุสำหรับรายการนี้",
       "noSerialMatch": "ไม่พบรายการหรือ S/N ที่ตรงกับคำค้นหา",
-      "serialCountBadge": "S/N ({{count}})"
+      "serialCountBadge": "S/N ({{count}})",
+      "editItemDesc": "แก้ไขรายละเอียดพัสดุ รูปภาพ และปรับยอดสต็อกคงเหลือ (หากเปิดใช้งาน)",
+      "invalidStockQty": "จำนวนสต็อกต้องเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป",
+      "forceDeleteConfirmLabel": "พิมพ์ {{target}} เพื่อยืนยันการลบถาวร",
+      "forceDeleteConfirmMismatch": "ข้อความที่พิมพ์ไม่ตรงกับ {{target}}"
     },
     "toasts": {
       "loadCatalogFailed": "ไม่สามารถโหลดแคตตาล็อกพัสดุได้",

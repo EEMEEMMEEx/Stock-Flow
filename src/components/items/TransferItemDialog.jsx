@@ -114,9 +114,18 @@ export const TransferItemDialog = ({
     }
   };
 
+  const handleDialogOpenChange = (nextOpen) => {
+    if (!nextOpen && isSubmitting) return;
+    onOpenChange(nextOpen);
+  };
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl p-0 overflow-hidden rounded-xl border border-border shadow-lg bg-card">
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
+      <DialogContent
+        className="max-w-xl p-0 overflow-hidden rounded-xl border border-border shadow-lg bg-card"
+        onEscapeKeyDown={(e) => { if (isSubmitting) e.preventDefault(); }}
+        onPointerDownOutside={(e) => { if (isSubmitting) e.preventDefault(); }}
+      >
         {/* Header with Visual Icon */}
         <div className="p-5 pb-4 bg-muted/20 border-b border-border/60">
           <div className="flex items-center gap-3">

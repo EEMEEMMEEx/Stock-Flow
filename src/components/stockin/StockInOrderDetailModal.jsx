@@ -55,8 +55,10 @@ export const StockInOrderDetailModal = ({
   const status = selectedOrder?.status || 'completed';
   const statusBadgeClass = STATUS_BADGE_MAP[status] || STATUS_BADGE_MAP.completed;
   const attachments = normalizeAttachmentsPayload(selectedOrder?.attachment_urls || []);
+  const isBusy = workflowBusy || isPrintingPdf;
 
   const handleClose = () => {
+    if (isBusy) return;
     setShowRejectBox(false);
     setRejectReason('');
     onClose?.();
@@ -70,7 +72,15 @@ export const StockInOrderDetailModal = ({
 
   return (
     <Dialog open={!!selectedOrder} onOpenChange={(open) => !open && handleClose()}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col p-6 rounded-xl bg-card border border-border shadow-xl">
+      <DialogContent
+        className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col p-6 rounded-xl bg-card border border-border shadow-xl"
+        onEscapeKeyDown={(e) => {
+          if (isBusy) e.preventDefault();
+        }}
+        onPointerDownOutside={(e) => {
+          if (isBusy) e.preventDefault();
+        }}
+      >
         <DialogHeader className="pb-3 border-b shrink-0">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <DialogTitle className="text-xl font-bold flex items-center gap-2 text-foreground">
@@ -84,7 +94,7 @@ export const StockInOrderDetailModal = ({
             </span>
           </div>
           <DialogDescription className="sr-only">
-            Stock receipt details, metadata summary, attachments, workflow actions, and item list
+            {t('stockIn.orderDetailsTitle')}
           </DialogDescription>
         </DialogHeader>
 
@@ -465,8 +475,9 @@ export const StockInOrderDetailModal = ({
           <Button
             type="button"
             variant="outline"
+            disabled={isBusy}
             onClick={handleClose}
-            className="rounded-lg h-9 px-4 text-xs font-semibold cursor-pointer"
+            className="rounded-lg h-9 px-4 text-xs font-semibold cursor-pointer disabled:opacity-50"
           >
             {t('common.close')}
           </Button>

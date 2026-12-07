@@ -1,7 +1,8 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import DataPagination from '@/components/data-display/DataPagination';
 import { 
   Search, Clock, CheckCircle2, XCircle, Eye, Ban,
   User, Building2, Phone, Calendar, Layers, 
@@ -67,6 +68,25 @@ const CheckoutPendingList = ({
       );
     });
   }, [pendingOrders, projectFilter, searchQuery]);
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(12);
+
+  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [projectFilter, searchQuery, pageSize]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
+
+  const paginatedOrders = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredOrders.slice(start, start + pageSize);
+  }, [filteredOrders, safePage, pageSize]);
 
   return (
     <div className="space-y-4">
@@ -143,7 +163,7 @@ const CheckoutPendingList = ({
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {filteredOrders.map(order => {
+          {paginatedOrders.map(order => {
             const items = order.checkout_items || [];
             const totalUnits = items.reduce((s, i) => s + Number(i.quantity_borrowed || 0), 0);
             const isIndefinite = order.borrow_type === 'indefinite';
@@ -353,6 +373,18 @@ const CheckoutPendingList = ({
             );
           })}
         </div>
+      )}
+
+      {filteredOrders.length > 0 && (
+        <DataPagination
+          currentPage={safePage}
+          totalPages={totalPages}
+          totalItems={filteredOrders.length}
+          pageSize={pageSize}
+          pageSizeOptions={[12, 24, 48]}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+        />
       )}
     </div>
   );

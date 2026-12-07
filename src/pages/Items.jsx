@@ -5,6 +5,17 @@ import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import DataStateBanner from '@/components/data-display/DataStateBanner';
 import { Label } from '@/components/ui/label';
 import { 
   Search, Package, Tag, Building2, Edit3, Trash2, 
@@ -41,6 +52,7 @@ const Items = () => {
   const [rawStockBalances, setRawStockBalances] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [fetchError, setFetchError] = useState(null);
 
   // Filters & Layout States
   const [searchQuery, setSearchQuery] = useState('');
@@ -63,9 +75,11 @@ const Items = () => {
   const [allowItemDeletion, setAllowItemDeletion] = useState(true);
   const [allowDirectStockAdjustment, setAllowDirectStockAdjustment] = useState(false);
   const [hasTransactionConflict, setHasTransactionConflict] = useState(false);
+  const [forceDeleteConfirmInput, setForceDeleteConfirmInput] = useState('');
   const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [itemToTransfer, setItemToTransfer] = useState(null);
   const [formData, setFormData] = useState({ name: '', model: '', sku: '', source: '', vendor: '', category_id: '', unit: 'ชิ้น', description: '', image_url: '' });
+  const [formErrors, setFormErrors] = useState({});
   const [selectedItem, setSelectedItem] = useState(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const realtimeTimeoutRef = useRef(null);
@@ -133,6 +147,7 @@ const Items = () => {
 
   const fetchItems = useCallback(async (isInitial = false) => {
     try {
+      setFetchError(null);
       if (isInitial) {
         setLoading(true);
       } else {
@@ -276,8 +291,11 @@ const Items = () => {
       // Sort by item name then project name
       records.sort((a, b) => a.name.localeCompare(b.name, 'th'));
       setItems(records);
+      setFetchError(null);
     } catch (error) {
       console.error("Fetch Items Error:", error);
+      const errMsg = error?.message || t('items.toasts.loadCatalogFailed');
+      setFetchError(errMsg);
       toast.error(t('items.toasts.loadCatalogFailed') + ': ' + (error.message || ''));
     } finally {
       setLoading(false);
@@ -463,50 +481,67 @@ const Items = () => {
 
   const handleEditItem = async (e) => {
     e.preventDefault();
-    try {
-      setIsAdjustingStock(true);
+    if (uploadingImage || isAdjustingStock) return;
 
-      // Check stock adjustment first if requested
-      const parsedNewStock = parseInt(newStockQty, 10);
-      const isStockChanged = !isNaN(parsedNewStock) && parsedNewStock >= 0 && parsedNewStock !== currentStockQty;
-
-      if (isStockChanged) {
-        if (!allowDirectStockAdjustment) {
-          toast.error(t('items.toasts.directAdjustmentDisabled'));
-          setIsAdjustingStock(false);
-          return;
-        }
-        if (!canAdjustStock) {
-          toast.error(t('items.toasts.noAdjustPermission'));
-          setIsAdjustingStock(false);
-          return;
-        }
-        if (!adjustProjectId) {
-          toast.error(t('items.toasts.selectProjectToAdjust'));
-          setIsAdjustingStock(false);
-          return;
-        }
-        if (!stockAdjustReason.trim()) {
-          toast.error(t('items.toasts.reasonRequired'));
-          setIsAdjustingStock(false);
-          return;
-        }
+    const nextErrors = {};
+    const validation = validateItemEditPayload({
+      name: formData.name,
+      unit: formData.unit
+    });
+    if (!validation.valid) {
+      if (validation.errors.name) {
+        nextErrors.name = t('items.toasts.invalidName');
       }
+      if (validation.errors.unit) {
+        nextErrors.unit = t('items.toasts.invalidUnit');
+      }
+    }
 
-      // 1. Validate required item fields (prevent empty or placeholder "-" overwrites)
-      const validation = validateItemEditPayload({
-        name: formData.name,
-        unit: formData.unit
-      });
-      if (!validation.valid) {
-        toast.error(
-          validation.errors.name
-            ? t('items.toasts.invalidName')
-            : t('items.toasts.invalidUnit')
-        );
-        setIsAdjustingStock(false);
+    const trimmedNewStock = String(newStockQty ?? '').trim();
+    const parsedNewStock = Number(trimmedNewStock);
+    const isStockInputInvalid =
+      canAdjustStock &&
+      trimmedNewStock !== '' &&
+      (!Number.isInteger(parsedNewStock) || parsedNewStock < 0);
+
+    if (isStockInputInvalid) {
+      nextErrors.newStockQty = t('items.dialogs.invalidStockQty', 'Stock quantity must be a whole number of 0 or greater');
+    }
+
+    const isStockChanged =
+      !isStockInputInvalid &&
+      trimmedNewStock !== '' &&
+      Number.isInteger(parsedNewStock) &&
+      parsedNewStock >= 0 &&
+      parsedNewStock !== currentStockQty;
+
+    if (isStockChanged) {
+      if (!allowDirectStockAdjustment) {
+        toast.error(t('items.toasts.directAdjustmentDisabled'));
         return;
       }
+      if (!canAdjustStock) {
+        toast.error(t('items.toasts.noAdjustPermission'));
+        return;
+      }
+      if (!adjustProjectId) {
+        nextErrors.adjustProjectId = t('items.toasts.selectProjectToAdjust');
+      }
+      if (!stockAdjustReason.trim()) {
+        nextErrors.stockAdjustReason = t('items.toasts.reasonRequired');
+      }
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFormErrors(nextErrors);
+      toast.error(Object.values(nextErrors)[0]);
+      return;
+    }
+
+    setFormErrors({});
+
+    try {
+      setIsAdjustingStock(true);
 
       const updatePayload = {
         name: validation.normalized.name,
@@ -598,6 +633,7 @@ const Items = () => {
         toast.success(data?.message || t('items.toasts.forceDeletedSuccess'));
         setIsDeleteOpen(false);
         setHasTransactionConflict(false);
+        setForceDeleteConfirmInput('');
         fetchItems();
         return;
       }
@@ -612,6 +648,7 @@ const Items = () => {
         if (error.code === '23503') {
           // Foreign key violation: switch dialog to Force Delete mode
           setHasTransactionConflict(true);
+          setForceDeleteConfirmInput('');
           return;
         }
         throw error;
@@ -620,6 +657,7 @@ const Items = () => {
       toast.success(t('items.toasts.itemDeletedSuccess'));
       setIsDeleteOpen(false);
       setHasTransactionConflict(false);
+      setForceDeleteConfirmInput('');
       fetchItems();
     } catch (error) {
       console.error('Delete Item Error:', error);
@@ -673,6 +711,7 @@ const Items = () => {
     setCurrentStockQty(currentQty);
     setNewStockQty(String(currentQty));
     setStockAdjustReason('');
+    setFormErrors({});
     setIsEditOpen(true);
   };
 
@@ -683,8 +722,19 @@ const Items = () => {
     }
     setSelectedItem(item);
     setHasTransactionConflict(false);
+    setForceDeleteConfirmInput('');
     setIsDeleteOpen(true);
   };
+
+  const forceDeleteTarget = useMemo(() => {
+    const sku = (selectedItem?.sku || '').trim();
+    if (sku && sku !== '-') return sku;
+    return (selectedItem?.name || '').trim();
+  }, [selectedItem]);
+
+  const isForceDeleteConfirmed = !hasTransactionConflict || (
+    Boolean(forceDeleteTarget) && forceDeleteConfirmInput.trim() === forceDeleteTarget
+  );
 
   const openTransferDialog = (item) => {
     if (!canTransferInventory) {
@@ -1199,8 +1249,8 @@ const Items = () => {
               />
             </div>
 
-            {/* View Mode Switcher */}
-            <div className="flex items-center bg-muted/50 p-0.5 rounded-lg border border-border shrink-0">
+            {/* View Mode Switcher (Desktop only — mobile always renders cards) */}
+            <div className="hidden md:flex items-center bg-muted/50 p-0.5 rounded-lg border border-border shrink-0">
               <Button
                 type="button"
                 variant={viewMode === 'table' ? 'default' : 'ghost'}
@@ -1230,9 +1280,9 @@ const Items = () => {
               {t('items.filters.filteredSummary', { groups: totalRootGroups, total: totalFilteredRecords })}
             </span>
 
-            {/* Expand / Collapse All Controls for Table Mode */}
+            {/* Expand / Collapse All Controls for Desktop Table Mode */}
             {viewMode === 'table' && (
-              <div className="flex items-center gap-1 bg-muted/60 p-0.5 rounded-lg border border-border/60">
+              <div className="hidden md:flex items-center gap-1 bg-muted/60 p-0.5 rounded-lg border border-border/60">
                 <Button
                   type="button"
                   variant="ghost"
@@ -1272,18 +1322,25 @@ const Items = () => {
 
       {/* Main Content Area: Table View vs Grid View */}
       {loading ? (
-        <Card className="p-12 text-center rounded-xl bg-card border border-border shadow-xs">
-          <RefreshCw className="w-8 h-8 text-primary animate-spin mx-auto mb-3" />
-          <p className="text-sm text-muted-foreground font-medium">{t('items.loadingData')}</p>
-        </Card>
+        <DataStateBanner
+          state="loading"
+          title={t('items.loadingData')}
+          skeletonRows={6}
+        />
+      ) : fetchError ? (
+        <DataStateBanner
+          state="error"
+          title={t('items.toasts.loadCatalogFailed')}
+          description={fetchError}
+          onRetry={() => fetchItems(true)}
+        />
       ) : totalRootGroups === 0 ? (
-        <Card className="p-12 text-center rounded-xl bg-card border border-border shadow-xs space-y-3">
-          <AlertCircle className="w-10 h-10 text-muted-foreground/50 mx-auto" />
-          <h3 className="font-bold text-lg text-foreground">{t('items.noItemsFound')}</h3>
-          <p className="text-xs text-muted-foreground max-w-md mx-auto">
-            {t('items.noItemsFoundDesc')}
-          </p>
-        </Card>
+        <DataStateBanner
+          state="empty"
+          icon={Package}
+          title={t('items.noItemsFound')}
+          description={t('items.noItemsFoundDesc')}
+        />
       ) : viewMode === 'table' ? (
         <>
           {/* Desktop Table View (Hidden on mobile < md) */}
@@ -2018,20 +2075,51 @@ const Items = () => {
       )}
 
       {/* Edit Master Item Modal */}
-      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="sm:max-w-[480px] rounded-xl border-border bg-card shadow-lg">
-          <form onSubmit={handleEditItem}>
+      <Dialog
+        open={isEditOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && (isAdjustingStock || uploadingImage)) return;
+          setIsEditOpen(nextOpen);
+          if (!nextOpen) setFormErrors({});
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-[480px] rounded-xl border-border bg-card shadow-lg"
+          onEscapeKeyDown={(e) => { if (isAdjustingStock || uploadingImage) e.preventDefault(); }}
+          onPointerDownOutside={(e) => { if (isAdjustingStock || uploadingImage) e.preventDefault(); }}
+        >
+          <form onSubmit={handleEditItem} noValidate>
             <DialogHeader>
               <DialogTitle className="text-xl font-bold flex items-center gap-2">
-                <Edit3 className="w-5 h-5 text-primary" />
+                <Edit3 className="w-5 h-5 text-primary" aria-hidden="true" />
                 <span>{t('items.dialogs.editItemTitle')}</span>
               </DialogTitle>
+              <DialogDescription className="text-xs text-muted-foreground">
+                {t('items.dialogs.editItemDesc', 'Update item details, image, and optional direct stock adjustment.')}
+              </DialogDescription>
             </DialogHeader>
             
             <div className="grid gap-4 py-4">
               <div className="space-y-1.5">
                 <Label htmlFor="edit-name" className="text-xs font-semibold">{t('items.dialogs.itemName')} <span className="text-destructive">*</span></Label>
-                <Input id="edit-name" required value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="rounded-lg font-medium" />
+                <Input
+                  id="edit-name"
+                  required
+                  aria-invalid={Boolean(formErrors.name)}
+                  aria-describedby={formErrors.name ? 'edit-name-error' : undefined}
+                  value={formData.name}
+                  onChange={e => {
+                    setFormData({ ...formData, name: e.target.value });
+                    if (formErrors.name) setFormErrors(prev => ({ ...prev, name: undefined }));
+                  }}
+                  className="rounded-lg font-medium"
+                />
+                {formErrors.name && (
+                  <p id="edit-name-error" role="alert" className="text-xs text-destructive flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{formErrors.name}</span>
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -2081,7 +2169,24 @@ const Items = () => {
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="edit-unit" className="text-xs font-semibold">{t('items.dialogs.unit')} <span className="text-destructive">*</span></Label>
-                  <Input id="edit-unit" required value={formData.unit} onChange={e => setFormData({...formData, unit: e.target.value})} className="rounded-lg" />
+                  <Input
+                    id="edit-unit"
+                    required
+                    aria-invalid={Boolean(formErrors.unit)}
+                    aria-describedby={formErrors.unit ? 'edit-unit-error' : undefined}
+                    value={formData.unit}
+                    onChange={e => {
+                      setFormData({ ...formData, unit: e.target.value });
+                      if (formErrors.unit) setFormErrors(prev => ({ ...prev, unit: undefined }));
+                    }}
+                    className="rounded-lg"
+                  />
+                  {formErrors.unit && (
+                    <p id="edit-unit-error" role="alert" className="text-xs text-destructive flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>{formErrors.unit}</span>
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -2175,7 +2280,7 @@ const Items = () => {
                         <Label htmlFor="adjust-new-qty" className="text-[11px] font-bold text-foreground flex items-center justify-between">
                           <span>{t('items.dialogs.newStock')}</span>
                           {parseInt(newStockQty, 10) !== currentStockQty && !isNaN(parseInt(newStockQty, 10)) && (
-                            <span className={`text-[10px] font-mono font-extrabold px-1.5 py-0.2 rounded-md ${
+                            <span className={`text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded-md ${
                               parseInt(newStockQty, 10) > currentStockQty 
                                 ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300' 
                                 : 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
@@ -2188,11 +2293,22 @@ const Items = () => {
                           id="adjust-new-qty"
                           type="number"
                           min="0"
+                          aria-invalid={Boolean(formErrors.newStockQty)}
+                          aria-describedby={formErrors.newStockQty ? 'adjust-new-qty-error' : undefined}
                           value={newStockQty}
-                          onChange={(e) => setNewStockQty(e.target.value)}
+                          onChange={(e) => {
+                            setNewStockQty(e.target.value);
+                            if (formErrors.newStockQty) setFormErrors(prev => ({ ...prev, newStockQty: undefined }));
+                          }}
                           className="h-9 rounded-lg font-mono text-xs font-bold bg-background"
                           placeholder={t('items.dialogs.enterNewStock')}
                         />
+                        {formErrors.newStockQty && (
+                          <p id="adjust-new-qty-error" role="alert" className="text-xs text-destructive flex items-center gap-1">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span>{formErrors.newStockQty}</span>
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -2207,11 +2323,24 @@ const Items = () => {
                           id="adjust-reason"
                           rows={2}
                           required
+                          aria-invalid={Boolean(formErrors.stockAdjustReason)}
+                          aria-describedby={formErrors.stockAdjustReason ? 'adjust-reason-error' : undefined}
                           value={stockAdjustReason}
-                          onChange={(e) => setStockAdjustReason(e.target.value)}
+                          onChange={(e) => {
+                            setStockAdjustReason(e.target.value);
+                            if (formErrors.stockAdjustReason) setFormErrors(prev => ({ ...prev, stockAdjustReason: undefined }));
+                          }}
                           placeholder={t('items.dialogs.adjustmentReasonPlaceholder')}
-                          className="w-full rounded-lg border border-input bg-background px-3 py-2 text-xs shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
+                          className={`w-full rounded-lg border bg-background px-3 py-2 text-xs shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none ${
+                            formErrors.stockAdjustReason ? 'border-destructive' : 'border-input'
+                          }`}
                         />
+                        {formErrors.stockAdjustReason && (
+                          <p id="adjust-reason-error" role="alert" className="text-xs text-destructive flex items-center gap-1">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span>{formErrors.stockAdjustReason}</span>
+                          </p>
+                        )}
                       </div>
                     )}
                   </div>
@@ -2220,39 +2349,91 @@ const Items = () => {
             </div>
 
             <DialogFooter className="gap-2 sm:gap-0">
-              <Button type="button" variant="outline" className="rounded-lg" onClick={() => setIsEditOpen(false)}>{t('common.cancel')}</Button>
-              <Button type="submit" disabled={isAdjustingStock} className="rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium shadow-xs">
-                {isAdjustingStock ? t('items.dialogs.saving') : t('items.dialogs.updateItemAndStock')}
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-lg"
+                disabled={isAdjustingStock || uploadingImage}
+                onClick={() => setIsEditOpen(false)}
+              >
+                {t('common.cancel')}
+              </Button>
+              <Button
+                type="submit"
+                disabled={isAdjustingStock || uploadingImage}
+                className="rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium shadow-xs gap-1.5"
+              >
+                {(isAdjustingStock || uploadingImage) && (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                )}
+                <span>
+                  {uploadingImage
+                    ? t('items.toasts.uploadingImage')
+                    : isAdjustingStock
+                    ? t('items.dialogs.saving')
+                    : t('items.dialogs.updateItemAndStock')}
+                </span>
               </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      {/* Delete Master Item Modal */}
-      <Dialog 
-        open={isDeleteOpen} 
+      {/* Delete / Force Delete Master Item Confirmation */}
+      <AlertDialog
+        open={isDeleteOpen}
         onOpenChange={(open) => {
+          if (!open && isDeleting) return;
           setIsDeleteOpen(open);
-          if (!open) setHasTransactionConflict(false);
+          if (!open) {
+            setHasTransactionConflict(false);
+            setForceDeleteConfirmInput('');
+          }
         }}
       >
-        <DialogContent className="sm:max-w-[450px] rounded-xl border-border bg-card shadow-lg">
-          <DialogHeader>
-            <DialogTitle className="text-destructive font-bold text-lg flex items-center gap-2">
-              <AlertCircle className="w-5 h-5" />
+        <AlertDialogContent
+          className="sm:max-w-[460px] rounded-xl border-border bg-card shadow-lg"
+          onEscapeKeyDown={(e) => { if (isDeleting) e.preventDefault(); }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-destructive font-bold text-lg flex items-center gap-2">
+              <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>{hasTransactionConflict ? t('items.dialogs.transactionHistoryFound') : t('items.dialogs.confirmDeleteItem')}</span>
-            </DialogTitle>
-            <DialogDescription className="pt-2 text-foreground/80 space-y-2" asChild>
+            </AlertDialogTitle>
+            <AlertDialogDescription className="pt-2 text-foreground/80 space-y-2" asChild>
               <div>
                 {hasTransactionConflict ? (
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-300 text-xs">
                       {t('items.dialogs.hasHistoryWarning', { name: selectedItem?.name, sku: selectedItem?.sku || '-' })}
                     </div>
                     <p className="text-xs text-muted-foreground">
                       {t('items.dialogs.hasHistoryDesc')}
                     </p>
+                    {forceDeleteTarget && (
+                      <div className="space-y-1.5 pt-1 text-left">
+                        <Label htmlFor="force-delete-confirm" className="text-xs font-semibold text-foreground block">
+                          {t('items.dialogs.forceDeleteConfirmLabel', { target: forceDeleteTarget, defaultValue: `Type ${forceDeleteTarget} to confirm permanent deletion` })}
+                        </Label>
+                        <Input
+                          id="force-delete-confirm"
+                          type="text"
+                          autoComplete="off"
+                          disabled={isDeleting}
+                          value={forceDeleteConfirmInput}
+                          onChange={(e) => setForceDeleteConfirmInput(e.target.value)}
+                          placeholder={forceDeleteTarget}
+                          aria-invalid={forceDeleteConfirmInput.length > 0 && !isForceDeleteConfirmed}
+                          className="rounded-lg font-mono text-xs"
+                        />
+                        {forceDeleteConfirmInput.length > 0 && !isForceDeleteConfirmed && (
+                          <p role="alert" className="text-xs text-destructive flex items-center gap-1">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span>{t('items.dialogs.forceDeleteConfirmMismatch', { target: forceDeleteTarget, defaultValue: `Entered value does not match ${forceDeleteTarget}` })}</span>
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <p className="text-xs text-muted-foreground">
@@ -2260,45 +2441,51 @@ const Items = () => {
                   </p>
                 )}
               </div>
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="mt-4 gap-2 sm:gap-0">
-            <Button 
-              type="button" 
-              variant="outline" 
-              className="rounded-lg" 
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="mt-4 gap-2 sm:gap-0">
+            <AlertDialogCancel
+              type="button"
               disabled={isDeleting}
               onClick={() => {
                 setIsDeleteOpen(false);
                 setHasTransactionConflict(false);
+                setForceDeleteConfirmInput('');
               }}
+              className="rounded-lg cursor-pointer"
             >
               {t('common.cancel')}
-            </Button>
+            </AlertDialogCancel>
             {hasTransactionConflict ? (
-              <Button 
-                type="button" 
-                variant="destructive" 
-                className="rounded-lg font-medium bg-red-600 hover:bg-red-700 text-white shadow-xs" 
-                disabled={isDeleting}
-                onClick={() => handleDeleteItem(true)}
+              <AlertDialogAction
+                type="button"
+                disabled={isDeleting || !isForceDeleteConfirmed}
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (isForceDeleteConfirmed) handleDeleteItem(true);
+                }}
+                className="rounded-lg font-medium bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-xs cursor-pointer gap-1.5"
               >
-                {isDeleting ? t('items.dialogs.deleting') : t('items.dialogs.forceDeleteBtn')}
-              </Button>
+                {isDeleting && <RefreshCw className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+                <span>{isDeleting ? t('items.dialogs.deleting') : t('items.dialogs.forceDeleteBtn')}</span>
+              </AlertDialogAction>
             ) : (
-              <Button 
-                type="button" 
-                variant="destructive" 
-                className="rounded-lg font-medium shadow-xs" 
+              <AlertDialogAction
+                type="button"
                 disabled={isDeleting}
-                onClick={() => handleDeleteItem(false)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleDeleteItem(false);
+                }}
+                className="rounded-lg font-medium bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-xs cursor-pointer gap-1.5"
               >
-                {isDeleting ? t('items.dialogs.checking') : t('items.dialogs.confirmDeleteBtn')}
-              </Button>
+                {isDeleting && <RefreshCw className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+                <span>{isDeleting ? t('items.dialogs.checking') : t('items.dialogs.confirmDeleteBtn')}</span>
+              </AlertDialogAction>
             )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Item Warehouse Transfer Dialog Modal */}
       <TransferItemDialog

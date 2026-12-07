@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { 
   FileText, Clock, 
@@ -533,9 +533,16 @@ const CheckoutDetailModal = ({
     }
   };
 
+  const hasSubModalOpen = isRepairModalOpen || isEditSerialModalOpen || Boolean(previewPhotoUrl);
+
   return (
     <>
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <Dialog
+      open={isOpen && !hasSubModalOpen}
+      onOpenChange={(open) => {
+        if (!open && !hasSubModalOpen) onClose();
+      }}
+    >
       <DialogContent className="sm:max-w-175 rounded-xl bg-card p-6 border border-border shadow-xl">
         <DialogHeader className="space-y-2 border-b border-border/40 pb-3">
           <div className="flex items-center justify-between">
@@ -556,9 +563,9 @@ const CheckoutDetailModal = ({
                     </span>
                   )}
                 </DialogTitle>
-                <p className="text-xs text-muted-foreground mt-0.5">
+                <DialogDescription className="text-xs text-muted-foreground mt-0.5">
                   {t('checkouts.borrowDate')}: {order.checkout_date ? format(new Date(order.checkout_date), 'dd/MM/yyyy HH:mm') : '-'}
-                </p>
+                </DialogDescription>
               </div>
             </div>
 
@@ -1249,6 +1256,9 @@ const CheckoutDetailModal = ({
             <Camera className="w-4 h-4 text-emerald-600" />
             <span>{t('checkouts.returnProofPhoto')}</span>
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            {t('checkouts.returnProofPhoto')}
+          </DialogDescription>
         </DialogHeader>
         {previewPhotoUrl && (
           <div className="rounded-lg overflow-hidden bg-black/5 flex items-center justify-center max-h-[70vh]">

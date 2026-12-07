@@ -1,4 +1,4 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { XCircle } from 'lucide-react';
 import { useTranslation } from '@/i18n';
@@ -27,8 +27,12 @@ const WithdrawalRejectModal = ({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[460px] rounded-xl bg-card p-6 border border-border shadow-xl">
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open && !isProcessing) onClose(); }}>
+      <DialogContent
+        className="sm:max-w-[460px] rounded-xl bg-card p-6 border border-border shadow-xl"
+        onEscapeKeyDown={(e) => { if (isProcessing) e.preventDefault(); }}
+        onPointerDownOutside={(e) => { if (isProcessing) e.preventDefault(); }}
+      >
         <form onSubmit={handleSubmit}>
           <DialogHeader className="space-y-2 border-b border-border/40 pb-3">
             <DialogTitle className="flex items-center gap-2.5 text-red-600 dark:text-red-400 text-base font-extrabold">
@@ -37,17 +41,22 @@ const WithdrawalRejectModal = ({
               </div>
               <span>{t('withdrawals.rejectTitle', 'Reject Requisition')} #{orderToReject?.id?.slice(0, 8)}</span>
             </DialogTitle>
+            <DialogDescription className="sr-only">
+              {t('withdrawals.rejectReasonPlaceholder', 'e.g. Insufficient stock in location or incorrect details...')}
+            </DialogDescription>
           </DialogHeader>
 
           <div className="py-4 space-y-3 text-xs">
             <div className="space-y-1.5">
-              <label className="font-bold text-foreground flex items-center gap-1">
+              <label htmlFor="withdrawal-reject-reason" className="font-bold text-foreground flex items-center gap-1">
                 <span>{t('withdrawals.rejectReason', 'Rejection Reason')}</span>
                 <span className="text-destructive">*</span>
               </label>
               <textarea
+                id="withdrawal-reject-reason"
                 required
-                className="flex min-h-[90px] w-full rounded-lg border border-input bg-background px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 resize-none shadow-2xs"
+                disabled={isProcessing}
+                className="flex min-h-[90px] w-full rounded-lg border border-input bg-background px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 resize-none shadow-2xs disabled:opacity-50"
                 placeholder={t('withdrawals.rejectReasonPlaceholder', 'e.g. Insufficient stock in location or incorrect details...')}
                 value={rejectReason}
                 onChange={(e) => onRejectReasonChange(e.target.value)}
@@ -62,8 +71,9 @@ const WithdrawalRejectModal = ({
                   <button
                     key={preset}
                     type="button"
+                    disabled={isProcessing}
                     onClick={() => onRejectReasonChange(preset)}
-                    className="text-[10px] font-medium px-2 py-0.5 rounded-lg bg-muted/60 hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400 border border-border/50 transition-all cursor-pointer"
+                    className="text-[10px] font-medium px-2 py-0.5 rounded-lg bg-muted/60 hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400 border border-border/50 transition-all cursor-pointer disabled:opacity-50"
                   >
                     {preset}
                   </button>
@@ -76,6 +86,7 @@ const WithdrawalRejectModal = ({
             <Button
               type="button"
               variant="outline"
+              disabled={isProcessing}
               onClick={onClose}
               className="rounded-lg text-xs h-9 px-4 font-semibold"
             >

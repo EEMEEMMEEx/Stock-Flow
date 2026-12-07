@@ -1,8 +1,9 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import DataPagination from '@/components/data-display/DataPagination';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -152,6 +153,25 @@ const CheckoutHistoryList = ({
       order.checkout_items?.some(i => i.items?.name?.toLowerCase().includes(q) || i.serial_number?.toLowerCase().includes(q))
     ));
   }, [historyOrders, searchQuery, statusFilter, dateRangeFilter]);
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
+
+  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter, dateRangeFilter, searchQuery, pageSize]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
+
+  const paginatedOrders = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredOrders.slice(start, start + pageSize);
+  }, [filteredOrders, safePage, pageSize]);
 
   const hasActiveFilters = Boolean(
     searchQuery.trim() || statusFilter !== 'all' || dateRangeFilter !== 'all'
@@ -319,7 +339,7 @@ const CheckoutHistoryList = ({
           </div>
         ) : (
           <div className="space-y-3 sm:space-y-4">
-            {filteredOrders.map(order => {
+            {paginatedOrders.map(order => {
               const { department, location } = resolveCheckoutMeta(order);
               const bucket = bucketOf(order);
               const totalBorrowed = (order.checkout_items || []).reduce((s, i) => s + Number(i.quantity_borrowed || 0), 0);
@@ -626,6 +646,19 @@ const CheckoutHistoryList = ({
               );
             })}
           </div>
+        )}
+
+        {filteredOrders.length > 0 && (
+          <DataPagination
+            currentPage={safePage}
+            totalPages={totalPages}
+            totalItems={filteredOrders.length}
+            pageSize={pageSize}
+            pageSizeOptions={[10, 15, 30, 50]}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+            className="px-4 py-3"
+          />
         )}
       </CardContent>
     </Card>

@@ -97,13 +97,13 @@ const WithdrawalDetailModal = ({
     <>
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open && !isBusy) onClose(); }}>
       <DialogContent
+        className="w-[calc(100%-2rem)] max-w-3xl max-h-[90vh] overflow-hidden flex flex-col grid-cols-[minmax(0,1fr)] rounded-xl bg-card p-4 sm:p-6 border border-border shadow-xl"
         onEscapeKeyDown={(e) => {
           if (isBusy) e.preventDefault();
         }}
         onPointerDownOutside={(e) => {
           if (isBusy) e.preventDefault();
         }}
-        className="w-[calc(100%-2rem)] max-w-3xl max-h-[90vh] overflow-hidden flex flex-col grid-cols-[minmax(0,1fr)] rounded-xl bg-card p-4 sm:p-6 border border-border shadow-xl"
       >
         <DialogHeader className="min-w-0 space-y-3 border-b border-border/40 pb-4 shrink-0">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -144,7 +144,7 @@ const WithdrawalDetailModal = ({
                   <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-mono font-bold shrink-0">
                     1
                   </div>
-                  <span className="truncate text-xs">{t('withdrawals.stepRequestSubmitted', 'Request Submitted')}</span>
+                  <span className="truncate text-[11px] sm:text-xs">{t('withdrawals.stepRequestSubmitted', 'Request Submitted')}</span>
                 </li>
 
                 <li aria-hidden="true" className={`flex-1 min-w-3 sm:min-w-6 h-1 mx-2 sm:mx-3 rounded-full ${isApproved || isCompleted ? 'bg-primary' : 'bg-muted'}`} />
@@ -156,7 +156,7 @@ const WithdrawalDetailModal = ({
                   }`}>
                     2
                   </div>
-                  <span className="truncate text-xs">{t('withdrawals.stepApprovedDeducted', 'Approved & Deducted')}</span>
+                  <span className="truncate text-[11px] sm:text-xs">{t('withdrawals.stepApprovedDeducted', 'Approved & Deducted')}</span>
                 </li>
 
                 <li aria-hidden="true" className={`flex-1 min-w-3 sm:min-w-6 h-1 mx-2 sm:mx-3 rounded-full ${isCompleted ? 'bg-primary' : 'bg-muted'}`} />
@@ -168,7 +168,7 @@ const WithdrawalDetailModal = ({
                   }`}>
                     3
                   </div>
-                  <span className="truncate text-xs">{t('withdrawals.stepDeliveredCompleted', 'Delivered & Completed')}</span>
+                  <span className="truncate text-[11px] sm:text-xs">{t('withdrawals.stepDeliveredCompleted', 'Delivered & Completed')}</span>
                 </li>
               </ol>
             </nav>

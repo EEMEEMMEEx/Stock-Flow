@@ -24,13 +24,18 @@ const CheckoutRejectModal = ({
   };
 
   const handleClose = () => {
+    if (loading) return;
     setReason('');
     onClose();
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-md w-[95vw] p-5 sm:p-6 bg-card border border-border shadow-xl rounded-2xl">
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) handleClose(); }}>
+      <DialogContent
+        className="max-w-md w-[95vw] p-5 sm:p-6 bg-card border border-border shadow-xl rounded-2xl"
+        onEscapeKeyDown={(e) => { if (loading) e.preventDefault(); }}
+        onPointerDownOutside={(e) => { if (loading) e.preventDefault(); }}
+      >
         <form onSubmit={handleSubmit} className="space-y-4">
           <DialogHeader className="space-y-2">
             <div className="flex items-center gap-2.5 text-destructive">

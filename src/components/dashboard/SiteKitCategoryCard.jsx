@@ -1,5 +1,4 @@
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { 
   CheckCircle2, 
   AlertTriangle, 
@@ -74,80 +73,82 @@ const SiteKitCategoryCard = ({
   const bottlenecks = category.bottlenecks || [];
 
   return (
-    <Card
+    <button
+      type="button"
       onClick={() => onSelect && onSelect(category)}
-      className={`group relative overflow-hidden rounded-xl border border-border bg-card shadow-xs hover:border-border/80 transition-all duration-150 cursor-pointer flex flex-col justify-between ${className}`}
+      className={`group relative overflow-hidden rounded-xl border border-border bg-card text-card-foreground text-left w-full shadow-xs hover:border-border/80 transition-all duration-150 cursor-pointer flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${className}`}
     >
       {/* Top indicator bar */}
-      <div 
+      <span
+        aria-hidden="true"
         className={`absolute top-0 inset-x-0 h-1 ${
           isReady ? 'bg-emerald-600' : 'bg-muted-foreground/30'
-        }`} 
+        }`}
       />
 
-      <CardHeader className="pb-2 pt-4 px-4 sm:px-5">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted border border-border/80 text-foreground shrink-0">
-              <Icon className="w-4 h-4" />
-            </div>
+      <span className="flex flex-col space-y-1.5 pb-2 pt-4 px-4 sm:px-5 w-full">
+        <span className="flex flex-col gap-2">
+          <span className="flex items-center justify-between gap-2">
+            <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted border border-border/80 text-foreground shrink-0">
+              <Icon className="w-4 h-4" aria-hidden="true" />
+            </span>
             {/* Complete Sets Badge */}
-            <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono tabular-nums font-bold border ${
+            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono tabular-nums font-bold border ${
               isReady 
                 ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25' 
                 : 'bg-muted text-muted-foreground border-border/80'
             }`}>
               {isReady ? (
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
               ) : (
-                <AlertTriangle className="w-3.5 h-3.5 text-muted-foreground" />
+                <AlertTriangle className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
               )}
               <span>{t('siteKits.setCount', { count: completeSets })}</span>
-            </div>
-          </div>
+            </span>
+          </span>
 
-          <div>
-            <CardTitle className="text-xs sm:text-sm font-bold text-foreground transition-colors line-clamp-2 leading-snug">
+          <span className="block">
+            <span className="block text-xs sm:text-sm font-bold text-foreground transition-colors line-clamp-2 leading-snug tracking-tight">
               {category.category_name}
-            </CardTitle>
-            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mt-0.5">
+            </span>
+            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground mt-0.5">
               <span>{t('siteKits.bomCount', { count: itemCount })}</span>
               {category.is_customized && (
                 <span className="text-[10px] text-muted-foreground font-semibold">
                   • {t('siteKits.customized')}
                 </span>
               )}
-            </div>
-          </div>
-        </div>
-      </CardHeader>
+            </span>
+          </span>
+        </span>
+      </span>
 
-      <CardContent className="px-4 sm:px-5 pb-4 pt-1 space-y-3 flex-1 flex flex-col justify-between">
+      <span className="px-4 sm:px-5 pb-4 pt-1 space-y-3 flex-1 flex flex-col justify-between w-full">
         {/* Bottleneck Summary Box */}
-        <div className="rounded-lg p-2.5 bg-muted/40 border border-border/50 text-[11px] space-y-1.5 min-h-[58px]">
-          <div className="flex items-center gap-1.5 font-semibold text-muted-foreground">
-            <AlertCircle className={`w-3.5 h-3.5 ${isReady ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`} />
+        <span className="block rounded-lg p-2.5 bg-muted/40 border border-border/50 text-[11px] space-y-1.5 min-h-[58px]">
+          <span className="flex items-center gap-1.5 font-semibold text-muted-foreground">
+            <AlertCircle className={`w-3.5 h-3.5 ${isReady ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`} aria-hidden="true" />
             <span>{isReady ? t('siteKits.bottleneckForNext') : t('siteKits.shortageCannotAssemble')}</span>
-          </div>
-          <div className="text-foreground font-medium line-clamp-2 leading-relaxed">
+          </span>
+          <span className="block text-foreground font-medium line-clamp-2 leading-relaxed">
             {bottlenecks.length > 0 ? (
               bottlenecks.slice(0, 2).join(', ') + (bottlenecks.length > 2 ? ` (+${bottlenecks.length - 2} more)` : '')
             ) : (
               t('siteKits.allItemsReady')
             )}
-          </div>
-        </div>
+          </span>
+        </span>
 
         {/* Footer Action */}
-        <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground pt-1 border-t border-border/40 group-hover:text-foreground transition-colors">
+        <span className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground pt-1 border-t border-border/40 group-hover:text-foreground transition-colors">
           <span>{canEditBom ? t('siteKits.viewSpecsEditBom') : t('siteKits.viewSpecsStock')}</span>
-          <div className="flex items-center gap-0.5 text-muted-foreground group-hover:text-foreground">
+          <span className="flex items-center gap-0.5 text-muted-foreground group-hover:text-foreground">
             <span>{canEditBom ? t('siteKits.manage') : t('siteKits.view')}</span>
-            <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+            <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+          </span>
+        </span>
+      </span>
+    </button>
   );
 };
 

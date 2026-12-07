@@ -1,7 +1,8 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import DataPagination from '@/components/data-display/DataPagination';
 import { 
   Search, Clock, AlertTriangle, CheckCircle2, RotateCcw, 
   Eye, User, Building2, Phone, Layers, CalendarClock, Infinity as InfinityIcon, FileSpreadsheet, Camera
@@ -144,6 +145,25 @@ const CheckoutActiveList = ({
     });
   }, [enrichedOrders, statusFilter, searchQuery]);
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
+
+  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter, searchQuery, pageSize]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
+
+  const paginatedOrders = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredOrders.slice(start, start + pageSize);
+  }, [filteredOrders, safePage, pageSize]);
+
   // Overall KPI metrics (calculated strictly from active loans)
   const activeOrders = enrichedOrders.filter(o => !o.isCompleted && o.status !== 'pending' && o.status !== 'rejected' && o.status !== 'cancelled');
   const overdueCount = activeOrders.filter(o => o.isOverdue).length;
@@ -157,16 +177,18 @@ const CheckoutActiveList = ({
       
       {/* Top Filter & Metric Badges */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-        <Card 
+        <button
+          type="button"
+          aria-pressed={statusFilter === 'all'}
           onClick={() => setStatusFilter('all')}
-          className={`p-4 rounded-xl border transition-all cursor-pointer select-none ${
-            statusFilter === 'all' ? 'bg-indigo-500/10 border-indigo-500/40 ring-1 ring-indigo-500/30' : 'bg-card/70 hover:bg-accent/40'
+          className={`w-full text-left p-4 rounded-xl border text-card-foreground shadow-xs transition-all cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
+            statusFilter === 'all' ? 'bg-indigo-500/10 border-indigo-500/40 ring-1 ring-indigo-500/30' : 'bg-card/70 border-border hover:bg-accent/40'
           }`}
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-muted-foreground">{t('checkouts.activeLoans')}</span>
             <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
-              <Clock className="w-4 h-4" />
+              <Clock className="w-4 h-4" aria-hidden="true" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
@@ -175,18 +197,20 @@ const CheckoutActiveList = ({
               {activeLoansCount === 1 ? t('checkouts.order', 'order') : t('checkouts.orders', 'orders')} ({t('checkouts.unitsCount', { count: totalUnitsBorrowed })})
             </span>
           </div>
-        </Card>
+        </button>
 
-        <Card 
+        <button
+          type="button"
+          aria-pressed={statusFilter === 'due_soon'}
           onClick={() => setStatusFilter('due_soon')}
-          className={`p-4 rounded-xl border transition-all cursor-pointer select-none ${
-            statusFilter === 'due_soon' ? 'bg-amber-500/10 border-amber-500/40 ring-1 ring-amber-500/30' : 'bg-card/70 hover:bg-accent/40'
+          className={`w-full text-left p-4 rounded-xl border text-card-foreground shadow-xs transition-all cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
+            statusFilter === 'due_soon' ? 'bg-amber-500/10 border-amber-500/40 ring-1 ring-amber-500/30' : 'bg-card/70 border-border hover:bg-accent/40'
           }`}
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-muted-foreground">{t('checkouts.dueSoon')}</span>
             <div className="p-2 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
-              <Clock className="w-4 h-4" />
+              <Clock className="w-4 h-4" aria-hidden="true" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
@@ -195,18 +219,20 @@ const CheckoutActiveList = ({
               {dueSoonCount === 1 ? t('checkouts.order', 'order') : t('checkouts.orders', 'orders')}
             </span>
           </div>
-        </Card>
+        </button>
 
-        <Card 
+        <button
+          type="button"
+          aria-pressed={statusFilter === 'overdue'}
           onClick={() => setStatusFilter('overdue')}
-          className={`p-4 rounded-xl border transition-all cursor-pointer select-none ${
-            statusFilter === 'overdue' ? 'bg-red-500/10 border-red-500/40 ring-1 ring-red-500/30' : 'bg-card/70 hover:bg-accent/40'
+          className={`w-full text-left p-4 rounded-xl border text-card-foreground shadow-xs transition-all cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
+            statusFilter === 'overdue' ? 'bg-red-500/10 border-red-500/40 ring-1 ring-red-500/30' : 'bg-card/70 border-border hover:bg-accent/40'
           }`}
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-red-600 dark:text-red-400">{t('checkouts.overdue')}</span>
             <div className="p-2 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400">
-              <AlertTriangle className="w-4 h-4" />
+              <AlertTriangle className="w-4 h-4" aria-hidden="true" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
@@ -215,18 +241,20 @@ const CheckoutActiveList = ({
               {overdueCount === 1 ? t('checkouts.order', 'order') : t('checkouts.orders', 'orders')}
             </span>
           </div>
-        </Card>
+        </button>
 
-        <Card 
+        <button
+          type="button"
+          aria-pressed={statusFilter === 'active'}
           onClick={() => setStatusFilter('active')}
-          className={`p-4 rounded-xl border transition-all cursor-pointer select-none ${
-            statusFilter === 'active' ? 'bg-emerald-500/10 border-emerald-500/40 ring-1 ring-emerald-500/30' : 'bg-card/70 hover:bg-accent/40'
+          className={`w-full text-left p-4 rounded-xl border text-card-foreground shadow-xs transition-all cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
+            statusFilter === 'active' ? 'bg-emerald-500/10 border-emerald-500/40 ring-1 ring-emerald-500/30' : 'bg-card/70 border-border hover:bg-accent/40'
           }`}
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-muted-foreground">{t('checkouts.onSchedule')}</span>
             <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-              <CheckCircle2 className="w-4 h-4" />
+              <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
@@ -237,7 +265,7 @@ const CheckoutActiveList = ({
               {onScheduleCount === 1 ? t('checkouts.order', 'order') : t('checkouts.orders', 'orders')}
             </span>
           </div>
-        </Card>
+        </button>
       </div>
 
       {/* Main Table Card */}
@@ -275,7 +303,7 @@ const CheckoutActiveList = ({
             </div>
           ) : (
             <div className="divide-y divide-border/40">
-              {filteredOrders.map(order => {
+              {paginatedOrders.map(order => {
                 const { department, location } = resolveCheckoutMeta(order);
 
                 return (
@@ -467,6 +495,19 @@ const CheckoutActiveList = ({
                 );
               })}
             </div>
+          )}
+
+          {filteredOrders.length > 0 && (
+            <DataPagination
+              currentPage={safePage}
+              totalPages={totalPages}
+              totalItems={filteredOrders.length}
+              pageSize={pageSize}
+              pageSizeOptions={[10, 15, 30, 50]}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={setPageSize}
+              className="px-4 py-3"
+            />
           )}
         </CardContent>
       </Card>

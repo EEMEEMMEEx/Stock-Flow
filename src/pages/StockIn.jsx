@@ -52,6 +52,7 @@ import { StockInTable } from '@/components/stockin/StockInTable';
 import { StockInCreateModal } from '@/components/stockin/StockInCreateModal';
 import { StockInImportPreviewModal } from '@/components/stockin/StockInImportPreviewModal';
 import { StockInOrderDetailModal } from '@/components/stockin/StockInOrderDetailModal';
+import DataStateBanner from '@/components/data-display/DataStateBanner';
 
 const MAX_ATTACHMENTS = 5;
 const MAX_ATTACHMENT_SIZE_BYTES = 10 * 1024 * 1024;
@@ -129,6 +130,7 @@ const StockIn = () => {
 
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(null);
   const [projects, setProjects] = useState([]);
   const [categories, setCategories] = useState([]);
   const [approverConfigs, setApproverConfigs] = useState([]);
@@ -276,6 +278,7 @@ const StockIn = () => {
   const fetchOrders = useCallback(async () => {
     try {
       setLoading(true);
+      setFetchError(null);
       const targetProject = warehouseFilter !== 'all' ? warehouseFilter : null;
       const targetStatus = statusFilter !== 'all' ? statusFilter : null;
       const offset = (currentPage - 1) * pageSize;
@@ -338,6 +341,7 @@ const StockIn = () => {
       setOrders(filtered.slice(offset, offset + pageSize));
     } catch (error) {
       console.error('fetchOrders error:', error);
+      setFetchError({ message: error?.message || '' });
     } finally {
       setLoading(false);
     }
@@ -411,6 +415,7 @@ const StockIn = () => {
   }, [isCreateDialogOpen, allFormSerialsKey, editingOrderId]);
 
   const handleCreateDialogOpenChange = (open) => {
+    if (!open && isSubmitting) return;
     setIsCreateDialogOpen(open);
     if (!open) {
       setEditingOrderId(null);
@@ -1637,26 +1642,40 @@ const StockIn = () => {
       </div>
 
       {/* Main Orders Table + Pagination */}
-      <StockInTable
-        orders={orders}
-        loading={loading}
-        hasActiveFilters={hasActiveFilters}
-        onResetFilters={handleResetFilters}
-        onViewOrder={viewOrderDetails}
-        onEditDraft={handleOpenEditDraft}
-        canEditDraftOrder={canEditDraftOrder}
-        onPrintPdf={(order) => handlePrintReceiptPdf(order)}
-        printingOrderId={printingOrderId}
-        currentPage={currentPage}
-        totalPages={totalPages}
-        totalCount={totalCount}
-        onPageChange={setCurrentPage}
-      />
+      {fetchError && !loading ? (
+        <DataStateBanner
+          state="error"
+          title={t('common.errorLoadData', 'Failed to load data')}
+          description={fetchError.message || undefined}
+          onRetry={fetchOrders}
+        />
+      ) : loading ? (
+        <DataStateBanner state="loading" skeletonRows={6} />
+      ) : (
+        <StockInTable
+          orders={orders}
+          loading={loading}
+          hasActiveFilters={hasActiveFilters}
+          onResetFilters={handleResetFilters}
+          onViewOrder={viewOrderDetails}
+          onEditDraft={handleOpenEditDraft}
+          canEditDraftOrder={canEditDraftOrder}
+          onPrintPdf={(order) => handlePrintReceiptPdf(order)}
+          printingOrderId={printingOrderId}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalCount={totalCount}
+          onPageChange={setCurrentPage}
+        />
+      )}
 
       {/* Interactive CSV / Excel Import & Dry-Run Preview Modal */}
       <StockInImportPreviewModal
         open={isImportPreviewOpen}
-        onOpenChange={setIsImportPreviewOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && isSubmitting) return;
+          setIsImportPreviewOpen(nextOpen);
+        }}
         importFileName={importFileName}
         importEncoding={importWorkbook.encoding}
         sheetNames={importWorkbook.sheetNames}

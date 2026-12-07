@@ -12,6 +12,17 @@ import {
   Dialog, DialogContent, DialogHeader, 
   DialogTitle, DialogDescription 
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from '@/components/ui/alert-dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/AuthContext';
 import toast from 'react-hot-toast';
 import { useTranslation } from '@/i18n';
@@ -40,6 +51,7 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
   const [loadingMaster, setLoadingMaster] = useState(false);
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [searchCatalogQuery, setSearchCatalogQuery] = useState('');
   const [catalogPickerTargetIndex, setCatalogPickerTargetIndex] = useState(null);
   const [bomView, setBomView] = useState('complete');
@@ -428,16 +440,19 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
     }
   };
 
-  const handleResetDefault = async () => {
-    if (!selectedCategory) return;
-    if (!window.confirm(t('siteKits.resetConfirm', { name: selectedCategory.category_name }))) {
-      return;
-    }
+  const handleResetDefault = () => {
+    if (!selectedCategory || resetting || saving) return;
+    setResetConfirmOpen(true);
+  };
+
+  const executeResetDefault = async () => {
+    if (!selectedCategory || resetting) return;
 
     try {
       setResetting(true);
       await resetCategoryBomToDefault(selectedCategory.category_id);
       toast.success(t('siteKits.resetSuccess', { name: selectedCategory.category_name }));
+      setResetConfirmOpen(false);
       setIsEditing(false);
 
       if (onRefresh) {
@@ -454,14 +469,14 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
 
   if (loading) {
     return (
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="h-6 w-56 bg-muted animate-pulse rounded-lg" />
-          <div className="h-4 w-32 bg-muted animate-pulse rounded-lg" />
+      <div className="space-y-4" role="status" aria-live="polite" aria-label={t('common.loading', 'Loading...')}>
+        <div className="flex items-center justify-between gap-4">
+          <Skeleton className="h-6 w-56 max-w-[60%] rounded-lg" />
+          <Skeleton className="h-4 w-32 max-w-[30%] rounded-lg" />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map(i => (
-            <div key={i} className="h-48 rounded-xl bg-muted/50 border border-border/60 animate-pulse" />
+            <Skeleton key={i} className="h-48 rounded-xl border border-border/60" />
           ))}
         </div>
       </div>
@@ -501,16 +516,27 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
         ))}
       </div>
 
-      {/* Detailed BOM Breakdown & Admin Editor Dialog Modal */}
-      <Dialog open={!!selectedCategory} onOpenChange={(open) => {
-        if (!open) {
-          setSelectedCategory(null);
-          setIsEditing(false);
-          setCatalogPickerTargetIndex(null);
-          setBomView('complete');
-        }
-      }}>
-        <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-xl p-0 overflow-hidden border-border bg-card shadow-lg">
+      {/* Detailed BOM Breakdown & Admin Editor Dialog Modal (mutually exclusive with sibling modals) */}
+      <Dialog
+        open={Boolean(selectedCategory) && catalogPickerTargetIndex === null && !resetConfirmOpen}
+        onOpenChange={(open) => {
+          if (!open && !saving && !resetting) {
+            setSelectedCategory(null);
+            setIsEditing(false);
+            setCatalogPickerTargetIndex(null);
+            setBomView('complete');
+          }
+        }}
+      >
+        <DialogContent
+          className="max-w-4xl max-h-[90dvh] flex flex-col rounded-xl p-0 overflow-hidden border-border bg-card shadow-lg"
+          onEscapeKeyDown={(e) => {
+            if (saving || resetting) e.preventDefault();
+          }}
+          onPointerDownOutside={(e) => {
+            if (saving || resetting) e.preventDefault();
+          }}
+        >
           <DialogHeader className="p-4 sm:p-6 pb-3 sm:pb-4 border-b border-border/60 bg-muted/20">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3">
@@ -1187,10 +1213,10 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
         open={catalogPickerTargetIndex !== null} 
         onOpenChange={(open) => !open && setCatalogPickerTargetIndex(null)}
       >
-        <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col rounded-xl p-0 overflow-hidden border-border bg-card shadow-lg">
+        <DialogContent className="max-w-2xl max-h-[80dvh] flex flex-col rounded-xl p-0 overflow-hidden border-border bg-card shadow-lg">
           <DialogHeader className="p-5 pb-3 border-b border-border/60 bg-muted/20">
             <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Package className="w-4 h-4 text-emerald-600" />
+              <Package className="w-4 h-4 text-emerald-600" aria-hidden="true" />
               <span>Select Material from Master Catalog for BOM</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -1198,12 +1224,12 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
             </DialogDescription>
 
             <div className="relative mt-2">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <Input
                 value={searchCatalogQuery}
                 onChange={(e) => setSearchCatalogQuery(e.target.value)}
                 placeholder="Search item name or SKU..."
-                className="pl-9 h-9 text-xs rounded-lg bg-background"
+                className="pl-9 h-10 sm:h-9 text-base sm:text-xs rounded-lg bg-background"
                 autoFocus
               />
             </div>
@@ -1211,8 +1237,10 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
 
           <div className="flex-1 overflow-y-auto p-4 divide-y divide-border/40">
             {loadingMaster ? (
-              <div className="p-8 text-center text-xs text-muted-foreground animate-pulse">
-                Loading items from database...
+              <div className="p-4 space-y-2.5" role="status" aria-live="polite">
+                {[1, 2, 3, 4].map((row) => (
+                  <Skeleton key={row} className="h-12 w-full rounded-lg" />
+                ))}
               </div>
             ) : filteredCatalogItems.length === 0 ? (
               <div className="p-8 text-center text-xs text-muted-foreground">
@@ -1220,38 +1248,75 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
               </div>
             ) : (
               filteredCatalogItems.map((item) => (
-                <div
+                <button
                   key={item.id}
+                  type="button"
                   onClick={() => handleSelectMasterItem(item)}
-                  className="p-3 flex items-center justify-between gap-3 hover:bg-muted/40 transition-colors rounded-lg cursor-pointer group"
+                  className="w-full text-left p-3 flex items-center justify-between gap-3 hover:bg-muted/40 transition-colors rounded-lg cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="font-bold text-xs text-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">
+                  <span className="min-w-0 space-y-0.5 block">
+                    <span className="block font-bold text-xs text-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">
                       {item.name}
-                    </div>
-                    <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                    </span>
+                    <span className="flex items-center gap-2 text-[10px] text-muted-foreground">
                       {item.sku && <span className="font-mono">SKU: {item.sku}</span>}
                       <span>• Unit: {item.unit || 'ชิ้น'}</span>
-                    </div>
-                  </div>
+                    </span>
+                  </span>
 
-                  <div className="shrink-0 flex items-center gap-3 text-right">
-                    <div className="text-xs">
-                      <div className="font-bold text-foreground">
+                  <span className="shrink-0 flex items-center gap-3 text-right">
+                    <span className="text-xs block">
+                      <span className="block font-bold text-foreground">
                         {item.total_stock?.toLocaleString() || 0}
-                      </div>
-                      <div className="text-[10px] text-muted-foreground">In Stock</div>
-                    </div>
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted group-hover:bg-emerald-500 group-hover:text-white transition-colors">
-                      <Check className="w-4 h-4" />
-                    </div>
-                  </div>
-                </div>
+                      </span>
+                      <span className="block text-[10px] text-muted-foreground">In Stock</span>
+                    </span>
+                    <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted group-hover:bg-emerald-500 group-hover:text-white transition-colors">
+                      <Check className="w-4 h-4" aria-hidden="true" />
+                    </span>
+                  </span>
+                </button>
               ))
             )}
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Reset BOM to Default Confirmation AlertDialog */}
+      <AlertDialog
+        open={resetConfirmOpen}
+        onOpenChange={(open) => {
+          if (!open && !resetting) {
+            setResetConfirmOpen(false);
+          }
+        }}
+      >
+        <AlertDialogContent
+          onEscapeKeyDown={(e) => {
+            if (resetting) e.preventDefault();
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('siteKits.resetDefault')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('siteKits.resetConfirm', { name: selectedCategory?.category_name || '' })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={resetting}>
+              {t('common.cancel')}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              loading={resetting}
+              disabled={resetting}
+              onClick={() => void executeResetDefault()}
+            >
+              {t('common.confirm')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -263,7 +263,11 @@ const RepairResolutionModal = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && !submitting && onClose?.()}>
-      <DialogContent className="sm:max-w-2xl rounded-xl bg-card p-6 border border-border shadow-xl">
+      <DialogContent
+        className="sm:max-w-2xl rounded-xl bg-card p-6 border border-border shadow-xl"
+        onEscapeKeyDown={(e) => { if (submitting) e.preventDefault(); }}
+        onPointerDownOutside={(e) => { if (submitting) e.preventDefault(); }}
+      >
         <form onSubmit={handleSubmit} className="space-y-4">
           <DialogHeader className="space-y-2 border-b border-border/40 pb-3">
             <div className="flex items-center gap-3">
@@ -274,9 +278,9 @@ const RepairResolutionModal = ({
                 <DialogTitle className="text-base font-bold text-foreground">
                   {t('checkouts.repairModalTitle')}
                 </DialogTitle>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
+                <DialogDescription className="text-[11px] text-muted-foreground mt-0.5">
                   {itemName} • S/N: {serial} • {t('checkouts.returnQty')} {returnedQuantity} {unit}
-                </p>
+                </DialogDescription>
               </div>
             </div>
           </DialogHeader>

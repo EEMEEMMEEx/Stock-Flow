@@ -151,10 +151,25 @@ const CheckoutReturnReviewModal = ({
     return { name, unit, serialNumber };
   };
 
+  const hasSubModalOpen = Boolean(previewPhotoLog);
+
   return (
     <>
-      <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="sm:max-w-170 rounded-xl bg-card p-6 border border-border shadow-xl">
+      <Dialog
+        open={isOpen && !hasSubModalOpen}
+        onOpenChange={(open) => {
+          if (!open && !confirmingId && !hasSubModalOpen) onClose();
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-170 rounded-xl bg-card p-6 border border-border shadow-xl"
+          onEscapeKeyDown={(e) => {
+            if (confirmingId) e.preventDefault();
+          }}
+          onPointerDownOutside={(e) => {
+            if (confirmingId) e.preventDefault();
+          }}
+        >
           <DialogHeader className="space-y-2 border-b border-border/40 pb-3">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 shrink-0">
@@ -411,6 +426,9 @@ const CheckoutReturnReviewModal = ({
                 {t('checkouts.returnPhotoPreviewTitle')} — {previewPhotoLog?.name}
               </span>
             </DialogTitle>
+            <DialogDescription className="sr-only">
+              {t('checkouts.returnPhotoPreviewTitle')}
+            </DialogDescription>
           </DialogHeader>
           {previewPhotoLog?.url && (
             <div className="rounded-xl overflow-hidden border border-border bg-black/5 flex items-center justify-center max-h-[70vh]">

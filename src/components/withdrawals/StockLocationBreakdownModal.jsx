@@ -1,4 +1,4 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Package, Building2, MapPin, CheckCircle2, ArrowRight } from 'lucide-react';
 import { useTranslation } from '@/i18n';
@@ -53,6 +53,9 @@ const StockLocationBreakdownModal = ({
               <DialogTitle className="text-base font-extrabold text-foreground tracking-tight line-clamp-1">
                 {item.name}
               </DialogTitle>
+              <DialogDescription className="sr-only">
+                {t('withdrawals.storageLocationsAndBalance', 'Storage Locations & Balance ({{count}} Locations)', { count: itemBalances.length })}
+              </DialogDescription>
               <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground font-mono">
                 <span>SKU: <strong className="text-foreground">{item.sku || 'N/A'}</strong></span>
                 {item.model && (

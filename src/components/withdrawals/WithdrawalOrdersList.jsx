@@ -1,4 +1,4 @@
-import { Fragment, useState, useMemo, useRef } from 'react';
+import { Fragment, useState, useMemo, useRef, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,10 +13,19 @@ import {
   AlertDialogAction,
   AlertDialogCancel
 } from '@/components/ui/alert-dialog';
-import { 
-  ArrowUpFromLine, CheckCircle2, Clock, 
-  FileText, Search, Copy, 
-  Check, Eye, Download, RotateCcw, FileSpreadsheet, Ban, Loader2
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator
+} from '@/components/ui/dropdown-menu';
+import DataStateBanner from '@/components/data-display/DataStateBanner';
+import DataPagination from '@/components/data-display/DataPagination';
+import {
+  ArrowUpFromLine, CheckCircle2, Clock,
+  FileText, Search, Copy,
+  Check, Eye, Download, RotateCcw, Printer, Ban, Loader2, MoreHorizontal, XCircle
 } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
@@ -52,6 +61,8 @@ const WithdrawalOrdersList = ({
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [copiedId, setCopiedId] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null);
   const [localConfirming, setLocalConfirming] = useState(false);
@@ -102,6 +113,25 @@ const WithdrawalOrdersList = ({
     });
   }, [orders, search, statusFilter]);
 
+  // Reset pagination whenever filters or pageSize change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, statusFilter, pageSize]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const paginatedOrders = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredOrders.slice(start, start + pageSize);
+  }, [filteredOrders, safePage, pageSize]);
+
   const handleCopyOrderId = (id, e) => {
     e.stopPropagation();
     navigator.clipboard.writeText(id);
@@ -118,40 +148,117 @@ const WithdrawalOrdersList = ({
   const rejectedOrdersCount = orders.filter(o => o.status === 'rejected').length;
   const cancelledOrdersCount = orders.filter(o => o.status === 'cancelled').length;
 
+  const getRevertKind = (status) => {
+    if (status === 'completed') return REVERT_KINDS.WITHDRAWAL_COMPLETION;
+    if (status === 'approved') return REVERT_KINDS.WITHDRAWAL_APPROVAL;
+    return REVERT_KINDS.WITHDRAWAL_REJECTION;
+  };
 
+  const getRevertLabel = (status) => {
+    if (status === 'completed') return t('superRevert.revertCompletionBtn');
+    if (status === 'approved') return t('superRevert.revertApprovalBtn');
+    return t('superRevert.revertRejectionBtn');
+  };
+
+  const renderSecondaryActionsMenu = (order) => {
+    const isRowBusy = processingOrderId === order.id;
+    const canDownloadPdfs = order.status === 'approved' || order.status === 'completed';
+    const showReject = order.status === 'pending' && canReject;
+    const showRevert = Boolean(
+      canRevertAction &&
+        (order.status === 'completed' || order.status === 'approved' || order.status === 'rejected')
+    );
+    const showCancel = Boolean((canCancel || isSuperAdmin) && order.status !== 'cancelled');
+    const hasDangerActions = showReject || showRevert || showCancel;
+
+    if (!canDownloadPdfs && !hasDangerActions) {
+      return null;
+    }
+
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            disabled={isRowBusy}
+            aria-label={t('common.actions', 'Actions')}
+            title={t('common.actions', 'Actions')}
+            className="h-11 w-11 sm:h-8 sm:w-8 rounded-lg border-border text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer shrink-0 disabled:opacity-50"
+          >
+            <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-52">
+          {canDownloadPdfs && (
+            <>
+              <DropdownMenuItem
+                disabled={isRowBusy}
+                onSelect={() => onDownloadPDF?.(order)}
+                className="text-xs font-medium text-indigo-700 dark:text-indigo-300"
+              >
+                <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{t('withdrawals.printPdf', 'Print / Download Issue Slip (PDF)')}</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={isRowBusy}
+                onSelect={() => onDownloadDispatchPDF?.(order)}
+                className="text-xs font-medium text-sky-700 dark:text-sky-300"
+              >
+                <Printer className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{t('withdrawals.dispatchNote', 'ใบนำส่ง')} (PDF)</span>
+              </DropdownMenuItem>
+            </>
+          )}
+
+          {canDownloadPdfs && hasDangerActions && <DropdownMenuSeparator />}
+
+          {showReject && (
+            <DropdownMenuItem
+              disabled={isRowBusy}
+              onSelect={() => onOpenRejectModal?.(order)}
+              className="text-xs font-medium text-destructive focus:text-destructive"
+            >
+              <XCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{t('common.rejected', 'Reject')}</span>
+            </DropdownMenuItem>
+          )}
+
+          {showRevert && (
+            <DropdownMenuItem
+              disabled={isRowBusy}
+              onSelect={() => onOpenRevertModal?.(order, getRevertKind(order.status))}
+              className="text-xs font-medium text-amber-700 dark:text-amber-300"
+            >
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{getRevertLabel(order.status)}</span>
+            </DropdownMenuItem>
+          )}
+
+          {showCancel && (
+            <DropdownMenuItem
+              disabled={isRowBusy}
+              onSelect={() => onOpenCancelModal?.(order)}
+              className="text-xs font-medium text-destructive focus:text-destructive"
+            >
+              <Ban className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{t('withdrawals.cancelOrder', 'Cancel Request (SUPER)')}</span>
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  };
 
   return (
-    <div className="space-y-6 animate-in fade-in-50 duration-200">
-      {/* Header & Quick Action Bar */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight flex items-center gap-2.5 text-foreground">
-            <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
-              <FileText className="w-6 h-6" />
-            </div>
-            <span>{t('withdrawals.trackingTitle', 'Requisitions Tracking')}</span>
-          </h2>
-          <p className="text-xs text-muted-foreground mt-1">
-            {t('withdrawals.trackingSubtitle', 'Track requisition status, approve stock deductions, and print issue slips')}
-          </p>
-        </div>
-
-        <Button
-          type="button"
-          onClick={onOpenPosMode}
-          className="h-9 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-xs gap-2 transition-all cursor-pointer"
-        >
-          <ArrowUpFromLine className="w-4 h-4" />
-          <span>{t('withdrawals.createRequestPos', '+ Create Request (POS)')}</span>
-        </Button>
-      </div>
-
+    <div className="space-y-5 animate-in fade-in-50 duration-200">
       {/* Stats KPI Header Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
         <Card className="p-4 rounded-xl bg-card border border-border shadow-xs space-y-1 hover:border-indigo-500/30 transition-colors">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-semibold">
             <span>{t('withdrawals.totalRequests', 'Total Requests')}</span>
-            <FileText className="w-4 h-4 text-indigo-500" />
+            <FileText className="w-4 h-4 text-indigo-500" aria-hidden="true" />
           </div>
           <p className="text-xl font-bold font-mono text-foreground">{loading ? '-' : totalOrdersCount}</p>
         </Card>
@@ -159,7 +266,7 @@ const WithdrawalOrdersList = ({
         <Card className="p-4 rounded-xl bg-card border border-amber-500/30 bg-amber-500/5 shadow-xs space-y-1">
           <div className="flex items-center justify-between text-xs text-amber-700 dark:text-amber-300 font-semibold">
             <span>{t('common.pending', 'Pending')}</span>
-            <Clock className="w-4 h-4 text-amber-500" />
+            <Clock className="w-4 h-4 text-amber-500" aria-hidden="true" />
           </div>
           <p className="text-xl font-bold font-mono text-amber-600 dark:text-amber-400">{loading ? '-' : pendingOrdersCount}</p>
         </Card>
@@ -167,7 +274,7 @@ const WithdrawalOrdersList = ({
         <Card className="p-4 rounded-xl bg-card border border-blue-500/30 bg-blue-500/5 shadow-xs space-y-1">
           <div className="flex items-center justify-between text-xs text-blue-700 dark:text-blue-300 font-semibold">
             <span>{t('common.approved', 'Approved')}</span>
-            <CheckCircle2 className="w-4 h-4 text-blue-500" />
+            <CheckCircle2 className="w-4 h-4 text-blue-500" aria-hidden="true" />
           </div>
           <p className="text-xl font-bold font-mono text-blue-600 dark:text-blue-400">{loading ? '-' : approvedOrdersCount}</p>
         </Card>
@@ -175,250 +282,221 @@ const WithdrawalOrdersList = ({
         <Card className="p-4 rounded-xl bg-card border border-emerald-500/30 bg-emerald-500/5 shadow-xs space-y-1">
           <div className="flex items-center justify-between text-xs text-emerald-700 dark:text-emerald-300 font-semibold">
             <span>{t('common.completed', 'Completed')}</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-500" aria-hidden="true" />
           </div>
           <p className="text-xl font-bold font-mono text-emerald-600 dark:text-emerald-400">{loading ? '-' : completedOrdersCount}</p>
         </Card>
       </div>
 
-      {/* Search & Filter Toolbar */}
+      {/* Search, Filter & Quick POS Action Toolbar */}
       <div className="p-4 rounded-xl bg-card border border-border shadow-xs space-y-3">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
+              aria-label={t('withdrawals.searchRequestsPlaceholder', 'Search requests... (ID, Project, Requester, Purpose)')}
               placeholder={t('withdrawals.searchRequestsPlaceholder', 'Search requests... (ID, Project, Requester, Purpose)')}
-              className="pl-9 h-9 rounded-lg bg-background border-border text-xs shadow-2xs"
+              className="pl-9 h-11 sm:h-9 rounded-lg bg-background border-border text-base sm:text-xs shadow-2xs"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
 
-          {/* Status Filter Buttons */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-thin shrink-0">
+          {onOpenPosMode && (
             <Button
               type="button"
-              variant={statusFilter === 'all' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setStatusFilter('all')}
-              className={`h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                statusFilter === 'all'
-                  ? 'bg-slate-900 text-slate-50 dark:bg-slate-50 dark:text-slate-900'
-                  : 'border-border text-muted-foreground hover:bg-accent'
-              }`}
+              onClick={onOpenPosMode}
+              className="h-11 sm:h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-xs gap-2 transition-all cursor-pointer shrink-0"
             >
-              {t('common.all', 'All')} ({orders.length})
+              <ArrowUpFromLine className="w-4 h-4" aria-hidden="true" />
+              <span>{t('withdrawals.createRequestPos', '+ Create Request (POS)')}</span>
             </Button>
+          )}
+        </div>
 
+        {/* Status Filter Buttons */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-thin">
+          <Button
+            type="button"
+            variant={statusFilter === 'all' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setStatusFilter('all')}
+            className={`h-9 sm:h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+              statusFilter === 'all'
+                ? 'bg-slate-900 text-slate-50 dark:bg-slate-50 dark:text-slate-900'
+                : 'border-border text-muted-foreground hover:bg-accent'
+            }`}
+          >
+            {t('common.all', 'All')} ({orders.length})
+          </Button>
+
+          <Button
+            type="button"
+            variant={statusFilter === 'pending' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setStatusFilter('pending')}
+            className={`h-9 sm:h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+              statusFilter === 'pending'
+                ? 'bg-amber-600 text-white shadow-xs'
+                : 'border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted'
+            }`}
+          >
+            {t('common.pending', 'Pending')} ({pendingOrdersCount})
+          </Button>
+
+          <Button
+            type="button"
+            variant={statusFilter === 'approved' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setStatusFilter('approved')}
+            className={`h-9 sm:h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+              statusFilter === 'approved'
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted'
+            }`}
+          >
+            {t('common.approved', 'Approved')} ({approvedOrdersCount})
+          </Button>
+
+          <Button
+            type="button"
+            variant={statusFilter === 'completed' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setStatusFilter('completed')}
+            className={`h-9 sm:h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+              statusFilter === 'completed'
+                ? 'bg-emerald-600 text-white shadow-xs'
+                : 'border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted'
+            }`}
+          >
+            {t('common.completed', 'Completed')} ({completedOrdersCount})
+          </Button>
+
+          <Button
+            type="button"
+            variant={statusFilter === 'rejected' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setStatusFilter('rejected')}
+            className={`h-9 sm:h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+              statusFilter === 'rejected'
+                ? 'bg-red-600 text-white shadow-xs'
+                : 'border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted'
+            }`}
+          >
+            {t('common.rejected', 'Rejected')} ({rejectedOrdersCount})
+          </Button>
+
+          <Button
+            type="button"
+            variant={statusFilter === 'cancelled' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setStatusFilter('cancelled')}
+            className={`h-9 sm:h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+              statusFilter === 'cancelled'
+                ? 'bg-slate-700 text-white shadow-xs'
+                : 'border-slate-500/30 text-slate-700 dark:text-slate-300 hover:bg-slate-500/10'
+            }`}
+          >
+            {t('common.cancelled', 'Cancelled')} ({cancelledOrdersCount})
+          </Button>
+
+          {(search || statusFilter !== 'all') && (
             <Button
               type="button"
-              variant={statusFilter === 'pending' ? 'default' : 'outline'}
+              variant="ghost"
               size="sm"
-              onClick={() => setStatusFilter('pending')}
-              className={`h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                statusFilter === 'pending'
-                  ? 'bg-amber-600 text-white shadow-xs'
-                  : 'border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted'
-              }`}
+              onClick={() => {
+                setSearch('');
+                setStatusFilter('all');
+              }}
+              className="h-9 sm:h-8 px-2 text-xs font-semibold text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg shrink-0 gap-1 cursor-pointer"
             >
-              {t('common.pending', 'Pending')} ({pendingOrdersCount})
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> {t('common.reset', 'Reset')}
             </Button>
+          )}
+        </div>
+      </div>
 
-            <Button
-              type="button"
-              variant={statusFilter === 'approved' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setStatusFilter('approved')}
-              className={`h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                statusFilter === 'approved'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted'
-              }`}
-            >
-              {t('common.approved', 'Approved')} ({approvedOrdersCount})
-            </Button>
-
-            <Button
-              type="button"
-              variant={statusFilter === 'completed' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setStatusFilter('completed')}
-              className={`h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                statusFilter === 'completed'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted'
-              }`}
-            >
-              {t('common.completed', 'Completed')} ({completedOrdersCount})
-            </Button>
-
-            <Button
-              type="button"
-              variant={statusFilter === 'rejected' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setStatusFilter('rejected')}
-              className={`h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                statusFilter === 'rejected'
-                  ? 'bg-red-600 text-white shadow-xs'
-                  : 'border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted'
-              }`}
-            >
-              {t('common.rejected', 'Rejected')} ({rejectedOrdersCount})
-            </Button>
-
-            <Button
-              type="button"
-              variant={statusFilter === 'cancelled' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setStatusFilter('cancelled')}
-              className={`h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                statusFilter === 'cancelled'
-                  ? 'bg-slate-700 text-white shadow-xs'
-                  : 'border-slate-500/30 text-slate-700 dark:text-slate-300 hover:bg-slate-500/10'
-              }`}
-            >
-              {t('common.cancelled', 'Cancelled')} ({cancelledOrdersCount})
-            </Button>
-
-            {(search || statusFilter !== 'all') && (
+      {/* Loading / Empty / Responsive Orders Views */}
+      {loading ? (
+        <DataStateBanner
+          state="loading"
+          title={t('withdrawals.loadingRequests', 'Loading requisition requests...')}
+          skeletonRows={5}
+        />
+      ) : filteredOrders.length === 0 ? (
+        <DataStateBanner
+          state="empty"
+          icon={FileText}
+          title={t('withdrawals.noRequestsFound', 'No requisition requests found')}
+          description={t('withdrawals.noRequestsHint', 'Click "+ Create Request (POS)" above to create a new request')}
+          action={
+            (search || statusFilter !== 'all') ? (
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 onClick={() => {
                   setSearch('');
                   setStatusFilter('all');
                 }}
-                className="h-8 px-2 text-xs font-semibold text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg shrink-0 gap-1 cursor-pointer"
               >
-                <RotateCcw className="w-3.5 h-3.5" /> {t('common.reset', 'Reset')}
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{t('common.reset', 'Reset')}</span>
               </Button>
-            )}
-          </div>
-        </div>
-      </div>
+            ) : null
+          }
+        />
+      ) : (
+        <>
+          {/* Mobile Card Layout (< md) — zero horizontal table overflow */}
+          <div className="md:hidden space-y-3">
+            {paginatedOrders.map(order => {
+              const sourceWarehouseNames = [...new Set((order.withdrawal_items || [])
+                .map(item => item.project_id)
+                .filter(Boolean))]
+                .map(id => getWarehouseLabel(projects.find(p => p.id === id)))
+                .filter(Boolean);
 
-      {/* Orders Table Card */}
-      <Card className="overflow-hidden bg-card border border-border rounded-xl shadow-xs">
-        <Table>
-          <TableHeader className="bg-muted/50 text-xs">
-            <TableRow>
-              <TableHead className="w-32">{t('withdrawals.requestDate', 'Request Date')}</TableHead>
-              <TableHead>{t('withdrawals.requestIdProject', 'Request ID / Project')}</TableHead>
-              <TableHead>{t('common.requester', 'Requester')}</TableHead>
-              <TableHead>{t('withdrawals.purpose', 'Purpose')}</TableHead>
-              <TableHead className="text-center">{t('common.status', 'Status')}</TableHead>
-              <TableHead className="text-right">{t('common.actions', 'Actions')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody className="text-xs">
-            {loading ? (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
-                  {t('withdrawals.loadingRequests', 'Loading requisition requests...')}
-                </TableCell>
-              </TableRow>
-            ) : filteredOrders.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center py-16 text-muted-foreground">
-                  <div className="flex flex-col items-center justify-center space-y-2">
-                    <FileText className="w-10 h-10 opacity-30 stroke-1" />
-                    <p className="font-bold text-foreground">{t('withdrawals.noRequestsFound', 'No requisition requests found')}</p>
-                    <p className="text-xs text-muted-foreground">{t('withdrawals.noRequestsHint', 'Click "+ Create Request (POS)" above to create a new request')}</p>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ) : (
-              filteredOrders.map(order => {
-                // Distinct source warehouses in this requisition (multi-warehouse badge)
-                const sourceWarehouseNames = [...new Set((order.withdrawal_items || [])
-                  .map(item => item.project_id)
-                  .filter(Boolean))]
-                  .map(id => getWarehouseLabel(projects.find(p => p.id === id)))
-                  .filter(Boolean);
+              const followUp = order.status === 'pending' ? (getPendingFollowUp?.(order) || null) : null;
+              const isOverdue = Boolean(followUp?.evaluation?.isOverdue);
+              const isRowBusy = processingOrderId === order.id;
 
-                const followUp = order.status === 'pending' ? (getPendingFollowUp?.(order) || null) : null;
-                const isOverdue = Boolean(followUp?.evaluation?.isOverdue);
-
-                return (
-                <Fragment key={order.id}>
-                <TableRow
-                  className={`transition-colors cursor-pointer ${
-                    followUp ? 'border-b-0 ' : ''
-                  }${
+              return (
+                <Card
+                  key={order.id}
+                  className={`p-4 rounded-xl border shadow-xs space-y-3 ${
                     isOverdue
-                      ? 'bg-rose-500/5 hover:bg-rose-500/10'
-                      : 'hover:bg-accent/40'
+                      ? 'border-rose-500/40 bg-rose-500/5'
+                      : 'border-border bg-card'
                   }`}
-                  onClick={() => onViewOrderDetails(order)}
                 >
-                  {/* Date Column */}
-                  <TableCell className="font-medium text-xs whitespace-nowrap">
-                    <div className="font-bold text-foreground">
-                      {order.requested_at ? format(new Date(order.requested_at), 'dd/MM/yyyy') : '-'}
-                    </div>
-                    <div className="text-[10px] text-muted-foreground font-mono">
-                      {order.requested_at ? format(new Date(order.requested_at), 'HH:mm:ss') : ''}
-                    </div>
-                  </TableCell>
-
-                  {/* Project & Order ID Column */}
-                  <TableCell>
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-bold text-foreground">
-                        {order.projects?.project_code ? `[${order.projects.project_code}] ` : ''}{order.projects?.name || '-'}
-                      </span>
-                    </div>
-                    {sourceWarehouseNames.length > 1 && (
-                      <div className="flex flex-wrap items-center gap-1 mt-1">
-                        {sourceWarehouseNames.slice(0, 2).map(name => (
-                          <span key={name} className="px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-muted text-muted-foreground border border-border/60">
-                            {name}
-                          </span>
-                        ))}
-                        {sourceWarehouseNames.length > 2 && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-muted border border-border text-[10px] font-bold text-muted-foreground">
-                            +{sourceWarehouseNames.length - 2}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-mono mt-0.5">
-                      <span>ID: #{order.id?.slice(0, 8)}</span>
-                      <button
-                        type="button"
-                        onClick={(e) => handleCopyOrderId(order.id, e)}
-                        title={t('common.copy', 'Copy Request ID')}
-                        className="hover:text-foreground p-0.5 rounded cursor-pointer"
-                      >
-                        {copiedId === order.id ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
-                      </button>
-                    </div>
-                  </TableCell>
-
-                  {/* Requester Column */}
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <div className="w-6 h-6 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold flex items-center justify-center text-[10px]">
-                        {order.profiles?.full_name?.charAt(0) || 'U'}
-                      </div>
-                      <span className="font-semibold text-foreground">{order.profiles?.full_name || t('common.user', 'User')}</span>
-                    </div>
-                  </TableCell>
-
-                  {/* Purpose Column */}
-                  <TableCell className="max-w-[200px]">
-                    <p className="text-foreground truncate">{order.purpose || '-'}</p>
-                    {order.delivery_address && (
-                      <p className="text-[10px] text-muted-foreground truncate">
-                        {t('withdrawals.deliverTo', 'Deliver to: {{address}}', { address: order.delivery_address })}
+                  {/* Card Header: Project, ID & Status */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="font-bold text-sm text-foreground leading-snug break-words">
+                        {order.projects?.project_code ? `[${order.projects.project_code}] ` : ''}
+                        {order.projects?.name || '-'}
                       </p>
-                    )}
-                  </TableCell>
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground font-mono">
+                        <span>#{order.id?.slice(0, 8)}</span>
+                        <button
+                          type="button"
+                          onClick={(e) => handleCopyOrderId(order.id, e)}
+                          aria-label={t('common.copy', 'Copy Request ID')}
+                          title={t('common.copy', 'Copy Request ID')}
+                          className="inline-flex items-center justify-center p-1 rounded hover:bg-muted hover:text-foreground cursor-pointer"
+                        >
+                          {copiedId === order.id ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                        </button>
+                        <span>•</span>
+                        <span>
+                          {order.requested_at ? format(new Date(order.requested_at), 'dd/MM/yyyy HH:mm') : '-'}
+                        </span>
+                      </div>
+                    </div>
 
-                  {/* Status Column */}
-                  <TableCell className="text-center">
-                    <div className="flex flex-col items-center gap-1">
+                    <div className="flex flex-col items-end gap-1 shrink-0">
                       <StatusBadge
                         status={order.status}
                         has_shortage={order.has_shortage}
@@ -432,168 +510,294 @@ const WithdrawalOrdersList = ({
                         </span>
                       )}
                     </div>
-                  </TableCell>
+                  </div>
 
-                  {/* Action Buttons Column */}
-                  <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
-                    <div className="flex items-center justify-end gap-1.5">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="xs"
-                        onClick={() => onViewOrderDetails(order)}
-                        className="h-8 px-2.5 rounded-xl text-xs font-semibold gap-1 hover:bg-accent cursor-pointer"
-                        title={t('common.viewDetails', 'View request details')}
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>{t('common.details', 'Details')}</span>
-                      </Button>
-
-                      {(order.status === 'approved' || order.status === 'completed') && (
-                        <>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="xs"
-                            title={t('withdrawals.printPdf', 'Print / Download Issue Slip (PDF)')}
-                            onClick={() => onDownloadPDF(order)}
-                            className="h-8 px-2.5 rounded-lg text-xs font-semibold text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 gap-1 cursor-pointer"
-                          >
-                            <Download className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                            <span>PDF</span>
-                          </Button>
-
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="xs"
-                            title={t('withdrawals.printDispatchPdf', 'พิมพ์ใบนำส่งเบิกของ (PDF)')}
-                            onClick={() => onDownloadDispatchPDF(order)}
-                            className="h-8 px-2.5 rounded-lg text-xs font-semibold text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800 hover:bg-sky-50 dark:hover:bg-sky-950/40 gap-1 cursor-pointer"
-                          >
-                            <FileSpreadsheet className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-                            <span>{t('withdrawals.dispatchNote', 'ใบนำส่ง')}</span>
-                          </Button>
-                        </>
-                      )}
-
-                      {order.status === 'pending' && (
-                        <>
-                          {canApprove && (
-                            <Button
-                              type="button"
-                              size="xs"
-                              disabled={processingOrderId === order.id}
-                              className="h-8 px-2.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-2xs gap-1 disabled:opacity-50"
-                              onClick={() => setConfirmAction({ type: 'approve', order })}
-                            >
-                              {processingOrderId === order.id && (
-                                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                              )}
-                              <span>{t('withdrawals.approveOrder', 'Approve')}</span>
-                            </Button>
-                          )}
-                          {canReject && (
-                            <Button
-                              type="button"
-                              variant="destructive"
-                              size="xs"
-                              disabled={processingOrderId === order.id}
-                              className="h-8 px-2.5 rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-50"
-                              onClick={() => onOpenRejectModal(order)}
-                            >
-                              {t('common.rejected', 'Reject')}
-                            </Button>
-                          )}
-                        </>
-                      )}
-
-                      {order.status === 'approved' && canComplete && (
-                        <Button
-                          type="button"
-                          size="xs"
-                          disabled={processingOrderId === order.id}
-                          className="h-8 px-2.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer shadow-2xs gap-1 disabled:opacity-50"
-                          onClick={() => setConfirmAction({ type: 'complete', order })}
-                        >
-                          {processingOrderId === order.id && (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                          )}
-                          <span>{t('withdrawals.confirmReceipt', 'Confirm Receipt')}</span>
-                        </Button>
-                      )}
-
-                      {canRevertAction && (
-                        order.status === 'completed' || order.status === 'approved' || order.status === 'rejected'
-                      ) && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="xs"
-                          disabled={processingOrderId === order.id}
-                          className="h-9 min-h-[44px] sm:min-h-0 sm:h-8 px-2.5 rounded-lg text-xs font-semibold text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 gap-1 cursor-pointer disabled:opacity-50"
-                          onClick={() => onOpenRevertModal && onOpenRevertModal(
-                            order,
-                            order.status === 'completed'
-                              ? REVERT_KINDS.WITHDRAWAL_COMPLETION
-                              : order.status === 'approved'
-                              ? REVERT_KINDS.WITHDRAWAL_APPROVAL
-                              : REVERT_KINDS.WITHDRAWAL_REJECTION
-                          )}
-                          title={t(
-                            order.status === 'completed'
-                              ? 'superRevert.revertCompletionBtn'
-                              : order.status === 'approved'
-                              ? 'superRevert.revertApprovalBtn'
-                              : 'superRevert.revertRejectionBtn'
-                          )}
-                        >
-                          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>
-                            {t(
-                              order.status === 'completed'
-                                ? 'superRevert.revertCompletionBtn'
-                                : order.status === 'approved'
-                                ? 'superRevert.revertApprovalBtn'
-                                : 'superRevert.revertRejectionBtn'
-                            )}
-                          </span>
-                        </Button>
-                      )}
-
-                      {(canCancel || isSuperAdmin) && order.status !== 'cancelled' && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="xs"
-                          disabled={processingOrderId === order.id}
-                          className="h-8 px-2.5 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 gap-1 cursor-pointer disabled:opacity-50"
-                          onClick={() => onOpenCancelModal && onOpenCancelModal(order)}
-                          title={t('withdrawals.cancelOrder', 'Cancel Request (SUPER)')}
-                        >
-                          <Ban className="w-3.5 h-3.5" />
-                          <span>{t('common.cancel', 'Cancel')}</span>
-                        </Button>
+                  {/* Multi-warehouse chips */}
+                  {sourceWarehouseNames.length > 1 && (
+                    <div className="flex flex-wrap items-center gap-1">
+                      {sourceWarehouseNames.slice(0, 2).map(name => (
+                        <span key={name} className="px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-muted text-muted-foreground border border-border/60">
+                          {name}
+                        </span>
+                      ))}
+                      {sourceWarehouseNames.length > 2 && (
+                        <span className="px-1.5 py-0.5 rounded-md bg-muted border border-border text-[10px] font-bold text-muted-foreground">
+                          +{sourceWarehouseNames.length - 2}
+                        </span>
                       )}
                     </div>
-                  </TableCell>
+                  )}
+
+                  {/* Requester & Purpose */}
+                  <div className="text-xs space-y-1.5 pt-2 border-t border-border/50">
+                    <div className="flex items-center gap-2">
+                      <div className="w-6 h-6 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold flex items-center justify-center text-[10px] shrink-0">
+                        {order.profiles?.full_name?.charAt(0) || 'U'}
+                      </div>
+                      <span className="font-semibold text-foreground truncate">
+                        {order.profiles?.full_name || t('common.user', 'User')}
+                      </span>
+                    </div>
+                    {order.purpose && (
+                      <p className="text-foreground/90 line-clamp-2">{order.purpose}</p>
+                    )}
+                    {order.delivery_address && (
+                      <p className="text-[11px] text-muted-foreground truncate">
+                        {t('withdrawals.deliverTo', 'Deliver to: {{address}}', { address: order.delivery_address })}
+                      </p>
+                    )}
+                  </div>
+
+                  {followUp && (
+                    <PendingApprovalOverdueNotice followUp={followUp} variant="compact" />
+                  )}
+
+                  {/* Touch-Friendly Action Row */}
+                  <div className="flex items-center gap-2 pt-2 border-t border-border/50">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onViewOrderDetails(order)}
+                      className="flex-1 min-h-[44px] rounded-xl text-xs font-semibold gap-1.5 cursor-pointer"
+                    >
+                      <Eye className="w-4 h-4" aria-hidden="true" />
+                      <span>{t('common.details', 'Details')}</span>
+                    </Button>
+
+                    {order.status === 'pending' && canApprove && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={isRowBusy}
+                        className="flex-1 min-h-[44px] rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-2xs gap-1.5 disabled:opacity-50"
+                        onClick={() => setConfirmAction({ type: 'approve', order })}
+                      >
+                        {isRowBusy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                        <span>{t('withdrawals.approveOrder', 'Approve')}</span>
+                      </Button>
+                    )}
+
+                    {order.status === 'approved' && canComplete && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={isRowBusy}
+                        className="flex-1 min-h-[44px] rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer shadow-2xs gap-1.5 disabled:opacity-50"
+                        onClick={() => setConfirmAction({ type: 'complete', order })}
+                      >
+                        {isRowBusy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                        <span>{t('withdrawals.confirmReceipt', 'Confirm Receipt')}</span>
+                      </Button>
+                    )}
+
+                    {renderSecondaryActionsMenu(order)}
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table Card (>= md) */}
+          <Card className="hidden md:block overflow-hidden bg-card border border-border rounded-xl shadow-xs">
+            <Table>
+              <TableHeader className="bg-muted/50 text-xs">
+                <TableRow>
+                  <TableHead className="w-32">{t('withdrawals.requestDate', 'Request Date')}</TableHead>
+                  <TableHead>{t('withdrawals.requestIdProject', 'Request ID / Project')}</TableHead>
+                  <TableHead>{t('common.requester', 'Requester')}</TableHead>
+                  <TableHead>{t('withdrawals.purpose', 'Purpose')}</TableHead>
+                  <TableHead className="text-center">{t('common.status', 'Status')}</TableHead>
+                  <TableHead className="text-right">{t('common.actions', 'Actions')}</TableHead>
                 </TableRow>
-                {followUp && (
-                  <TableRow
-                    className={isOverdue ? 'bg-rose-500/5 hover:bg-rose-500/5' : 'bg-muted/15 hover:bg-muted/15'}
-                  >
-                    <TableCell colSpan={6} className="pt-0 pb-3 px-3.5">
-                      <PendingApprovalOverdueNotice followUp={followUp} variant="compact" />
-                    </TableCell>
-                  </TableRow>
-                )}
-                </Fragment>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </Card>
+              </TableHeader>
+              <TableBody className="text-xs">
+                {paginatedOrders.map(order => {
+                  const sourceWarehouseNames = [...new Set((order.withdrawal_items || [])
+                    .map(item => item.project_id)
+                    .filter(Boolean))]
+                    .map(id => getWarehouseLabel(projects.find(p => p.id === id)))
+                    .filter(Boolean);
+
+                  const followUp = order.status === 'pending' ? (getPendingFollowUp?.(order) || null) : null;
+                  const isOverdue = Boolean(followUp?.evaluation?.isOverdue);
+                  const isRowBusy = processingOrderId === order.id;
+
+                  return (
+                    <Fragment key={order.id}>
+                      <TableRow
+                        className={`transition-colors cursor-pointer ${
+                          followUp ? 'border-b-0 ' : ''
+                        }${
+                          isOverdue
+                            ? 'bg-rose-500/5 hover:bg-rose-500/10'
+                            : 'hover:bg-accent/40'
+                        }`}
+                        onClick={() => onViewOrderDetails(order)}
+                      >
+                        {/* Date Column */}
+                        <TableCell className="font-medium text-xs whitespace-nowrap">
+                          <div className="font-bold text-foreground">
+                            {order.requested_at ? format(new Date(order.requested_at), 'dd/MM/yyyy') : '-'}
+                          </div>
+                          <div className="text-[10px] text-muted-foreground font-mono">
+                            {order.requested_at ? format(new Date(order.requested_at), 'HH:mm:ss') : ''}
+                          </div>
+                        </TableCell>
+
+                        {/* Project & Order ID Column */}
+                        <TableCell>
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-bold text-foreground">
+                              {order.projects?.project_code ? `[${order.projects.project_code}] ` : ''}{order.projects?.name || '-'}
+                            </span>
+                          </div>
+                          {sourceWarehouseNames.length > 1 && (
+                            <div className="flex flex-wrap items-center gap-1 mt-1">
+                              {sourceWarehouseNames.slice(0, 2).map(name => (
+                                <span key={name} className="px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-muted text-muted-foreground border border-border/60">
+                                  {name}
+                                </span>
+                              ))}
+                              {sourceWarehouseNames.length > 2 && (
+                                <span className="px-1.5 py-0.5 rounded-md bg-muted border border-border text-[10px] font-bold text-muted-foreground">
+                                  +{sourceWarehouseNames.length - 2}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-mono mt-0.5">
+                            <span>ID: #{order.id?.slice(0, 8)}</span>
+                            <button
+                              type="button"
+                              onClick={(e) => handleCopyOrderId(order.id, e)}
+                              aria-label={t('common.copy', 'Copy Request ID')}
+                              title={t('common.copy', 'Copy Request ID')}
+                              className="hover:text-foreground p-0.5 rounded cursor-pointer"
+                            >
+                              {copiedId === order.id ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                            </button>
+                          </div>
+                        </TableCell>
+
+                        {/* Requester Column */}
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <div className="w-6 h-6 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold flex items-center justify-center text-[10px]">
+                              {order.profiles?.full_name?.charAt(0) || 'U'}
+                            </div>
+                            <span className="font-semibold text-foreground">{order.profiles?.full_name || t('common.user', 'User')}</span>
+                          </div>
+                        </TableCell>
+
+                        {/* Purpose Column */}
+                        <TableCell className="max-w-[200px]">
+                          <p className="text-foreground truncate">{order.purpose || '-'}</p>
+                          {order.delivery_address && (
+                            <p className="text-[10px] text-muted-foreground truncate">
+                              {t('withdrawals.deliverTo', 'Deliver to: {{address}}', { address: order.delivery_address })}
+                            </p>
+                          )}
+                        </TableCell>
+
+                        {/* Status Column */}
+                        <TableCell className="text-center">
+                          <div className="flex flex-col items-center gap-1">
+                            <StatusBadge
+                              status={order.status}
+                              has_shortage={order.has_shortage}
+                              is_shortage_override={order.is_shortage_override}
+                            />
+                            <PendingOverdueBadge evaluation={followUp?.evaluation} showElapsed={false} />
+                            {order.last_reverted_at && (
+                              <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                                <RotateCcw className="w-2.5 h-2.5" aria-hidden="true" />
+                                {t('superRevert.revertedBadge')}
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
+
+                        {/* Action Buttons Column: Primary Actions + Secondary DropdownMenu */}
+                        <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="xs"
+                              onClick={() => onViewOrderDetails(order)}
+                              className="h-8 px-2.5 rounded-lg text-xs font-semibold gap-1 hover:bg-accent cursor-pointer"
+                              title={t('common.viewDetails', 'View request details')}
+                            >
+                              <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>{t('common.details', 'Details')}</span>
+                            </Button>
+
+                            {order.status === 'pending' && canApprove && (
+                              <Button
+                                type="button"
+                                size="xs"
+                                disabled={isRowBusy}
+                                className="h-8 px-2.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-2xs gap-1 disabled:opacity-50"
+                                onClick={() => setConfirmAction({ type: 'approve', order })}
+                              >
+                                {isRowBusy && (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                                )}
+                                <span>{t('withdrawals.approveOrder', 'Approve')}</span>
+                              </Button>
+                            )}
+
+                            {order.status === 'approved' && canComplete && (
+                              <Button
+                                type="button"
+                                size="xs"
+                                disabled={isRowBusy}
+                                className="h-8 px-2.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer shadow-2xs gap-1 disabled:opacity-50"
+                                onClick={() => setConfirmAction({ type: 'complete', order })}
+                              >
+                                {isRowBusy && (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                                )}
+                                <span>{t('withdrawals.confirmReceipt', 'Confirm Receipt')}</span>
+                              </Button>
+                            )}
+
+                            {renderSecondaryActionsMenu(order)}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                      {followUp && (
+                        <TableRow
+                          className={isOverdue ? 'bg-rose-500/5 hover:bg-rose-500/5' : 'bg-muted/15 hover:bg-muted/15'}
+                        >
+                          <TableCell colSpan={6} className="pt-0 pb-3 px-3.5">
+                            <PendingApprovalOverdueNotice followUp={followUp} variant="compact" />
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </Card>
+
+          {/* Pagination */}
+          <DataPagination
+            currentPage={safePage}
+            totalPages={totalPages}
+            totalItems={filteredOrders.length}
+            pageSize={pageSize}
+            pageSizeOptions={[10, 20, 50, 100]}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={(nextSize) => {
+              setPageSize(nextSize);
+              setCurrentPage(1);
+            }}
+          />
+        </>
+      )}
 
       {/* Confirmation AlertDialog for Stock-Mutating Row Actions */}
       <AlertDialog

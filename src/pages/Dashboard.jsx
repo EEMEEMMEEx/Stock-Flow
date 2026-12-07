@@ -13,6 +13,8 @@ import {
   Tooltip as RechartsTooltip, Legend, ResponsiveContainer 
 } from 'recharts';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import DataStateBanner from '@/components/data-display/DataStateBanner';
 import { useTheme } from '@/components/theme-provider';
 import { useTranslation } from '@/i18n';
 import DashboardStatCard from '@/components/dashboard/DashboardStatCard';
@@ -83,13 +85,14 @@ const Dashboard = () => {
   const [chartViewMode, setChartViewMode] = useState('project'); // 'project' | 'item'
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [hasError, setHasError] = useState(false);
+  const [fetchError, setFetchError] = useState(null);
+  const [realtimeStatus, setRealtimeStatus] = useState('connecting'); // 'connecting' | 'connected' | 'disconnected'
 
   const fetchDashboardData = useCallback(async (isInitial = false) => {
     try {
       if (isInitial) setLoading(true);
       else setRefreshing(true);
-      setHasError(false);
+      setFetchError(null);
 
       const today = new Date().toISOString().split('T')[0];
 
@@ -99,8 +102,8 @@ const Dashboard = () => {
         { count: itemCount, error: itemErr },
         { count: pendingCount, error: pendingErr },
         { count: todayWithdrawals, error: todayErr },
-        { data: balanceData },
-        { data: activityData }
+        { data: balanceData, error: balanceErr },
+        { data: activityData, error: activityErr }
       ] = await Promise.all([
         supabase.from('projects').select('id, name, project_code, location, status').eq('status', 'active'),
         supabase.from('items').select('*', { count: 'exact', head: true }),
@@ -113,8 +116,9 @@ const Dashboard = () => {
           .limit(6)
       ]);
 
-      if (projErr || itemErr || pendingErr || todayErr) {
-        setHasError(true);
+      const firstError = projErr || itemErr || pendingErr || todayErr || balanceErr || activityErr;
+      if (firstError) {
+        setFetchError({ message: firstError.message || '' });
       }
 
       const activeProjects = pData || [];
@@ -208,7 +212,7 @@ const Dashboard = () => {
 
     } catch (error) {
       console.error('Dashboard fetch error:', error);
-      setHasError(true);
+      setFetchError({ message: error?.message || '' });
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -236,7 +240,15 @@ const Dashboard = () => {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'stock_in_orders' }, triggerDebouncedFetch)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'stock_transactions' }, triggerDebouncedFetch)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'site_bom_templates' }, triggerDebouncedFetch)
-      .subscribe();
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          setRealtimeStatus('connected');
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          setRealtimeStatus('disconnected');
+        } else {
+          setRealtimeStatus('connecting');
+        }
+      });
 
     // Also auto-refresh when tab gains focus
     const handleVisibilityChange = () => {
@@ -247,6 +259,7 @@ const Dashboard = () => {
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
       supabase.removeChannel(channel);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
@@ -324,19 +337,44 @@ const Dashboard = () => {
     chartViewMode === 'project' ? stockByProjects : topItemsStock
   ), [chartViewMode, stockByProjects, topItemsStock]);
 
+  const liveStatus = useMemo(() => {
+    if (fetchError) {
+      return {
+        dotClass: 'bg-destructive',
+        label: t('common.error', 'Error'),
+      };
+    }
+    if (loading || refreshing || realtimeStatus === 'connecting') {
+      return {
+        dotClass: 'bg-amber-500 motion-safe:animate-pulse',
+        label: t('dashboard.syncing', 'Syncing...'),
+      };
+    }
+    if (realtimeStatus === 'connected') {
+      return {
+        dotClass: 'bg-emerald-500',
+        label: t('settings.system.connected', 'Connected'),
+      };
+    }
+    return {
+      dotClass: 'bg-muted-foreground/60',
+      label: t('dashboard.statusDisconnected', 'Disconnected'),
+    };
+  }, [fetchError, loading, refreshing, realtimeStatus, t]);
+
   if (loading) {
     return (
-      <div className="space-y-8">
+      <div className="space-y-8" role="status" aria-live="polite" aria-label={t('common.loading', 'Loading...')}>
         <div>
-          <Skeleton className="h-10 w-[200px]" />
-          <Skeleton className="h-4 w-[350px] mt-2" />
+          <Skeleton className="h-10 w-[200px] max-w-full" />
+          <Skeleton className="h-4 w-full max-w-[350px] mt-2" />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
           {[1,2,3,4].map(i => <Skeleton key={i} className="h-24 w-full rounded-xl" />)}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <Skeleton className="col-span-8 h-[450px] rounded-xl" />
-          <Skeleton className="col-span-4 h-[450px] rounded-xl" />
+          <Skeleton className="lg:col-span-8 h-[450px] rounded-xl" />
+          <Skeleton className="lg:col-span-4 h-[450px] rounded-xl" />
         </div>
       </div>
     );
@@ -350,7 +388,11 @@ const Dashboard = () => {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
             <span>{t('dashboard.title', 'Dashboard')}</span>
-            <span className="inline-flex h-2 w-2 rounded-full bg-emerald-500" title="Connected" />
+            <span
+              className={`inline-flex h-2 w-2 rounded-full ${liveStatus.dotClass}`}
+              title={liveStatus.label}
+              aria-label={liveStatus.label}
+            />
           </h1>
           <p className="text-xs text-muted-foreground mt-1">
             {t('dashboard.subtitle')}
@@ -364,10 +406,20 @@ const Dashboard = () => {
           disabled={refreshing}
           className="rounded-lg h-9 px-3 gap-2 text-xs font-medium border-border hover:bg-accent cursor-pointer shadow-xs"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-emerald-600' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-emerald-600' : ''}`} aria-hidden="true" />
           <span>{refreshing ? t('dashboard.syncingData', 'Syncing...') : t('dashboard.refreshData', 'Refresh Data')}</span>
         </Button>
       </div>
+
+      {fetchError && (
+        <DataStateBanner
+          state="error"
+          title={t('common.errorLoadData')}
+          description={fetchError.message || undefined}
+          onRetry={() => fetchDashboardData(false)}
+          retryLabel={t('common.retry')}
+        />
+      )}
 
       {/* Real-time Site Installation Kits Availability (BOM) */}
       <SiteKitAvailabilityCards siteKits={siteKits} loading={loading} onRefresh={() => fetchDashboardData(false)} />
@@ -385,7 +437,7 @@ const Dashboard = () => {
             href={stat.href}
             permission={stat.permission}
             loading={loading}
-            error={hasError}
+            error={Boolean(fetchError)}
           />
         ))}
       </div>
@@ -394,11 +446,12 @@ const Dashboard = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         {/* Left Column: Stock Balance Chart (8 columns wide) */}
-        <Card className="lg:col-span-8 flex flex-col rounded-xl bg-card border border-border shadow-xs">
+        <Tabs value={chartViewMode} onValueChange={setChartViewMode} className="lg:col-span-8 flex flex-col">
+        <Card className="flex-1 flex flex-col rounded-xl bg-card border border-border shadow-xs">
           <CardHeader className="border-b border-border/40 pb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="space-y-0.5">
               <CardTitle className="text-sm font-semibold tracking-tight text-foreground flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-muted-foreground" />
+                <BarChart3 className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
                 <span>
                   {chartViewMode === 'project' 
                     ? t('dashboard.stockBalanceByProject', 'Stock Balance by Active Project') 
@@ -412,56 +465,40 @@ const Dashboard = () => {
               </p>
             </div>
 
-            {/* View Mode Toggle with ARIA Tab semantics */}
-            <div
-              role="tablist"
+            {/* Canonical Radix Tabs View Mode Toggle */}
+            <TabsList
               aria-label={t('dashboard.viewMode', 'Chart View Mode')}
-              className="flex items-center bg-muted/60 p-0.5 rounded-lg border border-border shrink-0 self-start sm:self-auto"
+              className="shrink-0 self-start sm:self-auto"
             >
-              <Button
-                type="button"
-                role="tab"
-                aria-selected={chartViewMode === 'project'}
-                variant={chartViewMode === 'project' ? 'default' : 'ghost'}
-                size="sm"
-                onClick={() => setChartViewMode('project')}
-                className={`h-9 min-h-[44px] sm:min-h-[32px] sm:h-8 px-3.5 sm:px-3 rounded-md text-xs gap-1.5 font-semibold cursor-pointer transition-all ${
-                  chartViewMode === 'project'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                }`}
+              <TabsTrigger
+                value="project"
+                className="min-h-[44px] sm:min-h-[32px] px-3.5 sm:px-3 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
               >
-                <Building2 className="w-3.5 h-3.5" aria-hidden="true" /> {t('dashboard.byProject', 'By Project')}
-              </Button>
-              <Button
-                type="button"
-                role="tab"
-                aria-selected={chartViewMode === 'item'}
-                variant={chartViewMode === 'item' ? 'default' : 'ghost'}
-                size="sm"
-                onClick={() => setChartViewMode('item')}
-                className={`h-9 min-h-[44px] sm:min-h-[32px] sm:h-8 px-3.5 sm:px-3 rounded-md text-xs gap-1.5 font-semibold cursor-pointer transition-all ${
-                  chartViewMode === 'item'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                }`}
+                <Building2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{t('dashboard.byProject', 'By Project')}</span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="item"
+                className="min-h-[44px] sm:min-h-[32px] px-3.5 sm:px-3 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
               >
-                <Package className="w-3.5 h-3.5" aria-hidden="true" /> {t('dashboard.topItems', 'Top Items')}
-              </Button>
-            </div>
+                <Package className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{t('dashboard.topItems', 'Top Items')}</span>
+              </TabsTrigger>
+            </TabsList>
           </CardHeader>
 
-          <CardContent className="flex-1 pt-6">
+          <CardContent className="flex-1 pt-6 sm:pt-6">
+            <TabsContent value={chartViewMode} className="mt-0">
             {/* Screen Reader Fallback Data Table */}
             <div className="sr-only">
               <table>
                 <caption>{chartViewMode === 'project' ? t('dashboard.stockBalanceByProject', 'Stock Balance by Project') : t('dashboard.top10Items', 'Top 10 Most Withdrawn Items')}</caption>
                 <thead>
                   <tr>
-                    <th>{t('common.name', 'Name')}</th>
-                    <th>{t('dashboard.totalIn', 'Total In')}</th>
-                    <th>{t('dashboard.totalOut', 'Total Out')}</th>
-                    <th>{t('dashboard.balance', 'Balance')}</th>
+                    <th scope="col">{t('common.name', 'Name')}</th>
+                    <th scope="col">{t('dashboard.totalIn', 'Total In')}</th>
+                    <th scope="col">{t('dashboard.totalOut', 'Total Out')}</th>
+                    <th scope="col">{t('dashboard.balance', 'Balance')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -534,15 +571,28 @@ const Dashboard = () => {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
+            ) : fetchError ? (
+              <DataStateBanner
+                state="error"
+                title={t('common.errorLoadData')}
+                description={fetchError.message || undefined}
+                onRetry={() => fetchDashboardData(false)}
+                retryLabel={t('common.retry')}
+                className="min-h-[350px]"
+              />
             ) : (
-              <div className="flex flex-col items-center justify-center h-full min-h-[350px] text-muted-foreground">
-                <Package className="w-12 h-12 mb-3 opacity-30 stroke-1" />
-                <p className="text-sm font-semibold">{t('dashboard.noStockData', 'No stock data in active projects')}</p>
-                <p className="text-xs mt-1">{t('dashboard.noStockDataDesc', 'When stock is added, chart data will appear here automatically.')}</p>
-              </div>
+              <DataStateBanner
+                state="empty"
+                icon={Package}
+                title={t('dashboard.noStockData', 'No stock data in active projects')}
+                description={t('dashboard.noStockDataDesc', 'When stock is added, chart data will appear here automatically.')}
+                className="min-h-[350px] border-0 bg-transparent"
+              />
             )}
+            </TabsContent>
           </CardContent>
         </Card>
+        </Tabs>
 
         {/* Right Column: Recent Activity (4 columns wide) */}
         <Card className="lg:col-span-4 flex flex-col rounded-xl bg-card border border-border shadow-xs">
@@ -580,12 +630,24 @@ const Dashboard = () => {
                   </div>
                 ))}
               </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center h-full min-h-[350px] text-muted-foreground p-6">
-                <ArrowUpFromLine className="w-10 h-10 mb-3 opacity-30 stroke-1" />
-                <p className="text-sm font-semibold">{t('dashboard.noRecentActivity', 'No recent activity')}</p>
-                <p className="text-xs mt-1 text-center">{t('dashboard.noRecentActivityDesc', 'When withdrawals occur, recent activity will show here.')}</p>
+            ) : fetchError ? (
+              <div className="p-4">
+                <DataStateBanner
+                  state="error"
+                  title={t('common.errorLoadData')}
+                  description={fetchError.message || undefined}
+                  onRetry={() => fetchDashboardData(false)}
+                  retryLabel={t('common.retry')}
+                />
               </div>
+            ) : (
+              <DataStateBanner
+                state="empty"
+                icon={ArrowUpFromLine}
+                title={t('dashboard.noRecentActivity', 'No recent activity')}
+                description={t('dashboard.noRecentActivityDesc', 'When withdrawals occur, recent activity will show here.')}
+                className="min-h-[350px] border-0 bg-transparent"
+              />
             )}
           </CardContent>
         </Card>

@@ -26,6 +26,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/i18n';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import DataStateBanner from '@/components/data-display/DataStateBanner';
+import DataPagination from '@/components/data-display/DataPagination';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -74,11 +78,28 @@ const Scrap = () => {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [fetchError, setFetchError] = useState(null);
 
-  // Filters
+  // Filters & Pagination
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedProjectId, setSelectedProjectId] = useState('all');
   const [selectedMethod, setSelectedMethod] = useState('all');
+  const [pageSize, setPageSize] = useState(20);
+  const [pageByTab, setPageByTab] = useState({
+    outbound_claim: 1,
+    inbound_caim: 1,
+    pending: 1,
+    disposed: 1,
+  });
+
+  useEffect(() => {
+    setPageByTab({
+      outbound_claim: 1,
+      inbound_caim: 1,
+      pending: 1,
+      disposed: 1,
+    });
+  }, [searchTerm, selectedProjectId, selectedMethod, pageSize]);
 
   const targetId = searchParams.get('id');
 
@@ -165,8 +186,10 @@ const Scrap = () => {
 
       if (error) throw error;
       setOutboundClaimItems(data || []);
+      return { ok: true };
     } catch (err) {
       console.error('Fetch outbound claims failed:', err);
+      return { ok: false, error: err };
     }
   }, []);
 
@@ -213,8 +236,10 @@ const Scrap = () => {
 
       if (error) throw error;
       setInboundCaimItems(data || []);
+      return { ok: true };
     } catch (err) {
       console.error('Fetch inbound caim items failed:', err);
+      return { ok: false, error: err };
     }
   }, []);
 
@@ -258,8 +283,10 @@ const Scrap = () => {
 
       if (error) throw error;
       setPendingItems(data || []);
+      return { ok: true };
     } catch (err) {
       console.error('Fetch pending damaged returns failed:', err);
+      return { ok: false, error: err };
     }
   }, []);
 
@@ -291,33 +318,48 @@ const Scrap = () => {
 
       if (error) throw error;
       setDisposedItems(data || []);
+      return { ok: true };
     } catch (err) {
       console.error('Fetch disposed scrap failed:', err);
+      return { ok: false, error: err };
     }
   }, []);
 
   // Load all data
   const loadData = useCallback(async () => {
     setLoading(true);
-    await Promise.all([
+    setFetchError(null);
+    const [, outboundRes, inboundRes, pendingRes, disposedRes] = await Promise.all([
       fetchProjects(),
       fetchOutboundClaims(),
       fetchInboundCaim(),
       fetchPendingDamaged(),
       fetchDisposedScrap()
     ]);
+    const firstFailure = [outboundRes, inboundRes, pendingRes, disposedRes].find((r) => r && !r.ok);
+    if (firstFailure) {
+      setFetchError(firstFailure.error?.message || t('common.error', 'Failed to load data'));
+    }
     setLoading(false);
-  }, [fetchProjects, fetchOutboundClaims, fetchInboundCaim, fetchPendingDamaged, fetchDisposedScrap]);
+  }, [fetchProjects, fetchOutboundClaims, fetchInboundCaim, fetchPendingDamaged, fetchDisposedScrap, t]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([
+    setFetchError(null);
+    const [outboundRes, inboundRes, pendingRes, disposedRes] = await Promise.all([
       fetchOutboundClaims(),
       fetchInboundCaim(),
       fetchPendingDamaged(),
       fetchDisposedScrap()
     ]);
     setRefreshing(false);
+    const firstFailure = [outboundRes, inboundRes, pendingRes, disposedRes].find((r) => r && !r.ok);
+    if (firstFailure) {
+      const msg = firstFailure.error?.message || t('common.error', 'Failed to load data');
+      setFetchError(msg);
+      toast.error(msg);
+      return;
+    }
     toast.success(t('common.dataRefreshed', 'Data refreshed'));
   };
 
@@ -442,6 +484,27 @@ const Scrap = () => {
       return matchesSearch && matchesProject && matchesMethod;
     });
   }, [disposedItems, searchTerm, selectedProjectId, selectedMethod]);
+
+  const setTabPage = useCallback((tab, nextPage) => {
+    setPageByTab((prev) => ({ ...prev, [tab]: nextPage }));
+  }, []);
+
+  const paginateList = useCallback((list, tab) => {
+    const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+    const currentPage = Math.min(Math.max(1, pageByTab[tab] || 1), totalPages);
+    const startIndex = (currentPage - 1) * pageSize;
+    return {
+      rows: list.slice(startIndex, startIndex + pageSize),
+      currentPage,
+      totalPages,
+      totalItems: list.length,
+    };
+  }, [pageByTab, pageSize]);
+
+  const outboundPage = useMemo(() => paginateList(filteredOutbound, 'outbound_claim'), [paginateList, filteredOutbound]);
+  const inboundPage = useMemo(() => paginateList(filteredInbound, 'inbound_caim'), [paginateList, filteredInbound]);
+  const pendingPage = useMemo(() => paginateList(filteredPending, 'pending'), [paginateList, filteredPending]);
+  const disposedPage = useMemo(() => paginateList(filteredDisposed, 'disposed'), [paginateList, filteredDisposed]);
 
   // Format date helper
   const formatDate = (dateString) => {
@@ -644,230 +707,304 @@ const Scrap = () => {
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex items-center gap-1.5 p-1 bg-muted/60 dark:bg-muted/30 rounded-xl w-fit border border-border/50 flex-wrap">
-        {/* Tab 1: Outbound CAIM Claims */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('outbound_claim')}
-          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer select-none ${
-            activeTab === 'outbound_claim'
-              ? 'bg-background text-foreground shadow-xs'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
-          <span>{t('scrap.outboundClaimTab', 'รอส่งเคลม CAIM')}</span>
-          {outboundClaimItems.length > 0 && (
-            <span className="px-1.5 py-0.2 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-400 text-xs font-mono font-bold">
-              {outboundClaimItems.length}
-            </span>
-          )}
-        </button>
+      {/* Canonical Radix Tabs + Search/Filter + Tab Panels */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+        <TabsList className="w-full sm:w-fit flex-wrap h-auto">
+          <TabsTrigger value="outbound_claim" className="text-xs font-semibold gap-2">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" aria-hidden="true" />
+            <span>{t('scrap.outboundClaimTab', 'รอส่งเคลม CAIM')}</span>
+            {outboundClaimItems.length > 0 && (
+              <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-400 text-xs font-mono font-bold">
+                {outboundClaimItems.length}
+              </span>
+            )}
+          </TabsTrigger>
 
-        {/* Tab 2: Inbound CAIM Confirmations */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('inbound_caim')}
-          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer select-none ${
-            activeTab === 'inbound_caim'
-              ? 'bg-background text-foreground shadow-xs'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          <PackageCheck className="w-3.5 h-3.5 text-teal-500" />
-          <span>{t('scrap.inboundCaimTab', 'ผลเคลมรอรับเข้า/ตัดจำหน่าย')}</span>
-          {inboundCaimItems.length > 0 && (
-            <span className="px-1.5 py-0.2 rounded-md bg-teal-500/15 text-teal-700 dark:text-teal-400 text-xs font-mono font-bold">
-              {inboundCaimItems.length}
-            </span>
-          )}
-        </button>
+          <TabsTrigger value="inbound_caim" className="text-xs font-semibold gap-2">
+            <PackageCheck className="w-3.5 h-3.5 text-teal-500 shrink-0" aria-hidden="true" />
+            <span>{t('scrap.inboundCaimTab', 'ผลเคลมรอรับเข้า/ตัดจำหน่าย')}</span>
+            {inboundCaimItems.length > 0 && (
+              <span className="px-1.5 py-0.5 rounded-md bg-teal-500/15 text-teal-700 dark:text-teal-400 text-xs font-mono font-bold">
+                {inboundCaimItems.length}
+              </span>
+            )}
+          </TabsTrigger>
 
-        {/* Tab 3: Pending In-house Repairs */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('pending')}
-          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer select-none ${
-            activeTab === 'pending'
-              ? 'bg-background text-foreground shadow-xs'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          <Wrench className="w-3.5 h-3.5 text-blue-500" />
-          <span>{t('scrap.pendingTab', 'ซ่อมภายในคลัง')}</span>
-          {pendingItems.length > 0 && (
-            <span className="px-1.5 py-0.2 rounded-md bg-blue-500/15 text-blue-700 dark:text-blue-400 text-xs font-mono font-bold">
-              {pendingItems.length}
-            </span>
-          )}
-        </button>
+          <TabsTrigger value="pending" className="text-xs font-semibold gap-2">
+            <Wrench className="w-3.5 h-3.5 text-blue-500 shrink-0" aria-hidden="true" />
+            <span>{t('scrap.pendingTab', 'ซ่อมภายในคลัง')}</span>
+            {pendingItems.length > 0 && (
+              <span className="px-1.5 py-0.5 rounded-md bg-blue-500/15 text-blue-700 dark:text-blue-400 text-xs font-mono font-bold">
+                {pendingItems.length}
+              </span>
+            )}
+          </TabsTrigger>
 
-        {/* Tab 4: Disposed Scrap Register */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('disposed')}
-          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer select-none ${
-            activeTab === 'disposed'
-              ? 'bg-background text-foreground shadow-xs'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          <PackageX className="w-3.5 h-3.5 text-rose-500" />
-          <span>{t('scrap.disposedTab', 'ทะเบียนของเสีย')}</span>
-          {disposedItems.length > 0 && (
-            <span className="px-1.5 py-0.2 rounded-md bg-rose-500/15 text-rose-700 dark:text-rose-400 text-xs font-mono font-bold">
-              {disposedItems.length}
-            </span>
-          )}
-        </button>
-      </div>
+          <TabsTrigger value="disposed" className="text-xs font-semibold gap-2">
+            <PackageX className="w-3.5 h-3.5 text-rose-500 shrink-0" aria-hidden="true" />
+            <span>{t('scrap.disposedTab', 'ทะเบียนของเสีย')}</span>
+            {disposedItems.length > 0 && (
+              <span className="px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-700 dark:text-rose-400 text-xs font-mono font-bold">
+                {disposedItems.length}
+              </span>
+            )}
+          </TabsTrigger>
+        </TabsList>
 
-      {/* Search & Filter Bar */}
-      <div className="flex flex-col md:flex-row gap-3 bg-card border border-border/60 rounded-xl p-3 shadow-2xs">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder={t('scrap.searchPlaceholder')}
-            className="pl-9 h-9 text-xs bg-background"
-          />
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-1.5 min-w-[180px]">
-            <Filter className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-            <select
-              value={selectedProjectId}
-              onChange={(e) => setSelectedProjectId(e.target.value)}
-              className="w-full h-9 px-2 text-xs rounded-md border border-input bg-background focus:outline-none focus:ring-1 focus:ring-ring"
-            >
-              <option value="all">{t('scrap.filterProject')}</option>
-              {projects.map((proj) => (
-                <option key={proj.id} value={proj.id}>
-                  {proj.name} ({proj.project_code || proj.name})
-                </option>
-              ))}
-            </select>
+        {/* Search & Filter Bar */}
+        <div className="flex flex-col md:flex-row gap-3 bg-card border border-border/60 rounded-xl p-3 shadow-2xs">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+            <Input
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder={t('scrap.searchPlaceholder')}
+              aria-label={t('scrap.searchPlaceholder')}
+              className="pl-9 h-9 text-xs bg-background"
+            />
           </div>
 
-          {activeTab === 'disposed' && (
-            <div className="min-w-[160px]">
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5 min-w-[180px] flex-1 sm:flex-none">
+              <Filter className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
               <select
-                value={selectedMethod}
-                onChange={(e) => setSelectedMethod(e.target.value)}
+                value={selectedProjectId}
+                onChange={(e) => setSelectedProjectId(e.target.value)}
+                aria-label={t('scrap.filterProject')}
                 className="w-full h-9 px-2 text-xs rounded-md border border-input bg-background focus:outline-none focus:ring-1 focus:ring-ring"
               >
-                <option value="all">{t('scrap.filterMethod')}</option>
-                <option value="parts_harvest">{t('scrap.disposalHarvest')}</option>
-                <option value="electronic_waste">{t('scrap.disposalElectronic')}</option>
-                <option value="recycle">{t('scrap.disposalRecycle')}</option>
-                <option value="dispose">{t('scrap.disposalDispose')}</option>
+                <option value="all">{t('scrap.filterProject')}</option>
+                {projects.map((proj) => (
+                  <option key={proj.id} value={proj.id}>
+                    {proj.name} ({proj.project_code || proj.name})
+                  </option>
+                ))}
               </select>
             </div>
-          )}
-        </div>
-      </div>
 
-      {/* Content Area */}
-      {loading ? (
-        <div className="py-20 flex flex-col items-center justify-center gap-3 bg-card border border-border/60 rounded-xl">
-          <Loader2 className="w-8 h-8 text-primary animate-spin" />
-          <p className="text-xs text-muted-foreground">{t('scrap.loading', 'Loading...')}</p>
+            {activeTab === 'disposed' && (
+              <div className="min-w-[160px] flex-1 sm:flex-none">
+                <select
+                  value={selectedMethod}
+                  onChange={(e) => setSelectedMethod(e.target.value)}
+                  aria-label={t('scrap.filterMethod')}
+                  className="w-full h-9 px-2 text-xs rounded-md border border-input bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                >
+                  <option value="all">{t('scrap.filterMethod')}</option>
+                  <option value="parts_harvest">{t('scrap.disposalHarvest')}</option>
+                  <option value="electronic_waste">{t('scrap.disposalElectronic')}</option>
+                  <option value="recycle">{t('scrap.disposalRecycle')}</option>
+                  <option value="dispose">{t('scrap.disposalDispose')}</option>
+                </select>
+              </div>
+            )}
+          </div>
         </div>
-      ) : activeTab === 'outbound_claim' ? (
-        /* Tab 1: Outbound CAIM Claims */
-        <div className="bg-card border border-border/60 rounded-xl shadow-2xs overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-border/60 bg-muted/40 text-muted-foreground font-semibold">
-                  <th className="py-3 px-4">{t('scrap.orderNumber')}</th>
-                  <th className="py-3 px-4">{t('scrap.itemName')}</th>
-                  <th className="py-3 px-4">{t('scrap.serialNumber')}</th>
-                  <th className="py-3 px-4">{t('scrap.condition')}</th>
-                  <th className="py-3 px-4">{t('scrap.quantity')}</th>
-                  <th className="py-3 px-4">{t('scrap.project')}</th>
-                  <th className="py-3 px-4">{t('scrap.damagedDate')}</th>
-                  <th className="py-3 px-4">{t('scrap.damageNotes')}</th>
-                  <th className="py-3 px-4 text-right">{t('common.actions') || 'Action'}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/40">
-                {filteredOutbound.length === 0 ? (
-                  <tr>
-                    <td colSpan={9} className="py-12 text-center text-muted-foreground">
-                      <div className="flex flex-col items-center justify-center gap-2">
-                        <CheckCircle2 className="w-8 h-8 text-emerald-500/60" />
-                        <p className="text-xs font-medium">{t('scrap.noOutboundItems')}</p>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  filteredOutbound.map((log) => {
-                    const itemName = log.checkout_items?.items?.name || '-';
-                    const itemUnit = log.checkout_items?.items?.unit || '';
-                    const itemSerial = resolveDefectiveSerial(log);
-                    const orderNumber = log.checkout_orders?.order_number || '-';
-                    const borrowerName = log.checkout_orders?.borrower_name || '';
-                    const projectName = log.destination_project?.name || log.checkout_orders?.projects?.name || '-';
-                    const hasSerial = Boolean(itemSerial && itemSerial.trim());
 
-                    return (
-                      <tr key={log.id} className="hover:bg-muted/30 transition-colors">
-                        <td className="py-3 px-4 font-mono font-medium text-foreground">
-                          <div>
-                            <span>{orderNumber}</span>
-                            {borrowerName && (
-                              <div className="text-xs text-muted-foreground">{borrowerName}</div>
-                            )}
+        {/* Content Area */}
+        {loading ? (
+          <DataStateBanner
+            state="loading"
+            title={t('scrap.loading', 'Loading...')}
+            skeletonRows={6}
+          />
+        ) : fetchError ? (
+          <DataStateBanner
+            state="error"
+            title={t('common.error', 'Error')}
+            description={fetchError}
+            onRetry={loadData}
+          />
+        ) : (
+          <>
+            {/* Tab 1: Outbound CAIM Claims */}
+            <TabsContent value="outbound_claim" className="mt-0 space-y-3">
+              {outboundPage.totalItems === 0 ? (
+                <DataStateBanner
+                  state="empty"
+                  icon={CheckCircle2}
+                  title={t('scrap.noOutboundItems')}
+                />
+              ) : (
+                <>
+                  {/* Desktop Table */}
+                  <div className="hidden md:block bg-card border border-border/60 rounded-xl shadow-2xs overflow-hidden">
+                    <Table className="text-xs">
+                      <TableHeader className="bg-muted/40">
+                        <TableRow className="hover:bg-transparent">
+                          <TableHead>{t('scrap.orderNumber')}</TableHead>
+                          <TableHead>{t('scrap.itemName')}</TableHead>
+                          <TableHead>{t('scrap.serialNumber')}</TableHead>
+                          <TableHead>{t('scrap.condition')}</TableHead>
+                          <TableHead>{t('scrap.quantity')}</TableHead>
+                          <TableHead>{t('scrap.project')}</TableHead>
+                          <TableHead>{t('scrap.damagedDate')}</TableHead>
+                          <TableHead>{t('scrap.damageNotes')}</TableHead>
+                          <TableHead className="text-right">{t('common.actions') || 'Action'}</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {outboundPage.rows.map((log) => {
+                          const itemName = log.checkout_items?.items?.name || '-';
+                          const itemUnit = log.checkout_items?.items?.unit || '';
+                          const itemSerial = resolveDefectiveSerial(log);
+                          const orderNumber = log.checkout_orders?.order_number || '-';
+                          const borrowerName = log.checkout_orders?.borrower_name || '';
+                          const projectName = log.destination_project?.name || log.checkout_orders?.projects?.name || '-';
+                          const hasSerial = Boolean(itemSerial && itemSerial.trim());
+
+                          return (
+                            <TableRow key={log.id}>
+                              <TableCell className="font-mono font-medium text-foreground">
+                                <div>
+                                  <span>{orderNumber}</span>
+                                  {borrowerName && (
+                                    <div className="text-xs text-muted-foreground font-sans">{borrowerName}</div>
+                                  )}
+                                </div>
+                              </TableCell>
+                              <TableCell className="font-medium text-foreground">{itemName}</TableCell>
+                              <TableCell className="font-mono text-xs">
+                                {hasSerial ? (
+                                  <span className="px-1.5 py-0.5 rounded bg-muted text-foreground border border-border/50">
+                                    {itemSerial}
+                                  </span>
+                                ) : (
+                                  <span className="text-rose-500 italic text-[11px]">ยังไม่มี S/N</span>
+                                )}
+                              </TableCell>
+                              <TableCell>{renderConditionBadge(log.item_condition)}</TableCell>
+                              <TableCell className="font-semibold">{log.returned_quantity} {itemUnit}</TableCell>
+                              <TableCell className="text-muted-foreground">{projectName}</TableCell>
+                              <TableCell className="text-muted-foreground">{formatDate(log.returned_at)}</TableCell>
+                              <TableCell className="max-w-xs truncate text-muted-foreground" title={log.damage_notes || ''}>
+                                {log.damage_notes || '-'}
+                              </TableCell>
+                              <TableCell className="text-right">
+                                <div className="flex items-center justify-end gap-1.5">
+                                  {!hasSerial && canEditSerial && (
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => handleOpenEditSerialModal(log)}
+                                      className="h-7 px-2 text-[11px] gap-1 border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 cursor-pointer"
+                                    >
+                                      <Hash className="w-3 h-3" aria-hidden="true" />
+                                      <span>{t('scrap.specifySerial', 'ระบุ S/N')}</span>
+                                    </Button>
+                                  )}
+
+                                  {canResolveRepair && (
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="outline"
+                                      disabled={sendingRepairId === log.id}
+                                      onClick={() => setRepairConfirmLog(log)}
+                                      className="h-7 px-2 text-[11px] gap-1 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 cursor-pointer disabled:opacity-50"
+                                      title={t('scrap.sendToInternalRepairTitle', 'ส่งเข้าคิวซ่อมภายในคลัง')}
+                                    >
+                                      {sendingRepairId === log.id ? (
+                                        <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
+                                      ) : (
+                                        <Wrench className="w-3 h-3" aria-hidden="true" />
+                                      )}
+                                      <span>{t('scrap.sendToInternalRepairAction', 'ส่งซ่อมภายใน')}</span>
+                                    </Button>
+                                  )}
+
+                                  {canSendClaim ? (
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      disabled={!hasSerial}
+                                      onClick={() => handleOpenClaimSubmitModal(log)}
+                                      className="h-7 px-2.5 text-[11px] gap-1 font-semibold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-2xs"
+                                    >
+                                      <Send className="w-3 h-3" aria-hidden="true" />
+                                      <span>{t('scrap.sendCaimAction')}</span>
+                                    </Button>
+                                  ) : (
+                                    <span className="text-xs text-muted-foreground italic">
+                                      {t('common.viewOnly', 'View only')}
+                                    </span>
+                                  )}
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+
+                  {/* Mobile Card List */}
+                  <div className="md:hidden space-y-3">
+                    {outboundPage.rows.map((log) => {
+                      const itemName = log.checkout_items?.items?.name || '-';
+                      const itemUnit = log.checkout_items?.items?.unit || '';
+                      const itemSerial = resolveDefectiveSerial(log);
+                      const orderNumber = log.checkout_orders?.order_number || '-';
+                      const borrowerName = log.checkout_orders?.borrower_name || '';
+                      const projectName = log.destination_project?.name || log.checkout_orders?.projects?.name || '-';
+                      const hasSerial = Boolean(itemSerial && itemSerial.trim());
+
+                      return (
+                        <div key={log.id} className="rounded-xl border border-border/70 bg-card p-4 space-y-3 shadow-2xs text-xs">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="font-semibold text-sm text-foreground break-words">{itemName}</p>
+                              <p className="font-mono text-muted-foreground mt-0.5">
+                                {orderNumber}{borrowerName ? ` · ${borrowerName}` : ''}
+                              </p>
+                            </div>
+                            <div className="shrink-0">{renderConditionBadge(log.item_condition)}</div>
                           </div>
-                        </td>
-                        <td className="py-3 px-4 font-medium text-foreground">
-                          {itemName}
-                        </td>
-                        <td className="py-3 px-4 font-mono text-xs">
-                          {hasSerial ? (
-                            <span className="px-1.5 py-0.5 rounded bg-muted text-foreground border border-border/50">
-                              {itemSerial}
-                            </span>
-                          ) : (
-                            <span className="text-rose-500 italic text-[11px]">
-                              ยังไม่มี S/N
-                            </span>
+
+                          <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2.5">
+                            <div>
+                              <span className="text-[11px] text-muted-foreground block">{t('scrap.serialNumber')}</span>
+                              {hasSerial ? (
+                                <span className="font-mono font-medium text-foreground break-all">{itemSerial}</span>
+                              ) : (
+                                <span className="text-rose-500 italic">ยังไม่มี S/N</span>
+                              )}
+                            </div>
+                            <div>
+                              <span className="text-[11px] text-muted-foreground block">{t('scrap.quantity')}</span>
+                              <span className="font-semibold text-foreground">{log.returned_quantity} {itemUnit}</span>
+                            </div>
+                            <div className="min-w-0">
+                              <span className="text-[11px] text-muted-foreground block">{t('scrap.project')}</span>
+                              <span className="text-foreground break-words">{projectName}</span>
+                            </div>
+                            <div>
+                              <span className="text-[11px] text-muted-foreground block">{t('scrap.damagedDate')}</span>
+                              <span className="text-foreground">{formatDate(log.returned_at)}</span>
+                            </div>
+                          </div>
+
+                          {log.damage_notes && (
+                            <p className="text-muted-foreground break-words">
+                              <span className="font-medium text-foreground">{t('scrap.damageNotes')}: </span>
+                              {log.damage_notes}
+                            </p>
                           )}
-                        </td>
-                        <td className="py-3 px-4">
-                          {renderConditionBadge(log.item_condition)}
-                        </td>
-                        <td className="py-3 px-4 font-semibold">
-                          {log.returned_quantity} {itemUnit}
-                        </td>
-                        <td className="py-3 px-4 text-muted-foreground">
-                          {projectName}
-                        </td>
-                        <td className="py-3 px-4 text-muted-foreground">
-                          {formatDate(log.returned_at)}
-                        </td>
-                        <td className="py-3 px-4 max-w-xs truncate text-muted-foreground" title={log.damage_notes || ''}>
-                          {log.damage_notes || '-'}
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
+
+                          <div className="flex flex-wrap gap-2 pt-1">
                             {!hasSerial && canEditSerial && (
                               <Button
                                 type="button"
                                 size="sm"
                                 variant="outline"
                                 onClick={() => handleOpenEditSerialModal(log)}
-                                className="h-7 px-2 text-[11px] gap-1 border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 cursor-pointer"
+                                className="min-h-[44px] flex-1 text-xs gap-1 border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 cursor-pointer"
                               >
-                                <Hash className="w-3 h-3" />
-                                <span>ระบุ S/N</span>
+                                <Hash className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>{t('scrap.specifySerial', 'ระบุ S/N')}</span>
                               </Button>
                             )}
-
                             {canResolveRepair && (
                               <Button
                                 type="button"
@@ -875,270 +1012,482 @@ const Scrap = () => {
                                 variant="outline"
                                 disabled={sendingRepairId === log.id}
                                 onClick={() => setRepairConfirmLog(log)}
-                                className="h-7 px-2 text-[11px] gap-1 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 cursor-pointer disabled:opacity-50"
-                                title={t('scrap.sendToInternalRepairTitle', 'ส่งเข้าคิวซ่อมภายในคลัง')}
+                                className="min-h-[44px] flex-1 text-xs gap-1 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 cursor-pointer"
                               >
                                 {sendingRepairId === log.id ? (
-                                  <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                                 ) : (
-                                  <Wrench className="w-3 h-3" aria-hidden="true" />
+                                  <Wrench className="w-3.5 h-3.5" aria-hidden="true" />
                                 )}
                                 <span>{t('scrap.sendToInternalRepairAction', 'ส่งซ่อมภายใน')}</span>
                               </Button>
                             )}
-
                             {canSendClaim ? (
                               <Button
                                 type="button"
                                 size="sm"
                                 disabled={!hasSerial}
                                 onClick={() => handleOpenClaimSubmitModal(log)}
-                                className="h-7 px-2.5 text-[11px] gap-1 font-semibold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-2xs"
+                                className="min-h-[44px] w-full text-xs gap-1.5 font-semibold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
                               >
-                                <Send className="w-3 h-3" />
+                                <Send className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>{t('scrap.sendCaimAction')}</span>
                               </Button>
                             ) : (
-                              <span className="text-xs text-muted-foreground italic">
-                                {t('common.viewOnly', 'View only')}
-                              </span>
+                              <span className="text-xs text-muted-foreground italic">{t('common.viewOnly', 'View only')}</span>
                             )}
                           </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ) : activeTab === 'inbound_caim' ? (
-        /* Tab 2: Inbound CAIM Results */
-        <div className="bg-card border border-border/60 rounded-xl shadow-2xs overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-border/60 bg-muted/40 text-muted-foreground font-semibold">
-                  <th className="py-3 px-4">{t('scrap.caimTicket')}</th>
-                  <th className="py-3 px-4">{t('scrap.orderNumber')}</th>
-                  <th className="py-3 px-4">{t('scrap.itemName')}</th>
-                  <th className="py-3 px-4">{t('scrap.serialNumber')}</th>
-                  <th className="py-3 px-4">{t('scrap.caimResult')}</th>
-                  <th className="py-3 px-4">{t('scrap.project')}</th>
-                  <th className="py-3 px-4">วันที่ปิดเคส</th>
-                  <th className="py-3 px-4">หมายเหตุจาก CAIM</th>
-                  <th className="py-3 px-4 text-right">{t('common.actions') || 'Action'}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/40">
-                {filteredInbound.length === 0 ? (
-                  <tr>
-                    <td colSpan={9} className="py-12 text-center text-muted-foreground">
-                      <div className="flex flex-col items-center justify-center gap-2">
-                        <CheckCircle2 className="w-8 h-8 text-emerald-500/60" />
-                        <p className="text-xs font-medium">{t('scrap.noInboundItems')}</p>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  filteredInbound.map((log) => {
-                    const itemName = log.checkout_items?.items?.name || '-';
-                    const payload = log.caim_inbound_payload || {};
-                    const serialNo = payload.newSerialNo || payload.replacedNewSerialNo || payload.serialNo || formatDefectiveSerial(log);
-                    const orderNumber = log.checkout_orders?.order_number || '-';
-                    const projectName = log.destination_project?.name || log.checkout_orders?.projects?.name || '-';
-                    const repairResult = log.caim_repair_result || '';
-                    const isRestoration = repairResult === 'repaired' || repairResult === 'replaced_new';
-                    const ticketId = log.caim_ticket_id || payload.ticketId || '-';
-                    const fallbackTicketUrl = `https://claims-nu-taupe.vercel.app/tickets?search=${encodeURIComponent(ticketId)}`;
-                    const safeTicketUrl = getSafeExternalUrl(log.caim_ticket_url, fallbackTicketUrl);
+                        </div>
+                      );
+                    })}
+                  </div>
 
-                    return (
-                      <tr key={log.id} className="hover:bg-muted/30 transition-colors">
-                        <td className="py-3 px-4 font-mono font-bold">
-                          {safeTicketUrl ? (
-                            <a
-                              href={safeTicketUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline"
-                            >
-                              <span>{ticketId}</span>
-                              <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                            </a>
-                          ) : (
-                            <span>{ticketId}</span>
-                          )}
-                        </td>
-                        <td className="py-3 px-4 font-mono text-muted-foreground">
-                          {orderNumber}
-                        </td>
-                        <td className="py-3 px-4 font-medium text-foreground">
-                          {itemName}
-                        </td>
-                        <td className="py-3 px-4 font-mono text-xs">
-                          <span className="px-1.5 py-0.5 rounded bg-muted text-foreground border border-border/50">
-                            {serialNo}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4">
-                          <span
-                            className={`px-2 py-0.5 rounded-full font-semibold text-[11px] border ${
-                              repairResult === 'repaired'
-                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                                : repairResult === 'replaced_new'
-                                ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30'
-                                : repairResult === 'rejected'
-                                ? 'bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/30'
-                                : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
-                            }`}
-                          >
-                            {repairResult === 'repaired'
-                              ? t('scrap.caimResultRepaired')
-                              : repairResult === 'replaced_new'
-                              ? t('scrap.caimResultReplaced')
-                              : repairResult === 'rejected'
-                              ? t('scrap.caimResultRejected', 'ปฏิเสธเคลม')
-                              : t('scrap.caimResultUnrepairable')}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-muted-foreground">
-                          {projectName}
-                        </td>
-                        <td className="py-3 px-4 text-muted-foreground">
-                          {formatDate(log.caim_closed_at)}
-                        </td>
-                        <td className="py-3 px-4 max-w-xs truncate text-muted-foreground" title={payload.technicianNotes || payload.notes || ''}>
-                          {payload.technicianNotes || payload.notes || '-'}
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          {canConfirmInbound ? (
-                            <Button
-                              type="button"
-                              size="sm"
-                              onClick={() => handleOpenInboundConfirmModal(log)}
-                              className={`h-7 px-2.5 text-[11px] gap-1 font-semibold text-white cursor-pointer shadow-2xs ${
-                                isRestoration
-                                  ? 'bg-emerald-600 hover:bg-emerald-700'
+                  <DataPagination
+                    currentPage={outboundPage.currentPage}
+                    totalPages={outboundPage.totalPages}
+                    totalItems={outboundPage.totalItems}
+                    pageSize={pageSize}
+                    onPageChange={(page) => setTabPage('outbound_claim', page)}
+                    onPageSizeChange={setPageSize}
+                  />
+                </>
+              )}
+            </TabsContent>
+
+            {/* Tab 2: Inbound CAIM Results */}
+            <TabsContent value="inbound_caim" className="mt-0 space-y-3">
+              {inboundPage.totalItems === 0 ? (
+                <DataStateBanner
+                  state="empty"
+                  icon={CheckCircle2}
+                  title={t('scrap.noInboundItems')}
+                />
+              ) : (
+                <>
+                  {/* Desktop Table */}
+                  <div className="hidden md:block bg-card border border-border/60 rounded-xl shadow-2xs overflow-hidden">
+                    <Table className="text-xs">
+                      <TableHeader className="bg-muted/40">
+                        <TableRow className="hover:bg-transparent">
+                          <TableHead>{t('scrap.caimTicket')}</TableHead>
+                          <TableHead>{t('scrap.orderNumber')}</TableHead>
+                          <TableHead>{t('scrap.itemName')}</TableHead>
+                          <TableHead>{t('scrap.serialNumber')}</TableHead>
+                          <TableHead>{t('scrap.caimResult')}</TableHead>
+                          <TableHead>{t('scrap.project')}</TableHead>
+                          <TableHead>วันที่ปิดเคส</TableHead>
+                          <TableHead>หมายเหตุจาก CAIM</TableHead>
+                          <TableHead className="text-right">{t('common.actions') || 'Action'}</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {inboundPage.rows.map((log) => {
+                          const itemName = log.checkout_items?.items?.name || '-';
+                          const payload = log.caim_inbound_payload || {};
+                          const serialNo = payload.newSerialNo || payload.replacedNewSerialNo || payload.serialNo || formatDefectiveSerial(log);
+                          const orderNumber = log.checkout_orders?.order_number || '-';
+                          const projectName = log.destination_project?.name || log.checkout_orders?.projects?.name || '-';
+                          const repairResult = log.caim_repair_result || '';
+                          const isRestoration = repairResult === 'repaired' || repairResult === 'replaced_new';
+                          const ticketId = log.caim_ticket_id || payload.ticketId || '-';
+                          const fallbackTicketUrl = `https://claims-nu-taupe.vercel.app/tickets?search=${encodeURIComponent(ticketId)}`;
+                          const safeTicketUrl = getSafeExternalUrl(log.caim_ticket_url, fallbackTicketUrl);
+
+                          return (
+                            <TableRow key={log.id}>
+                              <TableCell className="font-mono font-bold">
+                                {safeTicketUrl ? (
+                                  <a
+                                    href={safeTicketUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline"
+                                  >
+                                    <span>{ticketId}</span>
+                                    <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                                  </a>
+                                ) : (
+                                  <span>{ticketId}</span>
+                                )}
+                              </TableCell>
+                              <TableCell className="font-mono text-muted-foreground">{orderNumber}</TableCell>
+                              <TableCell className="font-medium text-foreground">{itemName}</TableCell>
+                              <TableCell className="font-mono text-xs">
+                                <span className="px-1.5 py-0.5 rounded bg-muted text-foreground border border-border/50">
+                                  {serialNo}
+                                </span>
+                              </TableCell>
+                              <TableCell>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full font-semibold text-[11px] border ${
+                                    repairResult === 'repaired'
+                                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                                      : repairResult === 'replaced_new'
+                                      ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30'
+                                      : repairResult === 'rejected'
+                                      ? 'bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/30'
+                                      : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
+                                  }`}
+                                >
+                                  {repairResult === 'repaired'
+                                    ? t('scrap.caimResultRepaired')
+                                    : repairResult === 'replaced_new'
+                                    ? t('scrap.caimResultReplaced')
+                                    : repairResult === 'rejected'
+                                    ? t('scrap.caimResultRejected', 'ปฏิเสธเคลม')
+                                    : t('scrap.caimResultUnrepairable')}
+                                </span>
+                              </TableCell>
+                              <TableCell className="text-muted-foreground">{projectName}</TableCell>
+                              <TableCell className="text-muted-foreground">{formatDate(log.caim_closed_at)}</TableCell>
+                              <TableCell className="max-w-xs truncate text-muted-foreground" title={payload.technicianNotes || payload.notes || ''}>
+                                {payload.technicianNotes || payload.notes || '-'}
+                              </TableCell>
+                              <TableCell className="text-right">
+                                {canConfirmInbound ? (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    onClick={() => handleOpenInboundConfirmModal(log)}
+                                    className={`h-7 px-2.5 text-[11px] gap-1 font-semibold text-white cursor-pointer shadow-2xs ${
+                                      isRestoration
+                                        ? 'bg-emerald-600 hover:bg-emerald-700'
+                                        : repairResult === 'rejected'
+                                        ? 'bg-red-600 hover:bg-red-700'
+                                        : 'bg-rose-600 hover:bg-rose-700'
+                                    }`}
+                                  >
+                                    {isRestoration ? (
+                                      <>
+                                        <PackageCheck className="w-3 h-3" aria-hidden="true" />
+                                        <span>{t('scrap.confirmStockInAction')}</span>
+                                      </>
+                                    ) : repairResult === 'rejected' ? (
+                                      <>
+                                        <AlertCircle className="w-3 h-3" aria-hidden="true" />
+                                        <span>{t('scrap.manageRejectedAction', 'จัดการรายการ')}</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <PackageX className="w-3 h-3" aria-hidden="true" />
+                                        <span>{t('scrap.confirmScrapAction')}</span>
+                                      </>
+                                    )}
+                                  </Button>
+                                ) : (
+                                  <span className="text-xs text-muted-foreground italic">
+                                    {t('common.viewOnly', 'View only')}
+                                  </span>
+                                )}
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+
+                  {/* Mobile Card List */}
+                  <div className="md:hidden space-y-3">
+                    {inboundPage.rows.map((log) => {
+                      const itemName = log.checkout_items?.items?.name || '-';
+                      const payload = log.caim_inbound_payload || {};
+                      const serialNo = payload.newSerialNo || payload.replacedNewSerialNo || payload.serialNo || formatDefectiveSerial(log);
+                      const orderNumber = log.checkout_orders?.order_number || '-';
+                      const projectName = log.destination_project?.name || log.checkout_orders?.projects?.name || '-';
+                      const repairResult = log.caim_repair_result || '';
+                      const isRestoration = repairResult === 'repaired' || repairResult === 'replaced_new';
+                      const ticketId = log.caim_ticket_id || payload.ticketId || '-';
+                      const fallbackTicketUrl = `https://claims-nu-taupe.vercel.app/tickets?search=${encodeURIComponent(ticketId)}`;
+                      const safeTicketUrl = getSafeExternalUrl(log.caim_ticket_url, fallbackTicketUrl);
+                      const caimNotes = payload.technicianNotes || payload.notes || '';
+
+                      return (
+                        <div key={log.id} className="rounded-xl border border-border/70 bg-card p-4 space-y-3 shadow-2xs text-xs">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="font-semibold text-sm text-foreground break-words">{itemName}</p>
+                              <div className="flex items-center gap-2 flex-wrap mt-0.5 font-mono">
+                                {safeTicketUrl ? (
+                                  <a
+                                    href={safeTicketUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 font-bold text-blue-600 dark:text-blue-400 hover:underline"
+                                  >
+                                    <span>{ticketId}</span>
+                                    <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                                  </a>
+                                ) : (
+                                  <span className="font-bold">{ticketId}</span>
+                                )}
+                                <span className="text-muted-foreground">· {orderNumber}</span>
+                              </div>
+                            </div>
+                            <span
+                              className={`shrink-0 px-2 py-0.5 rounded-full font-semibold text-[11px] border ${
+                                repairResult === 'repaired'
+                                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                                  : repairResult === 'replaced_new'
+                                  ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30'
                                   : repairResult === 'rejected'
-                                  ? 'bg-red-600 hover:bg-red-700'
-                                  : 'bg-rose-600 hover:bg-rose-700'
+                                  ? 'bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/30'
+                                  : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
                               }`}
                             >
-                              {isRestoration ? (
-                                <>
-                                  <PackageCheck className="w-3 h-3" />
-                                  <span>{t('scrap.confirmStockInAction')}</span>
-                                </>
-                              ) : repairResult === 'rejected' ? (
-                                <>
-                                  <AlertCircle className="w-3 h-3" />
-                                  <span>{t('scrap.manageRejectedAction', 'จัดการรายการ')}</span>
-                                </>
-                              ) : (
-                                <>
-                                  <PackageX className="w-3 h-3" />
-                                  <span>{t('scrap.confirmScrapAction')}</span>
-                                </>
-                              )}
-                            </Button>
-                          ) : (
-                            <span className="text-xs text-muted-foreground italic">
-                              {t('common.viewOnly', 'View only')}
+                              {repairResult === 'repaired'
+                                ? t('scrap.caimResultRepaired')
+                                : repairResult === 'replaced_new'
+                                ? t('scrap.caimResultReplaced')
+                                : repairResult === 'rejected'
+                                ? t('scrap.caimResultRejected', 'ปฏิเสธเคลม')
+                                : t('scrap.caimResultUnrepairable')}
                             </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ) : activeTab === 'pending' ? (
-        /* Tab 3: In-House Pending Repairs */
-        <div className="bg-card border border-border/60 rounded-xl shadow-2xs overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-border/60 bg-muted/40 text-muted-foreground font-semibold">
-                  <th className="py-3 px-4">{t('scrap.orderNumber')}</th>
-                  <th className="py-3 px-4">{t('scrap.itemName')}</th>
-                  <th className="py-3 px-4">{t('scrap.serialNumber')}</th>
-                  <th className="py-3 px-4">{t('scrap.quantity')}</th>
-                  <th className="py-3 px-4">{t('scrap.project')}</th>
-                  <th className="py-3 px-4">{t('scrap.damagedDate')}</th>
-                  <th className="py-3 px-4">{t('scrap.damageNotes')}</th>
-                  <th className="py-3 px-4 text-right">{t('common.actions') || 'Action'}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/40">
-                {filteredPending.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="py-12 text-center text-muted-foreground">
-                      <div className="flex flex-col items-center justify-center gap-2">
-                        <CheckCircle2 className="w-8 h-8 text-emerald-500/60" />
-                        <p className="text-xs font-medium">{t('scrap.noPendingItems')}</p>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  filteredPending.map((log) => {
-                    const itemName = log.checkout_items?.items?.name || '-';
-                    const itemUnit = log.checkout_items?.items?.unit || '';
-                    const itemSerial = formatDefectiveSerial(log);
-                    const hasSerial = Boolean(resolveDefectiveSerial(log));
-                    const orderNumber = log.checkout_orders?.order_number || '-';
-                    const borrowerName = log.checkout_orders?.borrower_name || '';
-                    const projectName = log.destination_project?.name || log.checkout_orders?.projects?.name || '-';
+                          </div>
 
-                    return (
-                      <tr key={log.id} className="hover:bg-muted/30 transition-colors">
-                        <td className="py-3 px-4 font-mono font-medium text-foreground">
-                          <div>
-                            <span>{orderNumber}</span>
-                            {borrowerName && (
-                              <div className="text-xs text-muted-foreground">{borrowerName}</div>
+                          <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2.5">
+                            <div>
+                              <span className="text-[11px] text-muted-foreground block">{t('scrap.serialNumber')}</span>
+                              <span className="font-mono font-medium text-foreground break-all">{serialNo}</span>
+                            </div>
+                            <div>
+                              <span className="text-[11px] text-muted-foreground block">วันที่ปิดเคส</span>
+                              <span className="text-foreground">{formatDate(log.caim_closed_at)}</span>
+                            </div>
+                            <div className="col-span-2 min-w-0">
+                              <span className="text-[11px] text-muted-foreground block">{t('scrap.project')}</span>
+                              <span className="text-foreground break-words">{projectName}</span>
+                            </div>
+                          </div>
+
+                          {caimNotes && (
+                            <p className="text-muted-foreground break-words">
+                              <span className="font-medium text-foreground">หมายเหตุจาก CAIM: </span>
+                              {caimNotes}
+                            </p>
+                          )}
+
+                          <div className="pt-1">
+                            {canConfirmInbound ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                onClick={() => handleOpenInboundConfirmModal(log)}
+                                className={`min-h-[44px] w-full text-xs gap-1.5 font-semibold text-white cursor-pointer shadow-2xs ${
+                                  isRestoration
+                                    ? 'bg-emerald-600 hover:bg-emerald-700'
+                                    : repairResult === 'rejected'
+                                    ? 'bg-red-600 hover:bg-red-700'
+                                    : 'bg-rose-600 hover:bg-rose-700'
+                                }`}
+                              >
+                                {isRestoration ? (
+                                  <>
+                                    <PackageCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>{t('scrap.confirmStockInAction')}</span>
+                                  </>
+                                ) : repairResult === 'rejected' ? (
+                                  <>
+                                    <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>{t('scrap.manageRejectedAction', 'จัดการรายการ')}</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <PackageX className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>{t('scrap.confirmScrapAction')}</span>
+                                  </>
+                                )}
+                              </Button>
+                            ) : (
+                              <span className="text-xs text-muted-foreground italic">{t('common.viewOnly', 'View only')}</span>
                             )}
                           </div>
-                        </td>
-                        <td className="py-3 px-4 font-medium text-foreground">
-                          {itemName}
-                        </td>
-                        <td className="py-3 px-4 font-mono text-xs">
-                          {itemSerial !== '-' ? (
-                            <span className="px-1.5 py-0.5 rounded bg-muted text-foreground border border-border/50">
-                              {itemSerial}
-                            </span>
-                          ) : (
-                            <span className="text-muted-foreground">-</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <DataPagination
+                    currentPage={inboundPage.currentPage}
+                    totalPages={inboundPage.totalPages}
+                    totalItems={inboundPage.totalItems}
+                    pageSize={pageSize}
+                    onPageChange={(page) => setTabPage('inbound_caim', page)}
+                    onPageSizeChange={setPageSize}
+                  />
+                </>
+              )}
+            </TabsContent>
+
+            {/* Tab 3: In-House Pending Repairs */}
+            <TabsContent value="pending" className="mt-0 space-y-3">
+              {pendingPage.totalItems === 0 ? (
+                <DataStateBanner
+                  state="empty"
+                  icon={CheckCircle2}
+                  title={t('scrap.noPendingItems')}
+                />
+              ) : (
+                <>
+                  {/* Desktop Table */}
+                  <div className="hidden md:block bg-card border border-border/60 rounded-xl shadow-2xs overflow-hidden">
+                    <Table className="text-xs">
+                      <TableHeader className="bg-muted/40">
+                        <TableRow className="hover:bg-transparent">
+                          <TableHead>{t('scrap.orderNumber')}</TableHead>
+                          <TableHead>{t('scrap.itemName')}</TableHead>
+                          <TableHead>{t('scrap.serialNumber')}</TableHead>
+                          <TableHead>{t('scrap.quantity')}</TableHead>
+                          <TableHead>{t('scrap.project')}</TableHead>
+                          <TableHead>{t('scrap.damagedDate')}</TableHead>
+                          <TableHead>{t('scrap.damageNotes')}</TableHead>
+                          <TableHead className="text-right">{t('common.actions') || 'Action'}</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {pendingPage.rows.map((log) => {
+                          const itemName = log.checkout_items?.items?.name || '-';
+                          const itemUnit = log.checkout_items?.items?.unit || '';
+                          const itemSerial = formatDefectiveSerial(log);
+                          const hasSerial = Boolean(resolveDefectiveSerial(log));
+                          const orderNumber = log.checkout_orders?.order_number || '-';
+                          const borrowerName = log.checkout_orders?.borrower_name || '';
+                          const projectName = log.destination_project?.name || log.checkout_orders?.projects?.name || '-';
+
+                          return (
+                            <TableRow key={log.id}>
+                              <TableCell className="font-mono font-medium text-foreground">
+                                <div>
+                                  <span>{orderNumber}</span>
+                                  {borrowerName && (
+                                    <div className="text-xs text-muted-foreground font-sans">{borrowerName}</div>
+                                  )}
+                                </div>
+                              </TableCell>
+                              <TableCell className="font-medium text-foreground">{itemName}</TableCell>
+                              <TableCell className="font-mono text-xs">
+                                {itemSerial !== '-' ? (
+                                  <span className="px-1.5 py-0.5 rounded bg-muted text-foreground border border-border/50">
+                                    {itemSerial}
+                                  </span>
+                                ) : (
+                                  <span className="text-muted-foreground">-</span>
+                                )}
+                              </TableCell>
+                              <TableCell className="font-semibold">{log.returned_quantity} {itemUnit}</TableCell>
+                              <TableCell className="text-muted-foreground">{projectName}</TableCell>
+                              <TableCell className="text-muted-foreground">{formatDate(log.returned_at)}</TableCell>
+                              <TableCell className="max-w-xs truncate text-muted-foreground" title={log.damage_notes || ''}>
+                                {log.damage_notes || '-'}
+                              </TableCell>
+                              <TableCell className="text-right">
+                                <div className="flex items-center justify-end gap-1.5">
+                                  {!log.caim_ticket_id && !hasSerial && canEditSerial && (
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => handleOpenEditSerialModal(log)}
+                                      className="h-8 px-2 text-xs gap-1 border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 cursor-pointer"
+                                    >
+                                      <Hash className="w-3.5 h-3.5" aria-hidden="true" />
+                                      <span>{t('scrap.specifySerial', 'ระบุ S/N')}</span>
+                                    </Button>
+                                  )}
+                                  {!log.caim_ticket_id && canSendClaim && (
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="outline"
+                                      disabled={!hasSerial}
+                                      onClick={() => handleOpenClaimSubmitModal(log)}
+                                      className="h-8 px-2.5 text-xs gap-1 font-semibold border-blue-500/30 text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                      <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                                      <span>{t('scrap.sendCaimAction')}</span>
+                                    </Button>
+                                  )}
+
+                                  {canResolveRepair ? (
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      onClick={() => handleOpenRepairModal(log)}
+                                      className="h-8 px-2.5 text-xs gap-1.5 font-semibold bg-primary text-primary-foreground hover:bg-primary/90 shadow-2xs cursor-pointer"
+                                    >
+                                      <Wrench className="w-3.5 h-3.5" aria-hidden="true" />
+                                      <span>{t('scrap.resolveAction')}</span>
+                                    </Button>
+                                  ) : (
+                                    <span className="text-xs text-muted-foreground italic">
+                                      {t('common.viewOnly', 'View only')}
+                                    </span>
+                                  )}
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+
+                  {/* Mobile Card List */}
+                  <div className="md:hidden space-y-3">
+                    {pendingPage.rows.map((log) => {
+                      const itemName = log.checkout_items?.items?.name || '-';
+                      const itemUnit = log.checkout_items?.items?.unit || '';
+                      const itemSerial = formatDefectiveSerial(log);
+                      const hasSerial = Boolean(resolveDefectiveSerial(log));
+                      const orderNumber = log.checkout_orders?.order_number || '-';
+                      const borrowerName = log.checkout_orders?.borrower_name || '';
+                      const projectName = log.destination_project?.name || log.checkout_orders?.projects?.name || '-';
+
+                      return (
+                        <div key={log.id} className="rounded-xl border border-border/70 bg-card p-4 space-y-3 shadow-2xs text-xs">
+                          <div className="min-w-0">
+                            <p className="font-semibold text-sm text-foreground break-words">{itemName}</p>
+                            <p className="font-mono text-muted-foreground mt-0.5">
+                              {orderNumber}{borrowerName ? ` · ${borrowerName}` : ''}
+                            </p>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2.5">
+                            <div>
+                              <span className="text-[11px] text-muted-foreground block">{t('scrap.serialNumber')}</span>
+                              <span className="font-mono font-medium text-foreground break-all">{itemSerial}</span>
+                            </div>
+                            <div>
+                              <span className="text-[11px] text-muted-foreground block">{t('scrap.quantity')}</span>
+                              <span className="font-semibold text-foreground">{log.returned_quantity} {itemUnit}</span>
+                            </div>
+                            <div className="min-w-0">
+                              <span className="text-[11px] text-muted-foreground block">{t('scrap.project')}</span>
+                              <span className="text-foreground break-words">{projectName}</span>
+                            </div>
+                            <div>
+                              <span className="text-[11px] text-muted-foreground block">{t('scrap.damagedDate')}</span>
+                              <span className="text-foreground">{formatDate(log.returned_at)}</span>
+                            </div>
+                          </div>
+
+                          {log.damage_notes && (
+                            <p className="text-muted-foreground break-words">
+                              <span className="font-medium text-foreground">{t('scrap.damageNotes')}: </span>
+                              {log.damage_notes}
+                            </p>
                           )}
-                        </td>
-                        <td className="py-3 px-4 font-semibold">
-                          {log.returned_quantity} {itemUnit}
-                        </td>
-                        <td className="py-3 px-4 text-muted-foreground">
-                          {projectName}
-                        </td>
-                        <td className="py-3 px-4 text-muted-foreground">
-                          {formatDate(log.returned_at)}
-                        </td>
-                        <td className="py-3 px-4 max-w-xs truncate text-muted-foreground" title={log.damage_notes || ''}>
-                          {log.damage_notes || '-'}
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
+
+                          <div className="flex flex-wrap gap-2 pt-1">
                             {!log.caim_ticket_id && !hasSerial && canEditSerial && (
                               <Button
                                 type="button"
                                 size="sm"
                                 variant="outline"
                                 onClick={() => handleOpenEditSerialModal(log)}
-                                className="h-8 px-2 text-xs gap-1 border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 cursor-pointer"
+                                className="min-h-[44px] flex-1 text-xs gap-1 border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 cursor-pointer"
                               >
-                                <Hash className="w-3.5 h-3.5" />
+                                <Hash className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>{t('scrap.specifySerial', 'ระบุ S/N')}</span>
                               </Button>
                             )}
@@ -1149,117 +1498,171 @@ const Scrap = () => {
                                 variant="outline"
                                 disabled={!hasSerial}
                                 onClick={() => handleOpenClaimSubmitModal(log)}
-                                className="h-8 px-2.5 text-xs gap-1 font-semibold border-blue-500/30 text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="min-h-[44px] flex-1 text-xs gap-1 font-semibold border-blue-500/30 text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 cursor-pointer disabled:opacity-50"
                               >
-                                <Send className="w-3.5 h-3.5" />
+                                <Send className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>{t('scrap.sendCaimAction')}</span>
                               </Button>
                             )}
-
                             {canResolveRepair ? (
                               <Button
                                 type="button"
                                 size="sm"
                                 onClick={() => handleOpenRepairModal(log)}
-                                className="h-8 px-2.5 text-xs gap-1.5 font-semibold bg-primary text-primary-foreground hover:bg-primary/90 shadow-2xs cursor-pointer"
+                                className="min-h-[44px] w-full text-xs gap-1.5 font-semibold bg-primary text-primary-foreground hover:bg-primary/90 shadow-2xs cursor-pointer"
                               >
-                                <Wrench className="w-3.5 h-3.5" />
+                                <Wrench className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>{t('scrap.resolveAction')}</span>
                               </Button>
                             ) : (
-                              <span className="text-xs text-muted-foreground italic">
-                                {t('common.viewOnly', 'View only')}
-                              </span>
+                              <span className="text-xs text-muted-foreground italic">{t('common.viewOnly', 'View only')}</span>
                             )}
                           </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ) : (
-        /* Tab 4: Disposed Scrap Register */
-        <div className="bg-card border border-border/60 rounded-xl shadow-2xs overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-border/60 bg-muted/40 text-muted-foreground font-semibold">
-                  <th className="py-3 px-4">{t('scrap.disposedDate')}</th>
-                  <th className="py-3 px-4">{t('scrap.itemName')}</th>
-                  <th className="py-3 px-4">{t('scrap.serialNumber')}</th>
-                  <th className="py-3 px-4">{t('scrap.quantity')}</th>
-                  <th className="py-3 px-4">{t('scrap.project')}</th>
-                  <th className="py-3 px-4">{t('scrap.disposalMethod')}</th>
-                  <th className="py-3 px-4">{t('scrap.orderNumber')}</th>
-                  <th className="py-3 px-4">{t('scrap.damageNotes')}</th>
-                  <th className="py-3 px-4">{t('scrap.disposedBy')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/40">
-                {filteredDisposed.length === 0 ? (
-                  <tr>
-                    <td colSpan={9} className="py-12 text-center text-muted-foreground">
-                      <div className="flex flex-col items-center justify-center gap-2">
-                        <Boxes className="w-8 h-8 text-muted-foreground/40" />
-                        <p className="text-xs font-medium">{t('scrap.noDisposedItems')}</p>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  filteredDisposed.map((item) => {
-                    const itemName = item.items?.name || '-';
-                    const itemUnit = item.items?.unit || '';
-                    const orderNumber = item.checkout_orders?.order_number || (item.caim_ticket_id ? `CAIM: ${item.caim_ticket_id}` : '-');
-                    const projectName = item.projects?.name || '-';
+                        </div>
+                      );
+                    })}
+                  </div>
 
-                    return (
-                      <tr key={item.id} className="hover:bg-muted/30 transition-colors">
-                        <td className="py-3 px-4 text-muted-foreground">
-                          {formatDate(item.disposed_at)}
-                        </td>
-                        <td className="py-3 px-4 font-medium text-foreground">
-                          {itemName}
-                        </td>
-                        <td className="py-3 px-4 font-mono text-xs">
-                          {item.serial_number ? (
-                            <span className="px-1.5 py-0.5 rounded bg-muted text-foreground border border-border/50">
-                              {item.serial_number}
-                            </span>
-                          ) : (
-                            <span className="text-muted-foreground">-</span>
+                  <DataPagination
+                    currentPage={pendingPage.currentPage}
+                    totalPages={pendingPage.totalPages}
+                    totalItems={pendingPage.totalItems}
+                    pageSize={pageSize}
+                    onPageChange={(page) => setTabPage('pending', page)}
+                    onPageSizeChange={setPageSize}
+                  />
+                </>
+              )}
+            </TabsContent>
+
+            {/* Tab 4: Disposed Scrap Register */}
+            <TabsContent value="disposed" className="mt-0 space-y-3">
+              {disposedPage.totalItems === 0 ? (
+                <DataStateBanner
+                  state="empty"
+                  icon={Boxes}
+                  title={t('scrap.noDisposedItems')}
+                />
+              ) : (
+                <>
+                  {/* Desktop Table */}
+                  <div className="hidden md:block bg-card border border-border/60 rounded-xl shadow-2xs overflow-hidden">
+                    <Table className="text-xs">
+                      <TableHeader className="bg-muted/40">
+                        <TableRow className="hover:bg-transparent">
+                          <TableHead>{t('scrap.disposedDate')}</TableHead>
+                          <TableHead>{t('scrap.itemName')}</TableHead>
+                          <TableHead>{t('scrap.serialNumber')}</TableHead>
+                          <TableHead>{t('scrap.quantity')}</TableHead>
+                          <TableHead>{t('scrap.project')}</TableHead>
+                          <TableHead>{t('scrap.disposalMethod')}</TableHead>
+                          <TableHead>{t('scrap.orderNumber')}</TableHead>
+                          <TableHead>{t('scrap.damageNotes')}</TableHead>
+                          <TableHead>{t('scrap.disposedBy')}</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {disposedPage.rows.map((item) => {
+                          const itemName = item.items?.name || '-';
+                          const itemUnit = item.items?.unit || '';
+                          const orderNumber = item.checkout_orders?.order_number || (item.caim_ticket_id ? `CAIM: ${item.caim_ticket_id}` : '-');
+                          const projectName = item.projects?.name || '-';
+
+                          return (
+                            <TableRow key={item.id}>
+                              <TableCell className="text-muted-foreground">{formatDate(item.disposed_at)}</TableCell>
+                              <TableCell className="font-medium text-foreground">{itemName}</TableCell>
+                              <TableCell className="font-mono text-xs">
+                                {item.serial_number ? (
+                                  <span className="px-1.5 py-0.5 rounded bg-muted text-foreground border border-border/50">
+                                    {item.serial_number}
+                                  </span>
+                                ) : (
+                                  <span className="text-muted-foreground">-</span>
+                                )}
+                              </TableCell>
+                              <TableCell className="font-semibold">{item.quantity} {itemUnit}</TableCell>
+                              <TableCell className="text-muted-foreground">{projectName}</TableCell>
+                              <TableCell>{renderDisposalBadge(item.disposal_method)}</TableCell>
+                              <TableCell className="font-mono text-muted-foreground">{orderNumber}</TableCell>
+                              <TableCell className="max-w-xs truncate text-muted-foreground" title={item.reason || item.notes || ''}>
+                                {item.reason || item.notes || '-'}
+                              </TableCell>
+                              <TableCell className="text-muted-foreground">{item.closed_by || '-'}</TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+
+                  {/* Mobile Card List */}
+                  <div className="md:hidden space-y-3">
+                    {disposedPage.rows.map((item) => {
+                      const itemName = item.items?.name || '-';
+                      const itemUnit = item.items?.unit || '';
+                      const orderNumber = item.checkout_orders?.order_number || (item.caim_ticket_id ? `CAIM: ${item.caim_ticket_id}` : '-');
+                      const projectName = item.projects?.name || '-';
+                      const notes = item.reason || item.notes || '';
+
+                      return (
+                        <div key={item.id} className="rounded-xl border border-border/70 bg-card p-4 space-y-3 shadow-2xs text-xs">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="font-semibold text-sm text-foreground break-words">{itemName}</p>
+                              <p className="font-mono text-muted-foreground mt-0.5">{orderNumber}</p>
+                            </div>
+                            <div className="shrink-0">{renderDisposalBadge(item.disposal_method)}</div>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2.5">
+                            <div>
+                              <span className="text-[11px] text-muted-foreground block">{t('scrap.serialNumber')}</span>
+                              <span className="font-mono font-medium text-foreground break-all">{item.serial_number || '-'}</span>
+                            </div>
+                            <div>
+                              <span className="text-[11px] text-muted-foreground block">{t('scrap.quantity')}</span>
+                              <span className="font-semibold text-foreground">{item.quantity} {itemUnit}</span>
+                            </div>
+                            <div className="min-w-0">
+                              <span className="text-[11px] text-muted-foreground block">{t('scrap.project')}</span>
+                              <span className="text-foreground break-words">{projectName}</span>
+                            </div>
+                            <div>
+                              <span className="text-[11px] text-muted-foreground block">{t('scrap.disposedDate')}</span>
+                              <span className="text-foreground">{formatDate(item.disposed_at)}</span>
+                            </div>
+                            <div className="col-span-2">
+                              <span className="text-[11px] text-muted-foreground block">{t('scrap.disposedBy')}</span>
+                              <span className="text-foreground">{item.closed_by || '-'}</span>
+                            </div>
+                          </div>
+
+                          {notes && (
+                            <p className="text-muted-foreground break-words">
+                              <span className="font-medium text-foreground">{t('scrap.damageNotes')}: </span>
+                              {notes}
+                            </p>
                           )}
-                        </td>
-                        <td className="py-3 px-4 font-semibold">
-                          {item.quantity} {itemUnit}
-                        </td>
-                        <td className="py-3 px-4 text-muted-foreground">
-                          {projectName}
-                        </td>
-                        <td className="py-3 px-4">
-                          {renderDisposalBadge(item.disposal_method)}
-                        </td>
-                        <td className="py-3 px-4 font-mono text-muted-foreground">
-                          {orderNumber}
-                        </td>
-                        <td className="py-3 px-4 max-w-xs truncate text-muted-foreground" title={item.reason || item.notes || ''}>
-                          {item.reason || item.notes || '-'}
-                        </td>
-                        <td className="py-3 px-4 text-muted-foreground">
-                          {item.closed_by || '-'}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <DataPagination
+                    currentPage={disposedPage.currentPage}
+                    totalPages={disposedPage.totalPages}
+                    totalItems={disposedPage.totalItems}
+                    pageSize={pageSize}
+                    onPageChange={(page) => setTabPage('disposed', page)}
+                    onPageSizeChange={setPageSize}
+                  />
+                </>
+              )}
+            </TabsContent>
+          </>
+        )}
+      </Tabs>
 
       {/* Modal 1: Repair Resolution (In-house) */}
       {isRepairModalOpen && selectedReturnLog && (
@@ -1376,7 +1779,8 @@ const Scrap = () => {
             <AlertDialogAction
               type="button"
               disabled={Boolean(sendingRepairId)}
-              onClick={async () => {
+              onClick={async (e) => {
+                e.preventDefault();
                 const ok = await handleSendToInternalRepair(repairConfirmLog);
                 if (ok) setRepairConfirmLog(null);
               }}

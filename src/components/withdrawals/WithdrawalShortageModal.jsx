@@ -1,8 +1,8 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { AlertTriangle, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, ShieldAlert, Loader2 } from 'lucide-react';
 import { useTranslation } from '@/i18n';
 import { evaluateStockAvailability, getWarehouseLabel } from '@/lib/withdrawalStock';
 
@@ -13,7 +13,8 @@ const WithdrawalShortageModal = ({
   projects = [],
   overrideReason,
   onOverrideReasonChange,
-  onConfirmApprove
+  onConfirmApprove,
+  isProcessing = false
 }) => {
   const { t } = useTranslation();
   const shortageRows = Array.isArray(shortageData?.shortages) ? shortageData.shortages : [];
@@ -30,8 +31,12 @@ const WithdrawalShortageModal = ({
     || '-';
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-xl rounded-xl bg-card p-6 border border-border shadow-xl">
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open && !isProcessing) onClose(); }}>
+      <DialogContent
+        className="max-w-xl rounded-xl bg-card p-6 border border-border shadow-xl"
+        onEscapeKeyDown={(e) => { if (isProcessing) e.preventDefault(); }}
+        onPointerDownOutside={(e) => { if (isProcessing) e.preventDefault(); }}
+      >
         <DialogHeader className="space-y-2 border-b border-border/40 pb-3">
           <DialogTitle className="flex items-center gap-2.5 text-amber-600 dark:text-amber-400 text-base font-extrabold">
             <div className="p-2 rounded-lg bg-amber-500/15 border border-amber-500/30">
@@ -39,6 +44,9 @@ const WithdrawalShortageModal = ({
             </div>
             <span>{t('withdrawals.approveWithShortage', 'Approve with Shortage Override')}</span>
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            {t('withdrawals.shortageWarning', 'If confirmed, the system will deduct inventory up to available stock and record shortages.')}
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2 text-xs">
@@ -100,10 +108,12 @@ const WithdrawalShortageModal = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-foreground uppercase tracking-wider block">
+            <label htmlFor="withdrawal-shortage-override-reason" className="text-xs font-bold text-foreground uppercase tracking-wider block">
               {t('withdrawals.overrideReason', 'Override Reason')} <span className="text-destructive">*</span>
             </label>
             <Input
+              id="withdrawal-shortage-override-reason"
+              disabled={isProcessing}
               placeholder={t('withdrawals.overrideReasonPlaceholder', 'e.g. Issue available stock first, remaining quantity to be fulfilled later')}
               value={overrideReason}
               onChange={(e) => onOverrideReasonChange(e.target.value)}
@@ -116,6 +126,7 @@ const WithdrawalShortageModal = ({
           <Button
             type="button"
             variant="outline"
+            disabled={isProcessing}
             onClick={onClose}
             className="rounded-lg text-xs h-9 px-4 font-semibold"
           >
@@ -123,11 +134,12 @@ const WithdrawalShortageModal = ({
           </Button>
           <Button
             type="button"
-            disabled={!canOverride}
-            className="rounded-lg text-xs h-9 px-4 bg-amber-600 hover:bg-amber-700 text-white font-semibold shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={!canOverride || isProcessing}
+            className="rounded-lg text-xs h-9 px-4 bg-amber-600 hover:bg-amber-700 text-white font-semibold shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed gap-1.5"
             onClick={() => onConfirmApprove(shortageData?.orderId, true, overrideReason)}
           >
-            {t('withdrawals.confirmShortageOverride', 'Confirm Shortage Override')}
+            {isProcessing && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+            <span>{isProcessing ? t('common.processing', 'Processing...') : t('withdrawals.confirmShortageOverride', 'Confirm Shortage Override')}</span>
           </Button>
         </DialogFooter>
       </DialogContent>

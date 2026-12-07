@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -361,10 +361,25 @@ const CheckoutReturnModal = ({
     }
   };
 
+  const hasSubModalOpen = showSigModal || Boolean(previewPhotoItem);
+
   return (
     <>
-      <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="sm:max-w-165 rounded-xl bg-card p-6 border border-border shadow-xl">
+      <Dialog
+        open={isOpen && !hasSubModalOpen}
+        onOpenChange={(open) => {
+          if (!open && !submitting && !hasSubModalOpen) onClose();
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-165 rounded-xl bg-card p-6 border border-border shadow-xl"
+          onEscapeKeyDown={(e) => {
+            if (submitting) e.preventDefault();
+          }}
+          onPointerDownOutside={(e) => {
+            if (submitting) e.preventDefault();
+          }}
+        >
           <form onSubmit={handleReturnSubmit} className="space-y-4">
             <DialogHeader className="space-y-2 border-b border-border/40 pb-3">
               <div className="flex items-center gap-3">
@@ -378,6 +393,9 @@ const CheckoutReturnModal = ({
                       {order.order_number}
                     </span>
                   </DialogTitle>
+                  <DialogDescription className="sr-only">
+                    {t('checkouts.returnEquipment')} — {order.order_number}
+                  </DialogDescription>
                   <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground mt-1">
                     <span>
                       {t('checkouts.borrower')}: <strong className="text-foreground">{order.borrower_name}</strong>
@@ -886,8 +904,9 @@ const CheckoutReturnModal = ({
               <Button
                 type="button"
                 variant="outline"
+                disabled={submitting}
                 onClick={onClose}
-                className="rounded-lg h-9 px-4 text-xs font-semibold cursor-pointer"
+                className="rounded-lg h-9 px-4 text-xs font-semibold cursor-pointer disabled:opacity-50"
               >
                 {t('common.cancel')}
               </Button>
@@ -916,9 +935,9 @@ const CheckoutReturnModal = ({
             </DialogFooter>
           </form>
         </DialogContent>
-
-        <SignatureRequiredModal isOpen={showSigModal} onClose={() => setShowSigModal(false)} />
       </Dialog>
+
+      <SignatureRequiredModal isOpen={showSigModal} onClose={() => setShowSigModal(false)} />
 
       {/* Full-size Photo Preview Modal */}
       <Dialog
@@ -933,6 +952,9 @@ const CheckoutReturnModal = ({
                 {t('checkouts.returnPhotoPreviewTitle')} — {previewPhotoItem?.item_name}
               </span>
             </DialogTitle>
+            <DialogDescription className="sr-only">
+              {t('checkouts.returnPhotoPreviewTitle')}
+            </DialogDescription>
           </DialogHeader>
           {previewPhotoItem?.evidence_photo_url && (
             <div className="rounded-xl overflow-hidden border border-border bg-black/5 flex items-center justify-center max-h-[70vh]">

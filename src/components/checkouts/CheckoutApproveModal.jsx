@@ -27,13 +27,18 @@ const CheckoutApproveModal = ({
   };
 
   const handleClose = () => {
+    if (loading) return;
     setNotes('');
     onClose();
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-lg w-[95vw] p-5 sm:p-6 bg-card border border-border shadow-xl rounded-2xl max-h-[90vh] flex flex-col">
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) handleClose(); }}>
+      <DialogContent
+        className="max-w-lg w-[95vw] p-5 sm:p-6 bg-card border border-border shadow-xl rounded-2xl max-h-[90vh] flex flex-col"
+        onEscapeKeyDown={(e) => { if (loading) e.preventDefault(); }}
+        onPointerDownOutside={(e) => { if (loading) e.preventDefault(); }}
+      >
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden space-y-4">
           <DialogHeader className="space-y-1.5 shrink-0">
             <div className="flex items-center gap-2.5 text-emerald-600 dark:text-emerald-400">

@@ -103,7 +103,7 @@ export const ItemStockHistoryDialog = ({
           >
             <PackageCheck className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t('items.dialogs.stockInHistoryTab')}</span>
-            <span className="px-1.5 py-0.2 rounded-full bg-background/20 font-mono text-[10px]">
+            <span className="px-1.5 py-0.5 rounded-full bg-background/20 font-mono text-[10px]">
               {normalizedStockInEntries.length}
             </span>
           </Button>
@@ -116,7 +116,7 @@ export const ItemStockHistoryDialog = ({
           >
             <History className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t('items.dialogs.adjustmentsTab')}</span>
-            <span className="px-1.5 py-0.2 rounded-full bg-background/20 font-mono text-[10px]">
+            <span className="px-1.5 py-0.5 rounded-full bg-background/20 font-mono text-[10px]">
               {logs.length}
             </span>
           </Button>

@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useRef } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { 
@@ -374,13 +375,18 @@ const WithdrawalPosTerminal = ({
         {/* Product Catalog Display (Grid or Dense Table) */}
         <div className="w-full">
           {isLoading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-              {[...Array(8)].map((_, i) => (
-                <div key={i} className="p-4 rounded-xl bg-card border border-border space-y-3 animate-pulse">
-                  <div className="aspect-square bg-muted/60 rounded-lg" />
-                  <div className="h-3 bg-muted/60 rounded w-2/3" />
-                  <div className="h-4 bg-muted/60 rounded w-5/6" />
-                  <div className="h-3 bg-muted/60 rounded w-1/2" />
+            <div
+              role="status"
+              aria-live="polite"
+              aria-label={t('common.loading', 'Loading...')}
+              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"
+            >
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="p-4 rounded-xl bg-card border border-border space-y-3">
+                  <Skeleton className="aspect-square w-full rounded-lg" />
+                  <Skeleton className="h-3 w-2/3" />
+                  <Skeleton className="h-4 w-5/6" />
+                  <Skeleton className="h-3 w-1/2" />
                 </div>
               ))}
             </div>
