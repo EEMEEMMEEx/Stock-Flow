@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/i18n';
-import { format } from 'date-fns';
+import { formatDateTime } from '@/lib/i18n-format';
 import toast from 'react-hot-toast';
 
 // Interactive Multi-Code Tag Input Component
@@ -110,7 +110,7 @@ const ProjectCodeTagInput = ({
 
 const Projects = () => {
   const { can, profile } = useAuth();
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState(null);
@@ -837,7 +837,7 @@ const Projects = () => {
                               </p>
                             )}
                             <div className="text-[10px] text-muted-foreground/80 pl-2.5 font-mono">
-                              Created: {format(new Date(rec.created_at), 'dd/MM/yyyy HH:mm')}
+                              Created: {formatDateTime(rec.created_at, { lang })}
                             </div>
                           </div>
 
