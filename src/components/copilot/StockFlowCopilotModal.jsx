@@ -27,16 +27,7 @@ import { useTranslation } from '@/i18n';
 import {
   askStockFlowCopilot
 } from '@/lib/geminiCopilot';
-
-function isSafeExternalUrl(rawUrl) {
-  if (!rawUrl || typeof rawUrl !== 'string') return false;
-  try {
-    const parsed = new URL(rawUrl.trim());
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
-  } catch {
-    return false;
-  }
-}
+import { getSafeExternalUrl } from '@/lib/urlSafety';
 
 /**
  * Format markdown text safely into React elements
@@ -150,9 +141,10 @@ function renderInlineStyles(text) {
     } else if (first.type === 'code') {
       parts.push(<code key={key++} className="rounded bg-muted px-1 py-0.5 font-mono text-xs text-primary">{first.content}</code>);
     } else if (first.type === 'link') {
-      if (isSafeExternalUrl(first.url)) {
+      const safeUrl = getSafeExternalUrl(first.url);
+      if (safeUrl) {
         parts.push(
-          <a key={key++} href={first.url.trim()} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-medium inline-flex items-center gap-0.5">
+          <a key={key++} href={safeUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-medium inline-flex items-center gap-0.5">
             {first.text}
             <ExternalLink className="h-3 w-3 inline" />
           </a>
@@ -241,7 +233,7 @@ export default function StockFlowCopilotModal({ open, onOpenChange }) {
     if (!text || isLoading) return;
 
     setInput('');
-    const newMsg = { role: 'user', content: text, timestamp: new Date() };
+    const newMsg = { role: 'user', text, timestamp: new Date() };
     const updatedMessages = [...messages, newMsg];
     setMessages(updatedMessages);
     setIsLoading(true);
@@ -249,7 +241,7 @@ export default function StockFlowCopilotModal({ open, onOpenChange }) {
     try {
       const history = updatedMessages.map(m => ({
         role: m.role,
-        text: m.content
+        text: m.role === 'user' ? m.text : m.content
       }));
 
       const res = await askStockFlowCopilot({
@@ -380,7 +372,11 @@ export default function StockFlowCopilotModal({ open, onOpenChange }) {
                       : 'bg-muted/40 border border-border/80 text-foreground rounded-tl-xs'
                   )}
                 >
-                  {msg.isError ? (
+                  {isUser ? (
+                    <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">
+                      {msg.text}
+                    </p>
+                  ) : msg.isError ? (
                     <div className="flex items-start gap-2 text-destructive">
                       <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
                       <FormattedMarkdown content={msg.content} />

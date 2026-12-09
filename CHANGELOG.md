@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026-12-09 22:35] - v1.49.2
+- **Files Modified:** `src/components/copilot/StockFlowCopilotModal.jsx`, `package.json`, `CHANGELOG.md`
+- **Changes:**
+  - **Fix CodeQL `DOM text reinterpreted as HTML` (`StockFlowCopilotModal.jsx`)**: แยกฟิลด์ข้อความผู้ใช้เป็น `msg.text` และ render เป็น plain text (`<p>`) แทนการส่งเข้า `FormattedMarkdown` เพื่อตัด taint flow จาก `e.target.value` ไปยัง `href` และเปลี่ยนการตรวจลิงก์ของ assistant จาก `isSafeExternalUrl` + `first.url.trim()` มาใช้ `getSafeExternalUrl` จาก `@/lib/urlSafety`
+  - **Version Bump (`package.json`, `CHANGELOG.md`)**: ปรับเวอร์ชันจาก `v1.49.1` เป็น `v1.49.2` (PATCH)
+
 ## [2026-12-08 23:25] - v1.49.1
 - **Files Modified:** `src/pages/Projects.jsx`, `e2e/checkouts.spec.js`, `e2e/visual-qa.spec.js`, `package.json`, `CHANGELOG.md`
 - **Changes:**
