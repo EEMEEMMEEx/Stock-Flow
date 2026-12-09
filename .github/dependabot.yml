@@ -13,6 +13,10 @@ updates:
         update-types:
           - "minor"
           - "patch"
+        exclude-patterns:
+          - "eslint*"
+          - "@eslint/*"
+          - "globals"
       eslint-tooling:
         patterns:
           - "eslint*"
