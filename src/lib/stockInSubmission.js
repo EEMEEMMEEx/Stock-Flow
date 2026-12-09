@@ -319,7 +319,7 @@ const extractObjectKeyAndProvider = (rawValue, explicitProvider = null) => {
   if (!trimmed) return { key: null, provider: null };
 
   let provider = normalizeStorageProvider(explicitProvider);
-  let key = trimmed;
+  let key;
 
   if (trimmed.includes('/storage/v1/object/public/stockflow-assets/')) {
     key = (trimmed.split('/storage/v1/object/public/stockflow-assets/')[1] || '')

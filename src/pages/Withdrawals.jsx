@@ -767,7 +767,7 @@ const Withdrawals = () => {
           const jsonStr = rawMsg.slice(markerIndex + marker.length).trim();
           const parsed = JSON.parse(jsonStr);
           const shortages = Array.isArray(parsed?.shortages) ? parsed.shortages : [];
-          if (!shortages.length) throw new Error('SHORTAGE_DETECTED without a usable shortage list');
+          if (!shortages.length) throw new Error('SHORTAGE_DETECTED without a usable shortage list', { cause: error });
           setShortageData({ orderId, shortages });
           setShortageOverrideReason('');
           setIsDetailsModalOpen(false);

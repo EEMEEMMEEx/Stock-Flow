@@ -56,7 +56,7 @@ export function shouldTriggerWebPushAfterSupabaseRequest(input, init) {
     : (input && typeof input === 'object' && 'url' in input ? String(input.url) : '')
   if (!rawUrlValue) return false
 
-  let pathname = ''
+  let pathname
   try {
     pathname = new URL(rawUrlValue, 'https://placeholder.local').pathname
   } catch {

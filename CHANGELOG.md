@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026-12-10 00:15] - v1.49.4
+- **Files Modified:** `src/components/checkouts/CheckoutPosTerminal.jsx`, `src/components/reactbits/DecryptedText.jsx`, `src/components/scrap/scrapHelpers.jsx`, `src/components/ui/StatusBadge.jsx`, `src/lib/geminiCopilot.js`, `src/lib/imageCompression.js`, `src/lib/stockInSubmission.js`, `src/lib/supabase.js`, `src/pages/Items.jsx`, `src/pages/Withdrawals.jsx`, `package.json`, `CHANGELOG.md`
+- **Changes:**
+  - **ESLint v10 Recommended Rules Alignment (10 files)**: ลบ redundant initializers ที่ถูกทับทุก branch ตามกฎ `no-useless-assignment` (10 จุด) และแนบ `{ cause }` ให้ error ที่โยนต่อใน `catch` ตามกฎ `preserve-caught-error` (`geminiCopilot.js`, `Withdrawals.jsx`) หลังอัปเกรด `@eslint/js` v10 ใน PR #61
+  - **Version Bump (`package.json`, `CHANGELOG.md`)**: ปรับเวอร์ชันจาก `v1.49.3` เป็น `v1.49.4` (PATCH)
+
 ## [2026-12-09 22:50] - v1.49.3
 - **Files Modified:** `.github/dependabot.yml`, `package.json`, `package-lock.json`, `CHANGELOG.md`
 - **Changes:**

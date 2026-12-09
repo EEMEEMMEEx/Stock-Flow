@@ -137,7 +137,7 @@ const CheckoutPosTerminal = ({
     if (!selectedProjectId) return [];
     
     return items.map(item => {
-      let balance = 0;
+      let balance;
       if (selectedProjectId === 'all') {
         balance = (rawBalances || [])
           .filter(r => r.item_id === item.id)

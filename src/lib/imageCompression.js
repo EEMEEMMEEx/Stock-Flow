@@ -312,7 +312,7 @@ export async function compressAndUploadReturnPhoto(file, params = {}) {
   const safeItem = String(checkoutItemId || 'item').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 36);
   const customFileName = `return_${safeOrder}_${safeItem}_${Date.now()}.jpg`;
 
-  let rawUploadResult = null;
+  let rawUploadResult;
   try {
     const effectiveUploadFn = uploadFn || (await import('./r2Storage.js')).uploadFileWithKey;
     rawUploadResult = await effectiveUploadFn(compressed.file, 'attachments', customFileName, true);

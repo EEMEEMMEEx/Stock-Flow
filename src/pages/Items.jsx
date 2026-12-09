@@ -692,7 +692,7 @@ const Items = () => {
     const targetProjId = item.project_id || (projectsList[0]?.id || '');
     setAdjustProjectId(targetProjId);
     
-    let currentQty = 0;
+    let currentQty;
     if (item.balance !== undefined && item.project_id === targetProjId) {
       currentQty = item.balance;
     } else {
@@ -930,7 +930,7 @@ const Items = () => {
           valB = pB.name || '';
       }
 
-      let comp = 0;
+      let comp;
       if (typeof valA === 'number' && typeof valB === 'number') {
         comp = valA - valB;
       } else {

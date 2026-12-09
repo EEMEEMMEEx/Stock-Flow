@@ -342,8 +342,8 @@ export async function exportScrapTabToExcel({
   formatDate,
   t
 }) {
-  let targetData = [];
-  let sheetName = 'Scrap_Export';
+  let targetData;
+  let sheetName;
 
   if (activeTab === 'outbound_claim') {
     targetData = filteredOutbound.map((row, idx) => ({

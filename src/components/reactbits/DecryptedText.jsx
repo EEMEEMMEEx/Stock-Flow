@@ -48,7 +48,7 @@ export default function DecryptedText({
               if (char === ' ') return ' ';
               if (char === '.' || char === ',' || char === '-') return char;
 
-              let isRevealed = false;
+              let isRevealed;
               if (revealDirection === 'start') {
                 isRevealed = index < (currentIteration / maxIterations) * textLength;
               } else if (revealDirection === 'end') {

@@ -186,9 +186,9 @@ export async function askStockFlowCopilot({ query, conversationHistory = [] }) {
     throw new Error(data?.message || `ไม่สามารถรับคำตอบจาก StockFlow Copilot ได้ (HTTP ${res.status})`);
   } catch (err) {
     if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {
-      throw new Error('การเชื่อมต่อ StockFlow Copilot ใช้เวลานานเกินกำหนด (Timeout) กรุณาลองใหม่อีกครั้ง');
+      throw new Error('การเชื่อมต่อ StockFlow Copilot ใช้เวลานานเกินกำหนด (Timeout) กรุณาลองใหม่อีกครั้ง', { cause: err });
     }
     console.error('[Gemini Copilot API Error]', err);
-    throw new Error(err?.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อกับ StockFlow Copilot');
+    throw new Error(err?.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อกับ StockFlow Copilot', { cause: err });
   }
 }

@@ -15,7 +15,7 @@ export const StatusBadge = ({
   const normalized = (status || '').toLowerCase().trim();
   const isShortage = has_shortage || is_shortage_override;
 
-  let config = null;
+  let config;
 
   switch (normalized) {
     case 'pending':
