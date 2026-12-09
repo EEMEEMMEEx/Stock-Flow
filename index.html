@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#f8fafc" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -73,12 +73,6 @@
   </head>
   <body class="bg-background text-foreground antialiased selection:bg-primary/30">
     <div id="root"></div>
-    <script type="module">
-      import { Buffer } from 'https://esm.sh/buffer';
-      window.Buffer = Buffer;
-      window.global = window;
-      window.process = window.process || { env: { NODE_ENV: import.meta.env?.MODE || 'production' } };
-    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

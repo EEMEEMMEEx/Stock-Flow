@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import DataStateBanner from '@/components/data-display/DataStateBanner';
 import {
   RotateCcw, Plus, Clock, History, RefreshCw,
-  
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { supabase } from '@/lib/supabase';
@@ -57,10 +58,12 @@ const Checkouts = () => {
     }, { replace: true });
   }, [setSearchParams]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(null);
 
   // Master Data
   const [projects, setProjects] = useState([]);
   const [items, setItems] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [rawBalances, setRawBalances] = useState([]);
   const [orders, setOrders] = useState([]);
 
@@ -144,6 +147,7 @@ const Checkouts = () => {
   const fetchCheckoutData = useCallback(async () => {
     try {
       setLoading(true);
+      setFetchError(null);
 
       let ordQuery = supabase
         .from('checkout_orders')
@@ -170,8 +174,8 @@ const Checkouts = () => {
         permissions
       });
 
-      // Parallelize queries for projects, items, stock balance, and checkout orders
-      const [projRes, itemRes, balRes, ordRes] = await Promise.all([
+      // Parallelize queries for projects, items, categories, stock balance, and checkout orders
+      const [projRes, itemRes, catRes, balRes, ordRes] = await Promise.all([
         supabase
           .from('projects')
           .select('id, name, project_code, location, description, status')
@@ -180,6 +184,10 @@ const Checkouts = () => {
         supabase
           .from('items')
           .select('id, name, model, sku, item_type, parent_sku, unit, description, notes, image_url, category_id')
+          .order('name'),
+        supabase
+          .from('categories')
+          .select('id, name')
           .order('name'),
         supabase
           .from('stock_balance')
@@ -193,13 +201,15 @@ const Checkouts = () => {
       if (itemRes.error) throw itemRes.error;
       setItems(itemRes.data || []);
 
-      if (!balRes.error) {
-        setRawBalances(balRes.data || []);
+      if (!catRes.error) {
+        setCategories(catRes.data || []);
       }
 
+      if (balRes.error) throw balRes.error;
+      setRawBalances(balRes.data || []);
+
       if (ordRes.error) {
-        console.warn('Checkout orders fetch notice:', ordRes.error.message);
-        setOrders([]);
+        throw ordRes.error;
       } else {
         let loadedOrders = ordRes.data || [];
 
@@ -333,6 +343,7 @@ const Checkouts = () => {
       }
     } catch (err) {
       console.error('Error fetching checkout data:', err);
+      setFetchError(err?.message || t('checkouts.toasts.loadFailed'));
       toast.error(t('checkouts.toasts.loadFailed'));
     } finally {
       setLoading(false);
@@ -622,130 +633,141 @@ const Checkouts = () => {
         </div>
       </div>
 
-      {/* Navigation Tabs */}
-      <div className="w-full sm:w-fit grid grid-cols-2 sm:flex sm:items-center p-1 bg-muted/50 rounded-xl border border-border gap-1">
-        <button
-          type="button"
-          onClick={() => setActiveTab('pending')}
-          className={`flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg text-xs font-semibold transition-colors cursor-pointer select-none ${activeTab === 'pending'
-              ? 'bg-background text-foreground shadow-xs'
-              : 'text-muted-foreground hover:text-foreground'
-            }`}
-        >
-          <Clock className="w-3.5 h-3.5 text-amber-500" />
-          <span>{t('checkouts.pendingTab', 'รออนุมัติ')}</span>
-          {pendingOrdersCount > 0 && (
-            <span className="px-1.5 py-0.2 rounded-md bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-mono font-bold">
-              {pendingOrdersCount}
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('active')}
-          className={`flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg text-xs font-semibold transition-colors cursor-pointer select-none ${activeTab === 'active'
-              ? 'bg-background text-foreground shadow-xs'
-              : 'text-muted-foreground hover:text-foreground'
-            }`}
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>{t('checkouts.activeTab')}</span>
-          {activeOrdersCount > 0 && (
-            <span className="px-1.5 py-0.2 rounded-md bg-primary/15 text-primary text-[10px] font-mono font-bold">
-              {activeOrdersCount}
-            </span>
-          )}
-        </button>
-
-        {canCreate && (
-          <button
-            type="button"
-            onClick={() => setActiveTab('pos')}
-            className={`flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg text-xs font-semibold transition-colors cursor-pointer select-none ${activeTab === 'pos'
-                ? 'bg-background text-foreground shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
-              }`}
+      {/* Navigation Tabs (Canonical Radix Tabs) */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+        <TabsList className="w-full sm:w-fit h-auto grid grid-cols-2 sm:inline-flex p-1 bg-muted/50 rounded-xl border border-border gap-1">
+          <TabsTrigger
+            value="pending"
+            className="flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg text-xs font-semibold data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>{t('checkouts.posTab')}</span>
-          </button>
+            <Clock className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
+            <span>{t('checkouts.pendingTab', 'รออนุมัติ')}</span>
+            {pendingOrdersCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-mono font-bold">
+                {pendingOrdersCount}
+              </span>
+            )}
+          </TabsTrigger>
+
+          <TabsTrigger
+            value="active"
+            className="flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg text-xs font-semibold data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs"
+          >
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{t('checkouts.activeTab')}</span>
+            {activeOrdersCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded-md bg-primary/15 text-primary text-[10px] font-mono font-bold">
+                {activeOrdersCount}
+              </span>
+            )}
+          </TabsTrigger>
+
+          {canCreate && (
+            <TabsTrigger
+              value="pos"
+              className="flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg text-xs font-semibold data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs"
+            >
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{t('checkouts.posTab')}</span>
+            </TabsTrigger>
+          )}
+
+          <TabsTrigger
+            value="history"
+            className="flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg text-xs font-semibold data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs"
+          >
+            <History className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{t('checkouts.historyTab')}</span>
+          </TabsTrigger>
+        </TabsList>
+
+        {fetchError ? (
+          <DataStateBanner
+            state="error"
+            title={t('checkouts.toasts.loadFailed')}
+            description={fetchError}
+            onRetry={fetchCheckoutData}
+          />
+        ) : (
+          <>
+            <TabsContent value="pending" className="mt-0">
+              {loading && orders.length === 0 ? (
+                <DataStateBanner state="loading" skeletonRows={5} />
+              ) : (
+                <CheckoutPendingList
+                  orders={orders}
+                  loading={loading}
+                  canApprove={canApprove}
+                  canReject={canReject}
+                  currentUserId={user?.id || null}
+                  getPendingFollowUp={getPendingFollowUp}
+                  onOpenApproveModal={handleOpenApproveModal}
+                  onOpenRejectModal={handleOpenRejectModal}
+                  onOpenDetailModal={handleOpenDetailModal}
+                  onOpenRequesterCancelModal={handleOpenRequesterCancelModal}
+                />
+              )}
+            </TabsContent>
+
+            <TabsContent value="active" className="mt-0">
+              {loading && orders.length === 0 ? (
+                <DataStateBanner state="loading" skeletonRows={5} />
+              ) : (
+                <CheckoutActiveList
+                  orders={orders}
+                  loading={loading}
+                  canReturn={canReturn}
+                  canExtend={canExtend}
+                  canApprove={canApprove}
+                  currentUserId={user?.id || null}
+                  onOpenReturnModal={handleOpenReturnModal}
+                  onOpenReturnReviewModal={handleOpenReturnReviewModal}
+                  onOpenExtendModal={handleOpenExtendModal}
+                  onOpenDetailModal={handleOpenDetailModal}
+                  canRevertAction={canRevertAction}
+                  onOpenRevertModal={handleOpenRevertModal}
+                />
+              )}
+            </TabsContent>
+
+            {canCreate && (
+              <TabsContent value="pos" className="mt-0">
+                <CheckoutPosTerminal
+                  projects={projects}
+                  items={items}
+                  categories={categories}
+                  rawBalances={rawBalances}
+                  onCheckoutSuccess={(data) => {
+                    fetchCheckoutData();
+                    if (data?.status === 'pending') {
+                      setActiveTab('pending');
+                    } else {
+                      setActiveTab('active');
+                    }
+                  }}
+                />
+              </TabsContent>
+            )}
+
+            <TabsContent value="history" className="mt-0">
+              {loading && orders.length === 0 ? (
+                <DataStateBanner state="loading" skeletonRows={5} />
+              ) : (
+                <CheckoutHistoryList
+                  orders={orders}
+                  loading={loading}
+                  isSuperAdmin={isSuperAdmin}
+                  canCancel={canCancel}
+                  canRevertAction={canRevertAction}
+                  onOpenDetailModal={handleOpenDetailModal}
+                  onOpenCancelModal={handleOpenCancelModal}
+                  onOpenRevertModal={handleOpenRevertModal}
+                />
+              )}
+            </TabsContent>
+          </>
         )}
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('history')}
-          className={`flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg text-xs font-semibold transition-colors cursor-pointer select-none ${activeTab === 'history'
-              ? 'bg-background text-foreground shadow-xs'
-              : 'text-muted-foreground hover:text-foreground'
-            }`}
-        >
-          <History className="w-3.5 h-3.5" />
-          <span>{t('checkouts.historyTab')}</span>
-        </button>
-      </div>
-
-      {/* Tab Content */}
-      {activeTab === 'pending' && (
-        <CheckoutPendingList
-          orders={orders}
-          loading={loading}
-          canApprove={canApprove}
-          canReject={canReject}
-          currentUserId={user?.id || null}
-          getPendingFollowUp={getPendingFollowUp}
-          onOpenApproveModal={handleOpenApproveModal}
-          onOpenRejectModal={handleOpenRejectModal}
-          onOpenDetailModal={handleOpenDetailModal}
-          onOpenRequesterCancelModal={handleOpenRequesterCancelModal}
-        />
-      )}
-
-      {activeTab === 'active' && (
-        <CheckoutActiveList
-          orders={orders}
-          loading={loading}
-          canReturn={canReturn}
-          canExtend={canExtend}
-          canApprove={canApprove}
-          currentUserId={user?.id || null}
-          onOpenReturnModal={handleOpenReturnModal}
-          onOpenReturnReviewModal={handleOpenReturnReviewModal}
-          onOpenExtendModal={handleOpenExtendModal}
-          onOpenDetailModal={handleOpenDetailModal}
-          canRevertAction={canRevertAction}
-          onOpenRevertModal={handleOpenRevertModal}
-        />
-      )}
-
-      {activeTab === 'pos' && (
-        <CheckoutPosTerminal
-          projects={projects}
-          items={items}
-          rawBalances={rawBalances}
-          onCheckoutSuccess={(data) => {
-            fetchCheckoutData();
-            if (data?.status === 'pending') {
-              setActiveTab('pending');
-            } else {
-              setActiveTab('active');
-            }
-          }}
-        />
-      )}
-
-      {activeTab === 'history' && (
-        <CheckoutHistoryList
-          orders={orders}
-          loading={loading}
-          isSuperAdmin={isSuperAdmin}
-          canCancel={canCancel}
-          canRevertAction={canRevertAction}
-          onOpenDetailModal={handleOpenDetailModal}
-          onOpenCancelModal={handleOpenCancelModal}
-          onOpenRevertModal={handleOpenRevertModal}
-        />
-      )}
+      </Tabs>
 
       {/* Approve Modal */}
       <CheckoutApproveModal

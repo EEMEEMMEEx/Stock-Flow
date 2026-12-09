@@ -1,25 +1,13 @@
-import { Clock, CheckCircle2, XCircle, AlertTriangle, Ban } from 'lucide-react';
+import { Clock, CheckCircle2, CheckCheck, XCircle, AlertTriangle, Ban } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useTranslation } from '@/i18n';
 
-/**
- * StatusBadge
- * Unified, icon-only status badge for orders, requisitions, and transactions.
- *
- * Requirements:
- * - Icon only (all visible text labels removed)
- * - Color mapping:
- *   - Rejected  → Red error/cross icon (XCircle, text-rose-600)
- *   - Approved  → Green approval/check icon (CheckCircle2, text-emerald-600)
- *   - Completed → Completed/success icon (CheckCircle2, text-emerald-600)
- *   - Pending   → Pending/warning icon (Clock, text-amber-600)
- *   - Shortage  → Warning icon (AlertTriangle, text-amber-600)
- * - Full accessibility via role="status", title tooltip, aria-label, and sr-only text
- */
 export const StatusBadge = ({
   status,
   has_shortage = false,
   is_shortage_override = false,
   size = 'md',
+  showLabel = false,
   className = '',
   title = null,
 }) => {
@@ -34,7 +22,7 @@ export const StatusBadge = ({
       config = {
         icon: Clock,
         label: t('common.pending', 'Pending'),
-        colorClass: 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/30',
+        colorClass: 'text-amber-700 dark:text-amber-300 bg-amber-500/10 border-amber-500/30',
         pulse: false,
       };
       break;
@@ -44,14 +32,14 @@ export const StatusBadge = ({
         config = {
           icon: AlertTriangle,
           label: t('withdrawals.approvedShortage', 'Approved (Shortage)'),
-          colorClass: 'text-amber-600 dark:text-amber-400 bg-amber-500/15 border-amber-500/40',
+          colorClass: 'text-amber-700 dark:text-amber-300 bg-amber-500/15 border-amber-500/40',
           pulse: false,
         };
       } else {
         config = {
           icon: CheckCircle2,
           label: t('common.approved', 'Approved'),
-          colorClass: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+          colorClass: 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border-emerald-500/30',
           pulse: false,
         };
       }
@@ -62,14 +50,14 @@ export const StatusBadge = ({
         config = {
           icon: AlertTriangle,
           label: t('withdrawals.completedShortage', 'Completed (Shortage)'),
-          colorClass: 'text-amber-600 dark:text-amber-400 bg-amber-500/15 border-amber-500/40',
+          colorClass: 'text-amber-700 dark:text-amber-300 bg-amber-500/15 border-amber-500/40',
           pulse: false,
         };
       } else {
         config = {
-          icon: CheckCircle2,
+          icon: CheckCheck,
           label: t('common.completed', 'Completed'),
-          colorClass: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+          colorClass: 'text-blue-700 dark:text-blue-300 bg-blue-500/10 border-blue-500/30',
           pulse: false,
         };
       }
@@ -79,7 +67,7 @@ export const StatusBadge = ({
       config = {
         icon: XCircle,
         label: t('common.rejected', 'Rejected'),
-        colorClass: 'text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/30',
+        colorClass: 'text-rose-700 dark:text-rose-300 bg-rose-500/10 border-rose-500/30',
         pulse: false,
       };
       break;
@@ -88,7 +76,7 @@ export const StatusBadge = ({
       config = {
         icon: Ban,
         label: t('common.cancelled', 'Cancelled'),
-        colorClass: 'text-slate-500 dark:text-slate-400 bg-slate-500/10 border-slate-500/30',
+        colorClass: 'text-slate-600 dark:text-slate-300 bg-slate-500/10 border-slate-500/30',
         pulse: false,
       };
       break;
@@ -107,9 +95,9 @@ export const StatusBadge = ({
   const tooltipLabel = title || config.label;
 
   const sizeClasses = {
-    sm: 'w-6 h-6',
-    md: 'w-7 h-7',
-    lg: 'w-8 h-8',
+    sm: showLabel ? 'h-6 px-2 gap-1 text-[11px]' : 'w-6 h-6',
+    md: showLabel ? 'h-7 px-2.5 gap-1.5 text-xs' : 'w-7 h-7',
+    lg: showLabel ? 'h-8 px-3 gap-1.5 text-xs' : 'w-8 h-8',
   };
 
   const iconSizes = {
@@ -122,17 +110,25 @@ export const StatusBadge = ({
   const iconSize = iconSizes[size] || iconSizes.md;
 
   return (
-    <span
-      className={`inline-flex items-center justify-center rounded-full border ${badgeSize} ${config.colorClass} ${
-        config.pulse ? 'motion-safe:animate-pulse' : ''
-      } shrink-0 select-none shadow-2xs transition-all ${className}`}
-      title={tooltipLabel}
-      aria-label={tooltipLabel}
-      role="status"
-    >
-      <Icon className={`${iconSize} shrink-0`} />
-      <span className="sr-only">{tooltipLabel}</span>
-    </span>
+    <TooltipProvider delayDuration={200}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span
+            tabIndex={showLabel ? undefined : 0}
+            className={`inline-flex items-center justify-center rounded-full border font-medium ${badgeSize} ${config.colorClass} ${
+              config.pulse ? 'motion-safe:animate-pulse' : ''
+            } shrink-0 select-none shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${className}`}
+            aria-label={showLabel ? undefined : tooltipLabel}
+          >
+            <Icon className={`${iconSize} shrink-0`} aria-hidden="true" />
+            {showLabel && <span className="truncate">{config.label}</span>}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="top" sideOffset={6}>
+          {tooltipLabel}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 };
 

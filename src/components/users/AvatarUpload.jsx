@@ -98,11 +98,13 @@ const AvatarUpload = ({ value, name = '', onChange, onRemove }) => {
 
   return (
     <div className="flex items-center gap-4 p-3 rounded-xl bg-muted/30 border border-border/50">
-      {/* 56x56 Avatar Preview Container */}
-      <div 
+      {/* 56x56 Avatar Preview Button (Keyboard & Touch Accessible) */}
+      <button
+        type="button"
         onClick={() => fileInputRef.current?.click()}
-        className="relative w-[56px] h-[56px] min-w-[56px] min-h-[56px] rounded-full overflow-hidden shadow-xs cursor-pointer group flex items-center justify-center bg-primary/10 border-2 border-primary/20 hover:border-primary transition-all shrink-0"
+        aria-label={t('users.avatar.clickToUpload', 'Click to upload profile photo')}
         title={t('users.avatar.clickToUpload', 'Click to upload profile photo')}
+        className="relative w-[56px] h-[56px] min-w-[56px] min-h-[56px] rounded-full overflow-hidden shadow-xs cursor-pointer group flex items-center justify-center bg-primary/10 border-2 border-primary/20 hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-all shrink-0"
       >
         {safePreviewSrc ? (
           <img
@@ -117,11 +119,11 @@ const AvatarUpload = ({ value, name = '', onChange, onRemove }) => {
           </span>
         )}
 
-        {/* Hover Camera Icon Overlay */}
-        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
-          <Camera className="w-5 h-5" />
-        </div>
-      </div>
+        {/* Hover/Focus Camera Icon Overlay */}
+        <span className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity flex items-center justify-center text-white">
+          <Camera className="w-5 h-5" aria-hidden="true" />
+        </span>
+      </button>
 
       {/* Upload Controls & Metadata */}
       <div className="space-y-1.5 flex-1 min-w-0">

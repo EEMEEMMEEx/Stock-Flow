@@ -259,8 +259,12 @@ const CheckoutExtendModal = ({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[540px] rounded-xl bg-card p-6 border border-border shadow-xl">
+    <Dialog open={isOpen} onOpenChange={(open) => !open && !submitting && onClose()}>
+      <DialogContent
+        className="sm:max-w-[540px] rounded-xl bg-card p-6 border border-border shadow-xl"
+        onEscapeKeyDown={(e) => { if (submitting) e.preventDefault(); }}
+        onPointerDownOutside={(e) => { if (submitting) e.preventDefault(); }}
+      >
         <DialogHeader className="space-y-2 border-b border-border/40 pb-3">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 shrink-0">
@@ -359,7 +363,7 @@ const CheckoutExtendModal = ({
                 min={minSelectableDate}
                 value={newDueDate}
                 onChange={(e) => setNewDueDate(e.target.value)}
-                className="h-9 text-xs rounded-lg font-mono"
+                className="h-9 text-base sm:text-xs rounded-lg font-mono"
                 required={!isIndefiniteChoice}
               />
             )}
@@ -449,7 +453,7 @@ const CheckoutExtendModal = ({
               placeholder={t('checkouts.extensionReasonPlaceholder')}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-xs shadow-2xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-none"
+              className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-base sm:text-xs shadow-2xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-none"
             />
           </div>
 

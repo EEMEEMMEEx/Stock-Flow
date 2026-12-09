@@ -4,14 +4,13 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
+@theme inline {
   --font-sans: "Sarabun", "Inter", ui-sans-serif, system-ui, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 
-  --radius-lg: var(--radius-lg);
-  --radius-md: var(--radius-md);
-  --radius-sm: var(--radius-sm);
-  --radius: var(--radius);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
 
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -37,6 +36,15 @@
   --color-destructive: hsl(var(--destructive));
   --color-destructive-foreground: hsl(var(--destructive-foreground));
 
+  --color-success: hsl(var(--success));
+  --color-success-foreground: hsl(var(--success-foreground));
+
+  --color-warning: hsl(var(--warning));
+  --color-warning-foreground: hsl(var(--warning-foreground));
+
+  --color-info: hsl(var(--info));
+  --color-info-foreground: hsl(var(--info-foreground));
+
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
@@ -46,24 +54,6 @@
   --color-chart-3: hsl(var(--chart-3));
   --color-chart-4: hsl(var(--chart-4));
   --color-chart-5: hsl(var(--chart-5));
-}
-
-/*
-  The default border color has changed to `currentColor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
-@layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentColor);
-  }
 }
 
 @layer base {
@@ -94,6 +84,15 @@
     --destructive: 0 84.2% 48.5%; /* Deeper Red — WCAG AA 4.56:1 with near-white fg */
     --destructive-foreground: 210 40% 98%;
 
+    --success: 158 72% 28%; /* Deep Emerald — WCAG AA 5.27:1 on card, 5.03:1 with near-white fg */
+    --success-foreground: 210 40% 98%;
+
+    --warning: 30 92% 33%; /* Deep Amber — WCAG AA 5.52:1 on card, 5.27:1 with near-white fg */
+    --warning-foreground: 210 40% 98%;
+
+    --info: 217 91% 50%; /* Blue 600 — WCAG AA >= 4.5:1 with white fg */
+    --info-foreground: 210 40% 98%;
+
     --border: 214.3 31.8% 91.4%; /* #e2e8f0 (Slate 200) 1px crisp visible line */
     --input: 214.3 31.8% 91.4%;
     --ring: 242 82% 60%;
@@ -104,11 +103,8 @@
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
 
-    /* Standardized Enterprise Radii */
+    /* Standardized Enterprise Base Radius (derived into sm/md/lg in @theme) */
     --radius: 0.5rem; /* 8px default controls */
-    --radius-sm: 0.375rem; /* 6px */
-    --radius-md: 0.5rem; /* 8px */
-    --radius-lg: 0.75rem; /* 12px for cards & modals */
   }
 
   .dark {
@@ -123,6 +119,10 @@
     --popover: 222.2 40% 13%;
     --popover-foreground: 210 40% 98%;
 
+    /* WCAG AA >= 4.5:1 on dark card (#141c2e) and with dark foreground text */
+    --primary: 239 84% 74%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;
 
@@ -132,9 +132,27 @@
     --accent: 217.2 32.6% 17.5%;
     --accent-foreground: 210 40% 98%;
 
+    --destructive: 0 84% 68%;
+    --destructive-foreground: 222.2 47.4% 11.2%;
+
+    --success: 158 64% 58%;
+    --success-foreground: 222.2 47.4% 11.2%;
+
+    --warning: 38 92% 62%;
+    --warning-foreground: 222.2 47.4% 11.2%;
+
+    --info: 213 94% 68%;
+    --info-foreground: 222.2 47.4% 11.2%;
+
     --border: 217.2 32.6% 22%; /* #253041 Visible 1px border */
     --input: 217.2 32.6% 22%;
-    --ring: 242 82% 70%;
+    --ring: 239 84% 74%;
+
+    --chart-1: 220 75% 65%;
+    --chart-2: 160 65% 52%;
+    --chart-3: 32 85% 62%;
+    --chart-4: 280 70% 68%;
+    --chart-5: 345 78% 65%;
   }
 }
 
@@ -182,10 +200,6 @@
 
   .dark body {
     color-scheme: dark;
-  }
-
-  body[data-mobile-menu-open="true"] {
-    overflow: hidden;
   }
 }
 

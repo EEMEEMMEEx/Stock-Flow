@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -16,20 +16,18 @@ import {
   Check,
   ExternalLink,
   Bot,
-  User
+  User,
+  Package,
+  Building2,
+  AlertTriangle
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/i18n';
 import {
   askStockFlowCopilot
 } from '@/lib/geminiCopilot';
-
-const QUICK_PROMPTS = [
-  { label: '📦 สต็อกใกล้หมด', query: 'ตรวจสอบรายการพัสดุที่มีสต็อกต่ำกว่าเกณฑ์หรือใกล้หมดในแต่ละคลัง พร้อมสรุปรายการด่วน' },
-  { label: '🏢 ภาพรวมรายคลัง', query: 'สรุปภาพรวมยอดคงเหลือพัสดุแยกตามคลังสินค้าและโครงการทั้งหมด' },
-  { label: '🔄 รายการเบิกล่าสุด', query: 'สรุปรายการเบิกจ่ายพัสดุล่าสุด มีโครงการใดเบิกอะไรไปบ้างและสถานะเป็นอย่างไร' },
-  { label: '⚠️ แนะนำการจัดซื้อ', query: 'วิเคราะห์แนวโน้มสต็อกและให้คำแนะนำการสั่งซื้อเพิ่มเติมหรือการเกลี่ยพัสดุระหว่างคลัง' },
-];
+import { getSafeExternalUrl } from '@/lib/urlSafety';
 
 /**
  * Format markdown text safely into React elements
@@ -143,12 +141,17 @@ function renderInlineStyles(text) {
     } else if (first.type === 'code') {
       parts.push(<code key={key++} className="rounded bg-muted px-1 py-0.5 font-mono text-xs text-primary">{first.content}</code>);
     } else if (first.type === 'link') {
-      parts.push(
-        <a key={key++} href={first.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-medium inline-flex items-center gap-0.5">
-          {first.text}
-          <ExternalLink className="h-3 w-3 inline" />
-        </a>
-      );
+      const safeUrl = getSafeExternalUrl(first.url);
+      if (safeUrl) {
+        parts.push(
+          <a key={key++} href={safeUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-medium inline-flex items-center gap-0.5">
+            {first.text}
+            <ExternalLink className="h-3 w-3 inline" />
+          </a>
+        );
+      } else {
+        parts.push(<span key={key++} className="font-medium text-foreground">{first.text}</span>);
+      }
     }
 
     remaining = remaining.substring(first.index + first.length);
@@ -158,12 +161,55 @@ function renderInlineStyles(text) {
 }
 
 export default function StockFlowCopilotModal({ open, onOpenChange }) {
-  const [messages, setMessages] = useState([
+  const { t } = useTranslation();
+
+  const quickPrompts = useMemo(
+    () => [
+      {
+        icon: Package,
+        label: t('copilot.quickLowStock', 'Low Stock'),
+        query: t(
+          'copilot.quickLowStockQuery',
+          'Check items with low or zero stock across each warehouse and summarize urgent restock priorities.'
+        ),
+      },
+      {
+        icon: Building2,
+        label: t('copilot.quickWarehouseOverview', 'Warehouse Overview'),
+        query: t(
+          'copilot.quickWarehouseOverviewQuery',
+          'Summarize total stock balances grouped by warehouse and project.'
+        ),
+      },
+      {
+        icon: RefreshCw,
+        label: t('copilot.quickRecentWithdrawals', 'Recent Withdrawals'),
+        query: t(
+          'copilot.quickRecentWithdrawalsQuery',
+          'Summarize the latest material withdrawal orders, projects involved, and their current statuses.'
+        ),
+      },
+      {
+        icon: AlertTriangle,
+        label: t('copilot.quickProcurementTips', 'Procurement Tips'),
+        query: t(
+          'copilot.quickProcurementTipsQuery',
+          'Analyze stock trends and recommend items to reorder or rebalance between warehouses.'
+        ),
+      },
+    ],
+    [t]
+  );
+
+  const [messages, setMessages] = useState(() => [
     {
       role: 'assistant',
-      content: 'สวัสดีครับ! ผมคือ **StockFlow Copilot** ขับเคลื่อนด้วย **Google Gemini 3.5 Flash Lite**\n\nคุณสามารถสอบถามสถานะคลังสินค้า ตรวจสอบสต็อกพัสดุใกล้หมด หรือขอคำแนะนำการสั่งซื้อและกระจายสต็อกได้ทันทีครับ',
-      timestamp: new Date()
-    }
+      content: t(
+        'copilot.welcomeMessage',
+        'Hello! I am **StockFlow Copilot** powered by **Google Gemini 3.5 Flash Lite**.\n\nAsk me about warehouse inventory status, low-stock alerts, or restocking and stock-rebalancing recommendations.'
+      ),
+      timestamp: new Date(),
+    },
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -187,7 +233,7 @@ export default function StockFlowCopilotModal({ open, onOpenChange }) {
     if (!text || isLoading) return;
 
     setInput('');
-    const newMsg = { role: 'user', content: text, timestamp: new Date() };
+    const newMsg = { role: 'user', text, timestamp: new Date() };
     const updatedMessages = [...messages, newMsg];
     setMessages(updatedMessages);
     setIsLoading(true);
@@ -195,7 +241,7 @@ export default function StockFlowCopilotModal({ open, onOpenChange }) {
     try {
       const history = updatedMessages.map(m => ({
         role: m.role,
-        text: m.content
+        text: m.role === 'user' ? m.text : m.content
       }));
 
       const res = await askStockFlowCopilot({
@@ -214,12 +260,20 @@ export default function StockFlowCopilotModal({ open, onOpenChange }) {
         }
       ]);
     } catch (err) {
-      toast.error('ไม่สามารถดึงข้อมูลจาก Gemini API ได้: ' + (err.message || ''));
+      toast.error(
+        t('copilot.apiErrorToast', {
+          message: err.message || '',
+          defaultValue: `Failed to fetch response from Gemini API: ${err.message || ''}`,
+        })
+      );
       setMessages(prev => [
         ...prev,
         {
           role: 'assistant',
-          content: `⚠️ เกิดข้อผิดพลาดในการประมวลผล: ${err.message || 'กรุณาลองใหม่อีกครั้ง'}`,
+          content: t('copilot.processingError', {
+            message: err.message || t('copilot.tryAgainHint', 'Please try again'),
+            defaultValue: `Processing error: ${err.message || 'Please try again'}`,
+          }),
           timestamp: new Date(),
           isError: true
         }
@@ -232,7 +286,7 @@ export default function StockFlowCopilotModal({ open, onOpenChange }) {
   const handleCopy = (content, index) => {
     navigator.clipboard.writeText(content);
     setCopiedIndex(index);
-    toast.success('คัดลอกคำตอบแล้ว');
+    toast.success(t('copilot.copiedToast', 'Response copied'));
     setTimeout(() => setCopiedIndex(null), 2000);
   };
 
@@ -240,7 +294,10 @@ export default function StockFlowCopilotModal({ open, onOpenChange }) {
     setMessages([
       {
         role: 'assistant',
-        content: 'ล้างประวัติการสนทนาแล้วครับ มีอะไรเกี่ยวกับคลังสินค้าให้ช่วยตรวจสอบไหมครับ?',
+        content: t(
+          'copilot.clearedMessage',
+          'Conversation history cleared. How can I help you inspect your inventory today?'
+        ),
         timestamp: new Date()
       }
     ]);
@@ -248,35 +305,39 @@ export default function StockFlowCopilotModal({ open, onOpenChange }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl sm:max-h-[85vh] h-[90vh] flex flex-col p-0 gap-0 overflow-hidden border-border bg-card">
+      <DialogContent className="max-w-2xl sm:max-h-[85dvh] h-[90dvh] flex flex-col p-0 gap-0 overflow-hidden border-border bg-card">
         {/* Header */}
         <DialogHeader className="p-4 border-b border-border bg-card/60 backdrop-blur-xs flex-row items-center justify-between space-y-0">
           <div className="flex items-center gap-2.5">
             <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shadow-xs">
-              <Sparkles className="h-5 w-5 animate-pulse text-amber-500" />
+              <Sparkles className="h-5 w-5 animate-pulse text-amber-500" aria-hidden="true" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <DialogTitle className="text-base font-bold">StockFlow Copilot</DialogTitle>
+                <DialogTitle className="text-base font-bold">
+                  {t('copilot.title', 'StockFlow Copilot')}
+                </DialogTitle>
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                   Gemini 3.5 Flash Lite
                 </span>
               </div>
               <DialogDescription className="text-xs text-muted-foreground">
-                ผู้ช่วยวิเคราะห์และค้นหาข้อมูลคลังสินค้าอัจฉริยะ (Free Tier Supported)
+                {t('copilot.subtitle', 'Intelligent warehouse inventory analysis & search assistant')}
               </DialogDescription>
             </div>
           </div>
 
           <div className="flex items-center gap-1 mr-6">
             <Button
+              type="button"
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-muted-foreground hover:text-foreground"
-              title="ล้างการสนทนา"
+              className="min-h-[44px] min-w-[44px] sm:min-h-8 sm:min-w-8 sm:h-8 sm:w-8 text-muted-foreground hover:text-foreground"
+              title={t('copilot.clearHistory', 'Clear conversation')}
+              aria-label={t('copilot.clearHistory', 'Clear conversation')}
               onClick={handleClearHistory}
             >
-              <RefreshCw className="h-4 w-4" />
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
         </DialogHeader>
@@ -311,7 +372,18 @@ export default function StockFlowCopilotModal({ open, onOpenChange }) {
                       : 'bg-muted/40 border border-border/80 text-foreground rounded-tl-xs'
                   )}
                 >
-                  <FormattedMarkdown content={msg.content} />
+                  {isUser ? (
+                    <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">
+                      {msg.text}
+                    </p>
+                  ) : msg.isError ? (
+                    <div className="flex items-start gap-2 text-destructive">
+                      <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <FormattedMarkdown content={msg.content} />
+                    </div>
+                  ) : (
+                    <FormattedMarkdown content={msg.content} />
+                  )}
 
                   {/* Message Action Footer (for Assistant) */}
                   {!isUser && (
@@ -321,16 +393,18 @@ export default function StockFlowCopilotModal({ open, onOpenChange }) {
                         {msg.model || 'gemini-3.5-flash-lite'}
                       </span>
                       <Button
+                        type="button"
                         variant="ghost"
                         size="icon"
-                        className="h-6 w-6 opacity-80 hover:opacity-100"
-                        title="คัดลอกข้อความ"
+                        className="min-h-[44px] min-w-[44px] sm:min-h-7 sm:min-w-7 sm:h-7 sm:w-7 opacity-80 hover:opacity-100"
+                        title={t('copilot.copyMessage', 'Copy response')}
+                        aria-label={t('copilot.copyMessage', 'Copy response')}
                         onClick={() => handleCopy(msg.content, index)}
                       >
                         {copiedIndex === index ? (
-                          <Check className="h-3 w-3 text-emerald-500" />
+                          <Check className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
                         ) : (
-                          <Copy className="h-3 w-3" />
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                         )}
                       </Button>
                     </div>
@@ -342,13 +416,13 @@ export default function StockFlowCopilotModal({ open, onOpenChange }) {
 
           {/* Thinking / Loading indicator */}
           {isLoading && (
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3" role="status" aria-live="polite">
               <div className="h-7 w-7 rounded-full bg-muted border border-border text-primary flex items-center justify-center">
-                <Bot className="h-4 w-4 animate-spin text-primary" />
+                <Bot className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
               </div>
               <div className="bg-muted/40 border border-border/80 rounded-2xl rounded-tl-xs px-4 py-2.5 flex items-center gap-2 text-xs text-muted-foreground shadow-xs">
-                <Sparkles className="h-3.5 w-3.5 text-amber-500 animate-bounce" />
-                <span>กำลังวิเคราะห์ข้อมูลคลังสินค้าด้วย Gemini Flash Lite...</span>
+                <Sparkles className="h-3.5 w-3.5 text-amber-500 animate-bounce" aria-hidden="true" />
+                <span>{t('copilot.thinking', 'Analyzing warehouse inventory with Gemini Flash Lite...')}</span>
               </div>
             </div>
           )}
@@ -358,17 +432,21 @@ export default function StockFlowCopilotModal({ open, onOpenChange }) {
 
         {/* Quick Suggestion Chips */}
         <div className="px-4 py-2 border-t border-border/60 bg-card/40 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          {QUICK_PROMPTS.map((item, idx) => (
-            <button
-              key={idx}
-              type="button"
-              disabled={isLoading}
-              onClick={() => handleSend(item.query)}
-              className="shrink-0 text-xs px-2.5 py-1 rounded-full border border-border bg-background hover:bg-accent hover:text-accent-foreground text-muted-foreground transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {item.label}
-            </button>
-          ))}
+          {quickPrompts.map((item, idx) => {
+            const PromptIcon = item.icon;
+            return (
+              <button
+                key={idx}
+                type="button"
+                disabled={isLoading}
+                onClick={() => handleSend(item.query)}
+                className="shrink-0 inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 min-h-[36px] sm:min-h-7 rounded-full border border-border bg-background hover:bg-accent hover:text-accent-foreground text-muted-foreground transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <PromptIcon className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Input Bar */}
@@ -383,17 +461,19 @@ export default function StockFlowCopilotModal({ open, onOpenChange }) {
             ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="ถามคำถามเกี่ยวกับสต็อก เช่น 'มีสายแลนเหลือที่คลังไหนบ้าง?'..."
+            aria-label={t('copilot.inputAria', 'Ask StockFlow Copilot')}
+            placeholder={t('copilot.inputPlaceholder', 'Ask about stock, e.g. "Which warehouses have LAN cables left?"...')}
             disabled={isLoading}
-            className="flex-1 text-sm bg-background"
+            className="flex-1 bg-background"
           />
           <Button
             type="submit"
             disabled={isLoading || !input.trim()}
+            aria-label={t('copilot.send', 'Send')}
             className="shrink-0 gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
           >
-            <Send className="h-4 w-4" />
-            <span className="hidden sm:inline">ส่ง</span>
+            <Send className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">{t('copilot.send', 'Send')}</span>
           </Button>
         </form>
       </DialogContent>

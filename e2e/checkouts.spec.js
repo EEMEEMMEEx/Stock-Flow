@@ -13,7 +13,7 @@ test.describe('Checkouts flow', () => {
     await loginWithMockedSession(page);
     await page.goto('/checkouts');
 
-    const pendingTab = page.getByRole('button', { name: /Pending/i });
+    const pendingTab = page.getByRole('tab', { name: /Pending/i });
     await expect(pendingTab).toBeVisible();
     await pendingTab.click();
 

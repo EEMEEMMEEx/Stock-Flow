@@ -4,13 +4,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
+import DataStateBanner from '@/components/data-display/DataStateBanner';
 import { 
   Search, Package, Tag, Building2, Edit3, Trash2, 
   LayoutGrid, List, RefreshCw, ImageIcon, Box, 
-  SlidersHorizontal, CheckCircle2, AlertCircle, ChevronLeft, ChevronRight,
-  ArrowRightLeft, Lock, Check, FileEdit, History,
+  CheckCircle2, ChevronLeft, ChevronRight,
+  ArrowRightLeft, History,
   ChevronDown, ArrowUpDown, ArrowUp, ArrowDown, CornerDownRight, FolderTree,
   MapPin, Plane
 } from 'lucide-react';
@@ -19,6 +18,9 @@ import toast from 'react-hot-toast';
 import { ProjectLocationSelector } from '@/components/common/ProjectLocationSelector';
 import { TransferItemDialog } from '@/components/items/TransferItemDialog';
 import { ItemStockHistoryDialog } from '@/components/items/ItemStockHistoryDialog';
+import { ItemsGridView } from '@/components/items/ItemsGridView';
+import { ItemEditModal } from '@/components/items/ItemEditModal';
+import { ItemDeleteAlertDialog } from '@/components/items/ItemDeleteAlertDialog';
 import { uploadFileToR2, resolveStorageUrl, extractStorageKey, handleStorageImageError } from '@/lib/r2Storage';
 import { useTranslation } from '@/i18n';
 import { isSchemaMismatchError, cleanRpcMessage } from '@/lib/rpcErrors';
@@ -41,6 +43,7 @@ const Items = () => {
   const [rawStockBalances, setRawStockBalances] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [fetchError, setFetchError] = useState(null);
 
   // Filters & Layout States
   const [searchQuery, setSearchQuery] = useState('');
@@ -63,9 +66,11 @@ const Items = () => {
   const [allowItemDeletion, setAllowItemDeletion] = useState(true);
   const [allowDirectStockAdjustment, setAllowDirectStockAdjustment] = useState(false);
   const [hasTransactionConflict, setHasTransactionConflict] = useState(false);
+  const [forceDeleteConfirmInput, setForceDeleteConfirmInput] = useState('');
   const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [itemToTransfer, setItemToTransfer] = useState(null);
   const [formData, setFormData] = useState({ name: '', model: '', sku: '', source: '', vendor: '', category_id: '', unit: 'ชิ้น', description: '', image_url: '' });
+  const [formErrors, setFormErrors] = useState({});
   const [selectedItem, setSelectedItem] = useState(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const realtimeTimeoutRef = useRef(null);
@@ -133,6 +138,7 @@ const Items = () => {
 
   const fetchItems = useCallback(async (isInitial = false) => {
     try {
+      setFetchError(null);
       if (isInitial) {
         setLoading(true);
       } else {
@@ -276,8 +282,11 @@ const Items = () => {
       // Sort by item name then project name
       records.sort((a, b) => a.name.localeCompare(b.name, 'th'));
       setItems(records);
+      setFetchError(null);
     } catch (error) {
       console.error("Fetch Items Error:", error);
+      const errMsg = error?.message || t('items.toasts.loadCatalogFailed');
+      setFetchError(errMsg);
       toast.error(t('items.toasts.loadCatalogFailed') + ': ' + (error.message || ''));
     } finally {
       setLoading(false);
@@ -463,50 +472,67 @@ const Items = () => {
 
   const handleEditItem = async (e) => {
     e.preventDefault();
-    try {
-      setIsAdjustingStock(true);
+    if (uploadingImage || isAdjustingStock) return;
 
-      // Check stock adjustment first if requested
-      const parsedNewStock = parseInt(newStockQty, 10);
-      const isStockChanged = !isNaN(parsedNewStock) && parsedNewStock >= 0 && parsedNewStock !== currentStockQty;
-
-      if (isStockChanged) {
-        if (!allowDirectStockAdjustment) {
-          toast.error(t('items.toasts.directAdjustmentDisabled'));
-          setIsAdjustingStock(false);
-          return;
-        }
-        if (!canAdjustStock) {
-          toast.error(t('items.toasts.noAdjustPermission'));
-          setIsAdjustingStock(false);
-          return;
-        }
-        if (!adjustProjectId) {
-          toast.error(t('items.toasts.selectProjectToAdjust'));
-          setIsAdjustingStock(false);
-          return;
-        }
-        if (!stockAdjustReason.trim()) {
-          toast.error(t('items.toasts.reasonRequired'));
-          setIsAdjustingStock(false);
-          return;
-        }
+    const nextErrors = {};
+    const validation = validateItemEditPayload({
+      name: formData.name,
+      unit: formData.unit
+    });
+    if (!validation.valid) {
+      if (validation.errors.name) {
+        nextErrors.name = t('items.toasts.invalidName');
       }
+      if (validation.errors.unit) {
+        nextErrors.unit = t('items.toasts.invalidUnit');
+      }
+    }
 
-      // 1. Validate required item fields (prevent empty or placeholder "-" overwrites)
-      const validation = validateItemEditPayload({
-        name: formData.name,
-        unit: formData.unit
-      });
-      if (!validation.valid) {
-        toast.error(
-          validation.errors.name
-            ? t('items.toasts.invalidName')
-            : t('items.toasts.invalidUnit')
-        );
-        setIsAdjustingStock(false);
+    const trimmedNewStock = String(newStockQty ?? '').trim();
+    const parsedNewStock = Number(trimmedNewStock);
+    const isStockInputInvalid =
+      canAdjustStock &&
+      trimmedNewStock !== '' &&
+      (!Number.isInteger(parsedNewStock) || parsedNewStock < 0);
+
+    if (isStockInputInvalid) {
+      nextErrors.newStockQty = t('items.dialogs.invalidStockQty', 'Stock quantity must be a whole number of 0 or greater');
+    }
+
+    const isStockChanged =
+      !isStockInputInvalid &&
+      trimmedNewStock !== '' &&
+      Number.isInteger(parsedNewStock) &&
+      parsedNewStock >= 0 &&
+      parsedNewStock !== currentStockQty;
+
+    if (isStockChanged) {
+      if (!allowDirectStockAdjustment) {
+        toast.error(t('items.toasts.directAdjustmentDisabled'));
         return;
       }
+      if (!canAdjustStock) {
+        toast.error(t('items.toasts.noAdjustPermission'));
+        return;
+      }
+      if (!adjustProjectId) {
+        nextErrors.adjustProjectId = t('items.toasts.selectProjectToAdjust');
+      }
+      if (!stockAdjustReason.trim()) {
+        nextErrors.stockAdjustReason = t('items.toasts.reasonRequired');
+      }
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFormErrors(nextErrors);
+      toast.error(Object.values(nextErrors)[0]);
+      return;
+    }
+
+    setFormErrors({});
+
+    try {
+      setIsAdjustingStock(true);
 
       const updatePayload = {
         name: validation.normalized.name,
@@ -598,6 +624,7 @@ const Items = () => {
         toast.success(data?.message || t('items.toasts.forceDeletedSuccess'));
         setIsDeleteOpen(false);
         setHasTransactionConflict(false);
+        setForceDeleteConfirmInput('');
         fetchItems();
         return;
       }
@@ -612,6 +639,7 @@ const Items = () => {
         if (error.code === '23503') {
           // Foreign key violation: switch dialog to Force Delete mode
           setHasTransactionConflict(true);
+          setForceDeleteConfirmInput('');
           return;
         }
         throw error;
@@ -620,6 +648,7 @@ const Items = () => {
       toast.success(t('items.toasts.itemDeletedSuccess'));
       setIsDeleteOpen(false);
       setHasTransactionConflict(false);
+      setForceDeleteConfirmInput('');
       fetchItems();
     } catch (error) {
       console.error('Delete Item Error:', error);
@@ -673,6 +702,7 @@ const Items = () => {
     setCurrentStockQty(currentQty);
     setNewStockQty(String(currentQty));
     setStockAdjustReason('');
+    setFormErrors({});
     setIsEditOpen(true);
   };
 
@@ -683,8 +713,19 @@ const Items = () => {
     }
     setSelectedItem(item);
     setHasTransactionConflict(false);
+    setForceDeleteConfirmInput('');
     setIsDeleteOpen(true);
   };
+
+  const forceDeleteTarget = useMemo(() => {
+    const sku = (selectedItem?.sku || '').trim();
+    if (sku && sku !== '-') return sku;
+    return (selectedItem?.name || '').trim();
+  }, [selectedItem]);
+
+  const isForceDeleteConfirmed = !hasTransactionConflict || (
+    Boolean(forceDeleteTarget) && forceDeleteConfirmInput.trim() === forceDeleteTarget
+  );
 
   const openTransferDialog = (item) => {
     if (!canTransferInventory) {
@@ -1084,7 +1125,7 @@ const Items = () => {
             size="sm"
             onClick={() => fetchItems(false)}
             disabled={loading || refreshing}
-            className="rounded-lg h-9 px-3 gap-1.5 border-input hover:bg-accent text-xs font-medium cursor-pointer shadow-xs"
+            className="rounded-lg h-11 sm:h-9 px-3 gap-1.5 border-input hover:bg-accent text-xs font-medium cursor-pointer shadow-xs"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${(loading || refreshing) ? 'animate-spin text-indigo-600' : ''}`} />
             <span>{refreshing ? t('common.pleaseWait') : t('common.refresh')}</span>
@@ -1174,7 +1215,7 @@ const Items = () => {
             <div className="flex items-center gap-1.5 min-w-[150px] flex-1 sm:flex-initial">
               <Tag className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
               <select
-                className="h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-xs font-medium focus:ring-2 focus:ring-primary transition-colors cursor-pointer shadow-xs"
+                className="h-11 sm:h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-base sm:text-xs font-medium focus:ring-2 focus:ring-primary transition-colors cursor-pointer shadow-xs"
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
               >
@@ -1199,14 +1240,14 @@ const Items = () => {
               />
             </div>
 
-            {/* View Mode Switcher */}
-            <div className="flex items-center bg-muted/50 p-0.5 rounded-lg border border-border shrink-0">
+            {/* View Mode Switcher (Desktop only — mobile always renders cards) */}
+            <div className="hidden md:flex items-center bg-muted/50 p-0.5 rounded-lg border border-border shrink-0">
               <Button
                 type="button"
                 variant={viewMode === 'table' ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => setViewMode('table')}
-                className={`h-9 sm:h-8 px-3 sm:px-2.5 rounded-md text-xs gap-1 font-medium cursor-pointer ${viewMode === 'table' ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'}`}
+                className={`h-11 sm:h-8 px-3 sm:px-2.5 rounded-md text-xs gap-1 font-medium cursor-pointer ${viewMode === 'table' ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'}`}
               >
                 <List className="w-3.5 h-3.5" /> {t('items.filters.table')}
               </Button>
@@ -1215,7 +1256,7 @@ const Items = () => {
                 variant={viewMode === 'grid' ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => setViewMode('grid')}
-                className={`h-9 sm:h-8 px-3 sm:px-2.5 rounded-md text-xs gap-1 font-medium cursor-pointer ${viewMode === 'grid' ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'}`}
+                className={`h-11 sm:h-8 px-3 sm:px-2.5 rounded-md text-xs gap-1 font-medium cursor-pointer ${viewMode === 'grid' ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'}`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" /> {t('items.filters.grid')}
               </Button>
@@ -1230,15 +1271,15 @@ const Items = () => {
               {t('items.filters.filteredSummary', { groups: totalRootGroups, total: totalFilteredRecords })}
             </span>
 
-            {/* Expand / Collapse All Controls for Table Mode */}
+            {/* Expand / Collapse All Controls for Desktop Table Mode */}
             {viewMode === 'table' && (
-              <div className="flex items-center gap-1 bg-muted/60 p-0.5 rounded-lg border border-border/60">
+              <div className="hidden md:flex items-center gap-1 bg-muted/60 p-0.5 rounded-lg border border-border/60">
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
                   onClick={expandAllGroups}
-                  className="h-6 px-2 text-[11px] font-medium text-foreground hover:bg-background rounded shadow-xs cursor-pointer"
+                  className="h-11 sm:h-6 px-2 text-[11px] font-medium text-foreground hover:bg-background rounded shadow-xs cursor-pointer"
                   title={t('items.filters.expandAll')}
                 >
                   <ChevronDown className="w-3 h-3 mr-1 text-indigo-600 dark:text-indigo-400" />
@@ -1249,7 +1290,7 @@ const Items = () => {
                   variant="ghost"
                   size="sm"
                   onClick={collapseAllGroups}
-                  className="h-6 px-2 text-[11px] font-medium text-foreground hover:bg-background rounded shadow-xs cursor-pointer"
+                  className="h-11 sm:h-6 px-2 text-[11px] font-medium text-foreground hover:bg-background rounded shadow-xs cursor-pointer"
                   title={t('items.filters.collapseAll')}
                 >
                   <ChevronRight className="w-3 h-3 mr-1 text-indigo-600 dark:text-indigo-400" />
@@ -1272,18 +1313,25 @@ const Items = () => {
 
       {/* Main Content Area: Table View vs Grid View */}
       {loading ? (
-        <Card className="p-12 text-center rounded-xl bg-card border border-border shadow-xs">
-          <RefreshCw className="w-8 h-8 text-primary animate-spin mx-auto mb-3" />
-          <p className="text-sm text-muted-foreground font-medium">{t('items.loadingData')}</p>
-        </Card>
+        <DataStateBanner
+          state="loading"
+          title={t('items.loadingData')}
+          skeletonRows={6}
+        />
+      ) : fetchError ? (
+        <DataStateBanner
+          state="error"
+          title={t('items.toasts.loadCatalogFailed')}
+          description={fetchError}
+          onRetry={() => fetchItems(true)}
+        />
       ) : totalRootGroups === 0 ? (
-        <Card className="p-12 text-center rounded-xl bg-card border border-border shadow-xs space-y-3">
-          <AlertCircle className="w-10 h-10 text-muted-foreground/50 mx-auto" />
-          <h3 className="font-bold text-lg text-foreground">{t('items.noItemsFound')}</h3>
-          <p className="text-xs text-muted-foreground max-w-md mx-auto">
-            {t('items.noItemsFoundDesc')}
-          </p>
-        </Card>
+        <DataStateBanner
+          state="empty"
+          icon={Package}
+          title={t('items.noItemsFound')}
+          description={t('items.noItemsFoundDesc')}
+        />
       ) : viewMode === 'table' ? (
         <>
           {/* Desktop Table View (Hidden on mobile < md) */}
@@ -1436,8 +1484,9 @@ const Items = () => {
                                 variant="ghost"
                                 size="icon"
                                 onClick={() => toggleGroupCollapse(item.groupKey)}
-                                className="h-6 w-6 p-0 rounded hover:bg-muted text-muted-foreground hover:text-foreground shrink-0 cursor-pointer shadow-none"
+                                className="h-11 w-11 sm:h-6 sm:w-6 p-0 rounded hover:bg-muted text-muted-foreground hover:text-foreground shrink-0 cursor-pointer shadow-none"
                                 title={item.isCollapsed ? t('items.table.expandChildren') : t('items.table.collapseChildren')}
+                                aria-label={item.isCollapsed ? t('items.table.expandChildren') : t('items.table.collapseChildren')}
                               >
                                 {item.isCollapsed ? (
                                   <ChevronRight className="w-4 h-4 text-foreground/70" />
@@ -1561,7 +1610,7 @@ const Items = () => {
                           <Button 
                             variant="ghost" 
                             size="icon" 
-                            className="h-8 w-8 rounded text-muted-foreground hover:text-foreground hover:bg-muted" 
+                            className="h-11 w-11 sm:h-8 sm:w-8 rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer" 
                             onClick={() => openAdjustmentHistoryDialog(item)} 
                             title={t('items.table.stockHistoryTitle')} 
                             aria-label={t('items.table.stockHistoryTitle')}
@@ -1572,7 +1621,7 @@ const Items = () => {
                             <Button 
                               variant="ghost" 
                               size="icon" 
-                              className="h-8 w-8 rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed" 
+                              className="h-11 w-11 sm:h-8 sm:w-8 rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer" 
                               onClick={() => openTransferDialog(item)} 
                               aria-label={t('items.table.transferLocationTitle')} 
                               disabled={!item.project_id || (parseInt(item.balance, 10) || 0) <= 0}
@@ -1589,7 +1638,7 @@ const Items = () => {
                             <Button 
                               variant="ghost" 
                               size="icon" 
-                              className="h-8 w-8 rounded text-muted-foreground hover:text-foreground hover:bg-muted" 
+                              className="h-11 w-11 sm:h-8 sm:w-8 rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer" 
                               onClick={() => openEditDialog(item)} 
                               aria-label={t('items.table.editMasterItem')} 
                               title={t('items.table.editMasterItem')}
@@ -1601,7 +1650,7 @@ const Items = () => {
                             <Button 
                               variant="ghost" 
                               size="icon" 
-                              className="h-8 w-8 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10" 
+                              className="h-11 w-11 sm:h-8 sm:w-8 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer" 
                               onClick={() => openDeleteDialog(item.originalItem || item)} 
                               aria-label={t('items.table.deleteItem')} 
                               title={t('items.table.deleteItem')}
@@ -1620,316 +1669,37 @@ const Items = () => {
         </Card>
 
         {/* Mobile Card List View (Visible only on mobile < md) */}
-        <div className="block md:hidden space-y-3">
-          {paginatedItems.map((item) => {
-            const isChild = item.isChildRow;
-            return (
-              <Card
-                key={item.recordKey}
-                className={`p-3.5 rounded-xl bg-card border border-border shadow-xs flex flex-col justify-between space-y-3 relative overflow-hidden ${
-                  isChild ? "bg-blue-500/5 dark:bg-blue-950/20" : ""
-                }`}
-              >
-                <div className="space-y-2">
-                  {/* Top Badges */}
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted text-[10px] font-medium text-muted-foreground border">
-                      <Tag className="w-2.5 h-2.5" />
-                      {item.category_name}
-                    </span>
-
-                    {isChild ? (
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-500/10 text-blue-600 border border-blue-500/20 flex items-center gap-1">
-                        <CornerDownRight className="w-3 h-3" />
-                        {t('items.table.child')} ({item.parentSku || item.parentName})
-                      </span>
-                    ) : item.hasChildren ? (
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 flex items-center gap-1">
-                        <FolderTree className="w-3 h-3" />
-                        {t('items.table.parentWithChildren', { count: item.childCount })}
-                      </span>
-                    ) : null}
-                  </div>
-
-                  {/* Image & Main Info */}
-                  <div className="flex items-start gap-3">
-                    {item.image_url ? (
-                      <img src={resolveStorageUrl(item.image_url)} alt={item.name} onError={(e) => handleStorageImageError(e, item.image_url)} className="w-12 h-12 object-cover rounded-lg border border-border shadow-xs shrink-0" />
-                    ) : (
-                      <div className="w-12 h-12 bg-muted/60 rounded-lg flex items-center justify-center border border-border/60 text-muted-foreground/60 shrink-0">
-                        <ImageIcon className="w-5 h-5" />
-                      </div>
-                    )}
-
-                    <div className="min-w-0 flex-1">
-                      <h4 className="font-bold text-sm text-foreground line-clamp-2 leading-tight">
-                        {item.name}
-                      </h4>
-                      <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-muted-foreground font-mono">
-                        {item.model && item.model !== '-' && <span>{t('items.table.model')}: {item.model}</span>}
-                        {item.sku && item.sku !== '-' && <span>SKU: {item.sku}</span>}
-                      </div>
-                      {Array.isArray(item.serial_numbers) && item.serial_numbers.length > 0 && (
-                        <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => openAdjustmentHistoryDialog(item)}
-                            className="inline-flex items-center px-1.5 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 text-[10px] font-semibold font-mono transition-colors cursor-pointer"
-                          >
-                            {t('items.dialogs.serialCountBadge', { count: item.serial_numbers.length })}
-                          </button>
-                          {searchQuery.trim() &&
-                            item.serial_numbers
-                              .filter((sn) => sn.toLowerCase().includes(searchQuery.toLowerCase().trim()))
-                              .map((sn) => (
-                                <span
-                                  key={`${item.recordKey}-card-match-${sn}`}
-                                  className="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-[10px] font-mono break-all"
-                                >
-                                  {sn}
-                                </span>
-                              ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Location & Stock Summary */}
-                  <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-muted/40 border border-border/60 text-xs">
-                    <div className="flex items-center gap-1.5 truncate">
-                      <Building2 className="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                      <span className="truncate font-semibold text-foreground">
-                        {item.project_location || t('items.table.noLocation')}
-                      </span>
-                    </div>
-                    <span className={`px-2 py-0.5 rounded-md text-xs font-bold font-mono shrink-0 ${
-                      item.balance > 0
-                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
-                        : 'bg-muted text-muted-foreground border border-border'
-                    }`}>
-                      {item.balance} {item.unit}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Mobile Action Bar - Touch Targets (>= 44px) */}
-                <div className="pt-2 border-t border-border/40 flex items-center justify-end gap-1.5">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-10 min-w-[44px] px-2.5 rounded-lg text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/40 gap-1 text-xs font-semibold cursor-pointer"
-                    onClick={() => openAdjustmentHistoryDialog(item)}
-                    title={t('items.table.stockHistoryTitle')}
-                  >
-                    <History className="w-4 h-4" />
-                    <span className="hidden xs:inline">{t('items.table.stockHistoryTitle')}</span>
-                  </Button>
-                  {canTransferInventory && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-10 min-w-[44px] px-2.5 rounded-lg text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 disabled:opacity-30 disabled:cursor-not-allowed gap-1 text-xs font-semibold cursor-pointer"
-                      onClick={() => openTransferDialog(item)}
-                      disabled={!item.project_id || (parseInt(item.balance, 10) || 0) <= 0}
-                      title={
-                        !item.project_id || (parseInt(item.balance, 10) || 0) <= 0
-                          ? t('items.table.cannotTransferNoStock')
-                          : t('items.table.transferLocationTitle')
-                      }
-                    >
-                      <ArrowRightLeft className="w-4 h-4" />
-                      <span className="hidden xs:inline">{t('items.table.transferLocationTitle')}</span>
-                    </Button>
-                  )}
-                  {can('items.update') && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-10 min-w-[44px] px-2.5 rounded-lg text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-950/40 gap-1 text-xs font-semibold cursor-pointer"
-                      onClick={() => openEditDialog(item)}
-                      title={t('items.table.editMasterItem')}
-                    >
-                      <Edit3 className="w-4 h-4" />
-                      <span className="hidden xs:inline">{t('common.edit')}</span>
-                    </Button>
-                  )}
-                  {can('items.delete') && allowItemDeletion && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-10 min-w-[44px] px-2.5 rounded-lg text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 gap-1 text-xs font-semibold cursor-pointer"
-                      onClick={() => openDeleteDialog(item.originalItem || item)}
-                      title={t('items.table.deleteItem')}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      <span className="hidden xs:inline">{t('common.delete')}</span>
-                    </Button>
-                  )}
-                </div>
-              </Card>
-            );
-          })}
-        </div>
+        <ItemsGridView
+          items={paginatedItems}
+          variant="mobile"
+          searchQuery={searchQuery}
+          canTransferInventory={canTransferInventory}
+          canUpdate={can('items.update')}
+          canDelete={can('items.delete')}
+          allowItemDeletion={allowItemDeletion}
+          onOpenHistory={openAdjustmentHistoryDialog}
+          onOpenTransfer={openTransferDialog}
+          onOpenEdit={openEditDialog}
+          onOpenDelete={openDeleteDialog}
+          t={t}
+        />
       </>
       ) : (
         /* Grid Bento Card View */
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {paginatedItems.map((item) => {
-            const isChild = item.isChildRow;
-            return (
-              <Card 
-                key={item.recordKey} 
-                className={`p-4 rounded-xl bg-card border border-border shadow-xs hover:border-primary/50 hover:shadow-xs transition-all flex flex-col justify-between space-y-3 relative overflow-hidden ${
-                  isChild ? "bg-blue-500/5 dark:bg-blue-950/20" : ""
-                }`}
-              >
-                <div>
-                  {/* Top Badge Row */}
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted text-[10px] font-medium text-muted-foreground border">
-                      <Tag className="w-2.5 h-2.5" />
-                      {item.category_name}
-                    </span>
-
-                    {isChild ? (
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-500/10 text-blue-600 border border-blue-500/20 flex items-center gap-1">
-                        <CornerDownRight className="w-3 h-3" />
-                        {t('items.table.child')} ({t('items.table.parentLabel')} {item.parentSku || item.parentName})
-                      </span>
-                    ) : item.hasChildren ? (
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 flex items-center gap-1">
-                        <FolderTree className="w-3 h-3" />
-                        {t('items.table.parentWithChildren', { count: item.childCount })}
-                      </span>
-                    ) : null}
-                  </div>
-
-                  {/* Image & Title Header */}
-                  <div className="flex items-start gap-3">
-                    {item.image_url ? (
-                      <img src={resolveStorageUrl(item.image_url)} alt={item.name} onError={(e) => handleStorageImageError(e, item.image_url)} className="w-12 h-12 object-cover rounded-lg border border-border shadow-xs shrink-0" />
-                    ) : (
-                      <div className="w-12 h-12 bg-muted/60 rounded-lg flex items-center justify-center border border-border/60 text-muted-foreground/60 shrink-0">
-                        <ImageIcon className="w-5 h-5" />
-                      </div>
-                    )}
-
-                    <div className="min-w-0 flex-1">
-                      <h4 className="font-bold text-sm text-foreground line-clamp-2 leading-tight">
-                        {item.name}
-                      </h4>
-                      <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground font-mono">
-                        {item.model && item.model !== '-' && <span>{t('items.table.model')}: {item.model}</span>}
-                        {item.sku && item.sku !== '-' && <span>SKU: {item.sku}</span>}
-                      </div>
-                      {Array.isArray(item.serial_numbers) && item.serial_numbers.length > 0 && (
-                        <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => openAdjustmentHistoryDialog(item)}
-                            className="inline-flex items-center px-1.5 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 text-[10px] font-semibold font-mono transition-colors cursor-pointer"
-                          >
-                            {t('items.dialogs.serialCountBadge', { count: item.serial_numbers.length })}
-                          </button>
-                          {searchQuery.trim() &&
-                            item.serial_numbers
-                              .filter((sn) => sn.toLowerCase().includes(searchQuery.toLowerCase().trim()))
-                              .map((sn) => (
-                                <span
-                                  key={`${item.recordKey}-card-match-${sn}`}
-                                  className="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-[10px] font-mono break-all"
-                                >
-                                  {sn}
-                                </span>
-                              ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Storage Location / Warehouse Pill */}
-                  <div className="mt-3 p-2.5 rounded-lg bg-muted/40 border border-border/60 text-xs">
-                    {item.project_location ? (
-                      <div className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5 truncate">
-                        <Building2 className="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                        <span className="truncate">{item.project_location}</span>
-                      </div>
-                    ) : (
-                      <div className="text-muted-foreground/50 italic text-[11px] flex items-center gap-1.5">
-                        <Building2 className="w-3.5 h-3.5 shrink-0 opacity-40" />
-                        <span>{t('items.table.noLocation')}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Card Footer: Stock Balance & Actions */}
-                <div className="pt-2 border-t border-border/40 flex items-center justify-between gap-2">
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="text-xs text-muted-foreground">{t('items.table.stock')}</span>
-                    <span className={`px-2 py-0.5 rounded-md text-xs font-bold font-mono ${
-                      item.balance > 0 
-                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30' 
-                        : 'bg-muted text-muted-foreground border border-border'
-                    }`}>
-                      {item.balance} {item.unit}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-1">
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      className="h-9 w-9 sm:h-7 sm:w-7 min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 rounded-lg text-amber-600 hover:bg-amber-50"
-                      onClick={() => openAdjustmentHistoryDialog(item)}
-                      title={t('items.table.stockHistoryTitle')}
-                    >
-                      <History className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-                    </Button>
-                    {canTransferInventory && (
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-9 w-9 sm:h-7 sm:w-7 min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 rounded-lg text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 disabled:opacity-30 disabled:cursor-not-allowed"
-                        onClick={() => openTransferDialog(item)}
-                        disabled={!item.project_id || (parseInt(item.balance, 10) || 0) <= 0}
-                        title={
-                          !item.project_id || (parseInt(item.balance, 10) || 0) <= 0 
-                            ? t('items.table.cannotTransferNoStock') 
-                            : t('items.table.transferLocationTitle')
-                        }
-                      >
-                        <ArrowRightLeft className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-                      </Button>
-                    )}
-                    {can('items.update') && (
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-9 w-9 sm:h-7 sm:w-7 min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 rounded-lg text-blue-600 hover:bg-blue-50"
-                        onClick={() => openEditDialog(item)}
-                        title={t('items.table.editMasterItem')}
-                      >
-                        <Edit3 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-                      </Button>
-                    )}
-                    {can('items.delete') && allowItemDeletion && (
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-9 w-9 sm:h-7 sm:w-7 min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 rounded-lg text-red-500 hover:bg-red-50"
-                        onClick={() => openDeleteDialog(item.originalItem || item)}
-                        title={t('items.table.deleteItem')}
-                      >
-                        <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
+        <ItemsGridView
+          items={paginatedItems}
+          variant="grid"
+          searchQuery={searchQuery}
+          canTransferInventory={canTransferInventory}
+          canUpdate={can('items.update')}
+          canDelete={can('items.delete')}
+          allowItemDeletion={allowItemDeletion}
+          onOpenHistory={openAdjustmentHistoryDialog}
+          onOpenTransfer={openTransferDialog}
+          onOpenEdit={openEditDialog}
+          onOpenDelete={openDeleteDialog}
+          t={t}
+        />
       )}
 
       {/* Supabase-Style Compact Pagination Footer Bar */}
@@ -1948,7 +1718,7 @@ const Items = () => {
                 setCurrentPage(p);
                 setPageInput(String(p));
               }}
-              className="h-9 w-9 sm:h-8 sm:w-8 min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 rounded-lg border-border text-foreground hover:bg-accent disabled:opacity-30 transition-colors cursor-pointer shadow-xs"
+              className="h-11 w-11 sm:h-8 sm:w-8 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 rounded-lg border-border text-foreground hover:bg-accent disabled:opacity-30 transition-colors cursor-pointer shadow-xs"
               aria-label={t('items.pagination.prevPage')}
             >
               <ChevronLeft className="w-4 h-4" />
@@ -1965,7 +1735,7 @@ const Items = () => {
                 onChange={handlePageInputChange}
                 onBlur={handlePageInputBlur}
                 onKeyDown={(e) => { if (e.key === 'Enter') handlePageInputBlur(); }}
-                className="h-9 sm:h-8 w-12 text-center font-mono text-xs font-bold rounded-lg border border-input bg-background focus:ring-2 focus:ring-primary focus:outline-none transition-colors shadow-xs"
+                className="h-11 sm:h-8 w-12 text-center font-mono text-base sm:text-xs font-bold rounded-lg border border-input bg-background focus:ring-2 focus:ring-primary focus:outline-none transition-colors shadow-xs"
                 aria-label={t('items.pagination.currentPaginationNumber')}
               />
               <span>{t('items.pagination.of')}</span>
@@ -1983,7 +1753,7 @@ const Items = () => {
                 setCurrentPage(p);
                 setPageInput(String(p));
               }}
-              className="h-9 w-9 sm:h-8 sm:w-8 min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 rounded-lg border-border text-foreground hover:bg-accent disabled:opacity-30 transition-colors cursor-pointer shadow-xs"
+              className="h-11 w-11 sm:h-8 sm:w-8 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 rounded-lg border-border text-foreground hover:bg-accent disabled:opacity-30 transition-colors cursor-pointer shadow-xs"
               aria-label={t('items.pagination.nextPage')}
             >
               <ChevronRight className="w-4 h-4" />
@@ -1999,7 +1769,7 @@ const Items = () => {
                 onChange={(e) => {
                   setRowsPerPage(Number(e.target.value));
                 }}
-                className="h-9 sm:h-8 rounded-lg border border-input bg-background px-2.5 text-xs font-medium text-foreground focus:ring-2 focus:ring-primary cursor-pointer shadow-xs transition-colors"
+                className="h-11 sm:h-8 rounded-lg border border-input bg-background px-2.5 text-base sm:text-xs font-medium text-foreground focus:ring-2 focus:ring-primary cursor-pointer shadow-xs transition-colors"
                 aria-label={t('items.pagination.rowsPerPage')}
               >
                 <option value={25}>{t('items.pagination.groupsPerPage', { count: 25 })}</option>
@@ -2018,287 +1788,62 @@ const Items = () => {
       )}
 
       {/* Edit Master Item Modal */}
-      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="sm:max-w-[480px] rounded-xl border-border bg-card shadow-lg">
-          <form onSubmit={handleEditItem}>
-            <DialogHeader>
-              <DialogTitle className="text-xl font-bold flex items-center gap-2">
-                <Edit3 className="w-5 h-5 text-primary" />
-                <span>{t('items.dialogs.editItemTitle')}</span>
-              </DialogTitle>
-            </DialogHeader>
-            
-            <div className="grid gap-4 py-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-name" className="text-xs font-semibold">{t('items.dialogs.itemName')} <span className="text-destructive">*</span></Label>
-                <Input id="edit-name" required value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="rounded-lg font-medium" />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="edit-model" className="text-xs font-semibold">{t('items.dialogs.model')} <span className="text-destructive">*</span></Label>
-                  <Input id="edit-model" value={formData.model} onChange={e => setFormData({...formData, model: e.target.value})} placeholder={t('items.dialogs.enterModel')} className="rounded-lg" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="edit-sku" className="text-xs font-semibold">{t('items.dialogs.sku')}</Label>
-                  <Input id="edit-sku" value={formData.sku} onChange={e => setFormData({...formData, sku: e.target.value})} className="rounded-lg font-mono" />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="edit-source" className="text-xs font-semibold">{t('items.dialogs.source')}</Label>
-                  <select 
-                    id="edit-source" 
-                    className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1.5 text-xs font-medium"
-                    value={formData.source} 
-                    onChange={e => setFormData({...formData, source: e.target.value})}
-                  >
-                    <option value="">{t('items.dialogs.selectSource')}</option>
-                    <option value="Local">{t('items.sources.local')}</option>
-                    <option value="Import">{t('items.sources.import')}</option>
-                  </select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="edit-vendor" className="text-xs font-semibold">{t('items.dialogs.vendor')}</Label>
-                  <Input 
-                    id="edit-vendor" 
-                    value={formData.vendor} 
-                    onChange={e => setFormData({...formData, vendor: e.target.value})} 
-                    placeholder={t('items.dialogs.enterVendor')} 
-                    className="rounded-lg" 
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="edit-category" className="text-xs font-semibold">{t('items.dialogs.category')}</Label>
-                  <select id="edit-category" className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1.5 text-xs font-medium" value={formData.category_id} onChange={e => setFormData({...formData, category_id: e.target.value})}>
-                    <option value="">{t('items.dialogs.selectCategory')}</option>
-                    {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="edit-unit" className="text-xs font-semibold">{t('items.dialogs.unit')} <span className="text-destructive">*</span></Label>
-                  <Input id="edit-unit" required value={formData.unit} onChange={e => setFormData({...formData, unit: e.target.value})} className="rounded-lg" />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-description" className="text-xs font-semibold">{t('items.dialogs.descriptionNotes')}</Label>
-                <Input id="edit-description" value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} className="rounded-lg" />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-image" className="text-xs font-semibold">{t('items.dialogs.itemImage')}</Label>
-                <div className="flex items-center gap-3">
-                  {formData.image_url ? (
-                    <img src={resolveStorageUrl(formData.image_url)} alt="Preview" onError={(e) => handleStorageImageError(e, formData.image_url)} className="w-14 h-14 object-cover rounded-lg border shadow-xs shrink-0" />
-                  ) : (
-                    <div className="w-14 h-14 bg-muted rounded-lg flex items-center justify-center border text-muted-foreground shrink-0">
-                      <ImageIcon className="w-5 h-5" />
-                    </div>
-                  )}
-                  <Input id="edit-image" type="file" accept="image/*" onChange={handleImageUpload} disabled={uploadingImage} className="rounded-lg text-xs" />
-                </div>
-              </div>
-
-              {/* Section: Current Stock Adjustment */}
-              <div className="pt-3 border-t border-border/40 space-y-3">
-                <div className="flex items-center justify-between">
-                  <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground">
-                    <SlidersHorizontal className="w-3.5 h-3.5 text-primary" />
-                    <span>{t('items.dialogs.currentStockAdjustment')}</span>
-                  </Label>
-
-                  {allowDirectStockAdjustment && canAdjustStock ? (
-                    <span className="text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full flex items-center gap-1">
-                      <Check className="w-2.5 h-2.5" />
-                      <span>{t('items.dialogs.enabled')}</span>
-                    </span>
-                  ) : (
-                    <span className="text-[10px] font-bold bg-muted text-muted-foreground border border-border/40 px-2 py-0.5 rounded-full flex items-center gap-1">
-                      <Lock className="w-2.5 h-2.5" />
-                      <span>{t('items.dialogs.disabled')}</span>
-                    </span>
-                  )}
-                </div>
-
-                {!allowDirectStockAdjustment ? (
-                  <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-800 dark:text-amber-300 flex items-start gap-2">
-                    <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                    <div>
-                      {t('items.dialogs.directAdjustmentDisabled')}
-                    </div>
-                  </div>
-                ) : !canAdjustStock ? (
-                  <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-800 dark:text-amber-300 flex items-start gap-2">
-                    <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                    <div>
-                      {t('items.dialogs.directAdjustmentNoPermission')}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-3 p-3 rounded-lg bg-primary/5 border border-primary/20">
-                    {/* Project Selector for adjustment */}
-                    <div className="space-y-1">
-                      <Label htmlFor="adjust-project" className="text-[11px] font-semibold text-muted-foreground flex items-center gap-1">
-                        <Building2 className="w-3 h-3 text-primary" />
-                        <span>{t('items.dialogs.selectLocationToAdjust')}</span>
-                      </Label>
-                      <select
-                        id="adjust-project"
-                        value={adjustProjectId}
-                        onChange={(e) => handleProjectChangeForAdjustment(e.target.value)}
-                        className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1.5 text-xs font-semibold text-foreground focus:ring-2 focus:ring-primary cursor-pointer"
-                      >
-                        {projectsList.map(p => (
-                          <option key={p.id} value={p.id}>
-                            {p.project_code ? `${p.project_code} — ` : ''}{p.name}{p.location ? ` (${p.location})` : ''}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    {/* Stock comparison & input */}
-                    <div className="grid grid-cols-2 gap-3 items-end">
-                      <div className="space-y-1">
-                        <Label className="text-[11px] font-semibold text-muted-foreground">{t('items.dialogs.currentStock')}</Label>
-                        <div className="h-9 px-3 rounded-lg bg-background border border-border/80 flex items-center justify-between font-mono text-xs font-bold">
-                          <span className="text-foreground">{currentStockQty}</span>
-                          <span className="text-muted-foreground text-[10px]">{formData.unit || 'ชิ้น'}</span>
-                        </div>
-                      </div>
-
-                      <div className="space-y-1">
-                        <Label htmlFor="adjust-new-qty" className="text-[11px] font-bold text-foreground flex items-center justify-between">
-                          <span>{t('items.dialogs.newStock')}</span>
-                          {parseInt(newStockQty, 10) !== currentStockQty && !isNaN(parseInt(newStockQty, 10)) && (
-                            <span className={`text-[10px] font-mono font-extrabold px-1.5 py-0.2 rounded-md ${
-                              parseInt(newStockQty, 10) > currentStockQty 
-                                ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300' 
-                                : 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
-                            }`}>
-                              {parseInt(newStockQty, 10) > currentStockQty ? `+${parseInt(newStockQty, 10) - currentStockQty}` : `${parseInt(newStockQty, 10) - currentStockQty}`} {formData.unit}
-                            </span>
-                          )}
-                        </Label>
-                        <Input
-                          id="adjust-new-qty"
-                          type="number"
-                          min="0"
-                          value={newStockQty}
-                          onChange={(e) => setNewStockQty(e.target.value)}
-                          className="h-9 rounded-lg font-mono text-xs font-bold bg-background"
-                          placeholder={t('items.dialogs.enterNewStock')}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Mandatory reason when stock changes */}
-                    {parseInt(newStockQty, 10) !== currentStockQty && !isNaN(parseInt(newStockQty, 10)) && (
-                      <div className="space-y-1.5 pt-1 animate-in fade-in-50 duration-200">
-                        <Label htmlFor="adjust-reason" className="text-[11px] font-bold text-foreground flex items-center gap-1">
-                          <FileEdit className="w-3 h-3 text-muted-foreground" />
-                          <span>{t('items.dialogs.adjustmentReason')} <span className="text-destructive">*</span></span>
-                        </Label>
-                        <textarea
-                          id="adjust-reason"
-                          rows={2}
-                          required
-                          value={stockAdjustReason}
-                          onChange={(e) => setStockAdjustReason(e.target.value)}
-                          placeholder={t('items.dialogs.adjustmentReasonPlaceholder')}
-                          className="w-full rounded-lg border border-input bg-background px-3 py-2 text-xs shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
-                        />
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <DialogFooter className="gap-2 sm:gap-0">
-              <Button type="button" variant="outline" className="rounded-lg" onClick={() => setIsEditOpen(false)}>{t('common.cancel')}</Button>
-              <Button type="submit" disabled={isAdjustingStock} className="rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium shadow-xs">
-                {isAdjustingStock ? t('items.dialogs.saving') : t('items.dialogs.updateItemAndStock')}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete Master Item Modal */}
-      <Dialog 
-        open={isDeleteOpen} 
-        onOpenChange={(open) => {
-          setIsDeleteOpen(open);
-          if (!open) setHasTransactionConflict(false);
+      <ItemEditModal
+        open={isEditOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && (isAdjustingStock || uploadingImage)) return;
+          setIsEditOpen(nextOpen);
+          if (!nextOpen) setFormErrors({});
         }}
-      >
-        <DialogContent className="sm:max-w-[450px] rounded-xl border-border bg-card shadow-lg">
-          <DialogHeader>
-            <DialogTitle className="text-destructive font-bold text-lg flex items-center gap-2">
-              <AlertCircle className="w-5 h-5" />
-              <span>{hasTransactionConflict ? t('items.dialogs.transactionHistoryFound') : t('items.dialogs.confirmDeleteItem')}</span>
-            </DialogTitle>
-            <DialogDescription className="pt-2 text-foreground/80 space-y-2" asChild>
-              <div>
-                {hasTransactionConflict ? (
-                  <div className="space-y-2">
-                    <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-300 text-xs">
-                      {t('items.dialogs.hasHistoryWarning', { name: selectedItem?.name, sku: selectedItem?.sku || '-' })}
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {t('items.dialogs.hasHistoryDesc')}
-                    </p>
-                  </div>
-                ) : (
-                  <p className="text-xs text-muted-foreground">
-                    {t('items.dialogs.standardDeleteConfirm', { name: selectedItem?.name, sku: selectedItem?.sku || '-' })}
-                  </p>
-                )}
-              </div>
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="mt-4 gap-2 sm:gap-0">
-            <Button 
-              type="button" 
-              variant="outline" 
-              className="rounded-lg" 
-              disabled={isDeleting}
-              onClick={() => {
-                setIsDeleteOpen(false);
-                setHasTransactionConflict(false);
-              }}
-            >
-              {t('common.cancel')}
-            </Button>
-            {hasTransactionConflict ? (
-              <Button 
-                type="button" 
-                variant="destructive" 
-                className="rounded-lg font-medium bg-red-600 hover:bg-red-700 text-white shadow-xs" 
-                disabled={isDeleting}
-                onClick={() => handleDeleteItem(true)}
-              >
-                {isDeleting ? t('items.dialogs.deleting') : t('items.dialogs.forceDeleteBtn')}
-              </Button>
-            ) : (
-              <Button 
-                type="button" 
-                variant="destructive" 
-                className="rounded-lg font-medium shadow-xs" 
-                disabled={isDeleting}
-                onClick={() => handleDeleteItem(false)}
-              >
-                {isDeleting ? t('items.dialogs.checking') : t('items.dialogs.confirmDeleteBtn')}
-              </Button>
-            )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        onSubmit={handleEditItem}
+        formData={formData}
+        setFormData={setFormData}
+        formErrors={formErrors}
+        setFormErrors={setFormErrors}
+        categories={categories}
+        projectsList={projectsList}
+        uploadingImage={uploadingImage}
+        onImageUpload={handleImageUpload}
+        allowDirectStockAdjustment={allowDirectStockAdjustment}
+        canAdjustStock={canAdjustStock}
+        adjustProjectId={adjustProjectId}
+        onProjectChangeForAdjustment={handleProjectChangeForAdjustment}
+        currentStockQty={currentStockQty}
+        newStockQty={newStockQty}
+        setNewStockQty={setNewStockQty}
+        stockAdjustReason={stockAdjustReason}
+        setStockAdjustReason={setStockAdjustReason}
+        isAdjustingStock={isAdjustingStock}
+        onCancel={() => setIsEditOpen(false)}
+        t={t}
+      />
+
+      {/* Delete / Force Delete Master Item Confirmation */}
+      <ItemDeleteAlertDialog
+        open={isDeleteOpen}
+        onOpenChange={(open) => {
+          if (!open && isDeleting) return;
+          setIsDeleteOpen(open);
+          if (!open) {
+            setHasTransactionConflict(false);
+            setForceDeleteConfirmInput('');
+          }
+        }}
+        isDeleting={isDeleting}
+        hasTransactionConflict={hasTransactionConflict}
+        selectedItem={selectedItem}
+        forceDeleteTarget={forceDeleteTarget}
+        forceDeleteConfirmInput={forceDeleteConfirmInput}
+        onForceDeleteConfirmInputChange={setForceDeleteConfirmInput}
+        isForceDeleteConfirmed={isForceDeleteConfirmed}
+        onCancel={() => {
+          setIsDeleteOpen(false);
+          setHasTransactionConflict(false);
+          setForceDeleteConfirmInput('');
+        }}
+        onConfirmDelete={handleDeleteItem}
+        t={t}
+      />
 
       {/* Item Warehouse Transfer Dialog Modal */}
       <TransferItemDialog

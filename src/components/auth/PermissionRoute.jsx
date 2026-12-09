@@ -16,12 +16,15 @@ const PermissionRoute = ({ permission, children }) => {
 
   useEffect(() => {
     if (!loading && profile && !hasPermission) {
-      toast.error('You do not have permission to access this page', { 
-        id: `perm-denied-${permission}`,
-        duration: 4000
-      });
+      toast.error(
+        t('auth.noPermissionMessage', 'Your account does not have permission to access this page.'),
+        {
+          id: `perm-denied-${permission}`,
+          duration: 4000
+        }
+      );
     }
-  }, [loading, profile, hasPermission, permission]);
+  }, [loading, profile, hasPermission, permission, t]);
 
   // Loading state during auth/permission resolution
   if (loading || (user && !profile)) {
@@ -47,13 +50,13 @@ const PermissionRoute = ({ permission, children }) => {
           <CardContent className="p-8 space-y-6">
             {/* Lock / Shield Icon */}
             <div className="w-16 h-16 mx-auto rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-400 shadow-xs">
-              <ShieldAlert className="w-9 h-9" />
+              <ShieldAlert className="w-9 h-9" aria-hidden="true" />
             </div>
 
             {/* Error Message */}
             <div className="space-y-2">
               <h2 className="text-xl font-bold text-foreground tracking-tight flex items-center justify-center gap-2">
-                <Lock className="w-5 h-5 text-amber-500" />
+                <Lock className="w-5 h-5 text-amber-500" aria-hidden="true" />
                 {t('auth.accessDenied', 'Access Denied')}
               </h2>
               <p className="text-xs text-muted-foreground leading-relaxed">
@@ -66,18 +69,18 @@ const PermissionRoute = ({ permission, children }) => {
               <Button
                 variant="outline"
                 onClick={() => navigate(-1)}
-                className="w-full sm:w-auto h-9 px-4 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-9 h-9 px-4 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
               >
-                <ArrowLeft className="w-4 h-4" />
+                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
                 {t('common.back', 'Go Back')}
               </Button>
 
               <Button
                 asChild
-                className="w-full sm:w-auto h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-9 h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-xs flex items-center justify-center gap-2 cursor-pointer"
               >
-                <Link to="/">
-                  <Home className="w-4 h-4" />
+                <Link to="/dashboard">
+                  <Home className="w-4 h-4" aria-hidden="true" />
                   {t('auth.backToDashboard', 'Back to Dashboard')}
                 </Link>
               </Button>

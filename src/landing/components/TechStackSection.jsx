@@ -5,7 +5,9 @@ import {
   Cpu, 
   FileText, 
   Server, 
-  Cloud 
+  Cloud,
+  ShieldCheck,
+  Lock
 } from 'lucide-react';
 import { useLandingLanguage } from '../context/LandingLanguageContext';
 
@@ -44,7 +46,7 @@ export default function TechStackSection() {
       category: 'Backend Microservice',
     },
     {
-      title: 'jsPDF & AutoTable Engine',
+      title: '@react-pdf/renderer',
       description: 'Client-side high-fidelity PDF issue voucher and material receipt generator',
       icon: FileText,
       category: 'Document Automation',
@@ -52,11 +54,11 @@ export default function TechStackSection() {
   ];
 
   return (
-    <section id="architecture" className="py-24 bg-zinc-950 text-white relative">
+    <section id="architecture" className="scroll-mt-24 py-24 bg-zinc-950 text-white relative">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div id="security" className="text-center max-w-3xl mx-auto mb-16">
+        <div className="text-center max-w-3xl mx-auto mb-16">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono font-medium mb-3">
-            <Server className="w-3.5 h-3.5" />
+            <Server className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t.tech.badge}</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
@@ -77,11 +79,11 @@ export default function TechStackSection() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.45, delay: index * 0.08 }}
-                className="p-6 rounded-2xl bg-zinc-900/40 border border-white/10 hover:border-emerald-500/30 transition-all duration-300"
+                className="p-6 rounded-2xl bg-zinc-900/40 border border-white/10 hover:border-primary/40 transition-all duration-300"
               >
                 <div className="flex items-center justify-between mb-4">
                   <div className="w-10 h-10 rounded-xl bg-zinc-800/80 border border-white/10 flex items-center justify-center text-emerald-400">
-                    <Icon className="w-5 h-5" strokeWidth={1.75} />
+                    <Icon className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
                   </div>
                   <span className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider bg-zinc-800/40 px-2 py-0.5 rounded">
                     {item.category}
@@ -92,6 +94,33 @@ export default function TechStackSection() {
               </motion.div>
             );
           })}
+        </div>
+
+        {/* Dedicated Security & Access Control Anchor */}
+        <div
+          id="security"
+          className="scroll-mt-24 mt-14 p-6 sm:p-8 rounded-2xl bg-zinc-900/50 border border-white/10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6"
+        >
+          <div className="space-y-2 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[11px] font-mono font-semibold">
+              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{t.nav.security}</span>
+            </div>
+            <h3 className="text-xl font-bold text-white">{t.cta.secureBadge}</h3>
+            <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+              {t.features.rlsDesc}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-zinc-300 shrink-0">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-950 border border-white/10">
+              <Lock className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+              <span>RLS + SECURITY DEFINER</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-950 border border-white/10">
+              <Database className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+              <span>SELECT ... FOR UPDATE</span>
+            </span>
+          </div>
         </div>
       </div>
     </section>

@@ -24,13 +24,18 @@ const CheckoutRejectModal = ({
   };
 
   const handleClose = () => {
+    if (loading) return;
     setReason('');
     onClose();
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-md w-[95vw] p-5 sm:p-6 bg-card border border-border shadow-xl rounded-2xl">
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) handleClose(); }}>
+      <DialogContent
+        className="max-w-md w-[95vw] p-5 sm:p-6 bg-card border border-border shadow-xl rounded-2xl"
+        onEscapeKeyDown={(e) => { if (loading) e.preventDefault(); }}
+        onPointerDownOutside={(e) => { if (loading) e.preventDefault(); }}
+      >
         <form onSubmit={handleSubmit} className="space-y-4">
           <DialogHeader className="space-y-2">
             <div className="flex items-center gap-2.5 text-destructive">
@@ -75,7 +80,7 @@ const CheckoutRejectModal = ({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder={t('checkouts.rejectionReasonPlaceholder', 'ระบุเหตุผล เช่น สต็อกไม่เพียงพอ, วัสดุอยู่ระหว่างซ่อมบำรุง, ข้อมูลไม่ครบถ้วน...')}
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-destructive/30 focus:border-destructive transition-colors resize-none"
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-base sm:text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-destructive/30 focus:border-destructive transition-colors resize-none"
               required
             />
           </div>

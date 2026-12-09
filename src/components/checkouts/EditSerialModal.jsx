@@ -149,7 +149,7 @@ const EditSerialModal = ({
               onChange={(e) => setSerialNumber(e.target.value.toUpperCase())}
               placeholder={t('checkouts.serialNumberPlaceholder', 'เช่น HEX-65W-2026-00918')}
               disabled={submitting}
-              className="font-mono text-sm uppercase tracking-wider"
+              className="font-mono text-base sm:text-sm uppercase tracking-wider"
               autoFocus
             />
             <p className="text-[11px] text-muted-foreground">
@@ -169,7 +169,7 @@ const EditSerialModal = ({
               placeholder={t('checkouts.serialReasonPlaceholder', 'เช่น ระบุ S/N อุปกรณ์ที่ส่งคืนชำรุดเพื่อดำเนินการส่งเคลม CAIM')}
               disabled={submitting}
               rows={2}
-              className="w-full text-xs rounded-lg border border-input bg-background px-3 py-2 text-foreground focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none disabled:opacity-50"
+              className="w-full text-base sm:text-xs rounded-lg border border-input bg-background px-3 py-2 text-foreground focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none disabled:opacity-50"
             />
           </div>
 

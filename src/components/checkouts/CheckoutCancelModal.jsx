@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Ban, AlertCircle } from 'lucide-react';
 import { useTranslation } from '@/i18n';
@@ -30,7 +30,11 @@ const CheckoutCancelModal = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && !isProcessing && onClose()}>
-      <DialogContent className="max-w-md rounded-xl bg-card p-6 border border-border shadow-xl">
+      <DialogContent
+        className="max-w-md rounded-xl bg-card p-6 border border-border shadow-xl"
+        onEscapeKeyDown={(e) => { if (isProcessing) e.preventDefault(); }}
+        onPointerDownOutside={(e) => { if (isProcessing) e.preventDefault(); }}
+      >
         <form onSubmit={handleSubmit} className="space-y-4">
           <DialogHeader className="space-y-2">
             <div className="flex items-center gap-3">
@@ -41,9 +45,9 @@ const CheckoutCancelModal = ({
                 <DialogTitle className="text-base font-bold text-foreground">
                   {t('checkouts.cancelModalTitle', 'ยกเลิกรายการประวัติยืม-คืน (SUPER)')}
                 </DialogTitle>
-                <p className="text-xs text-muted-foreground font-mono mt-0.5">
+                <DialogDescription className="text-xs text-muted-foreground font-mono mt-0.5">
                   Order #{order.order_number || order.id?.slice(0, 8)} • {order.borrower_name || '-'}
-                </p>
+                </DialogDescription>
               </div>
             </div>
           </DialogHeader>
@@ -71,7 +75,7 @@ const CheckoutCancelModal = ({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder={t('checkouts.cancellationReasonPlaceholder', 'ระบุเหตุผลในการยกเลิกรายการยืม-คืนนี้...')}
-              className="w-full text-xs rounded-lg border border-input bg-background px-3 py-2 text-foreground focus:ring-2 focus:ring-rose-500 focus:outline-none resize-none"
+              className="w-full text-base sm:text-xs rounded-lg border border-input bg-background px-3 py-2 text-foreground focus:ring-2 focus:ring-rose-500 focus:outline-none resize-none"
               disabled={isProcessing}
             />
           </div>

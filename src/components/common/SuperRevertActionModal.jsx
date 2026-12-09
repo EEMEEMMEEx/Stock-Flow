@@ -169,7 +169,7 @@ const SuperRevertActionModal = ({
               disabled={processing}
               onChange={(event) => setReason(event.target.value)}
               placeholder={t('superRevert.reasonPlaceholder')}
-              className="w-full text-xs rounded-lg border border-input bg-background px-3 py-2 text-foreground focus:ring-2 focus:ring-amber-500 focus:outline-none resize-none disabled:opacity-60"
+              className="w-full text-base sm:text-xs rounded-lg border border-input bg-background px-3 py-2 text-foreground focus:ring-2 focus:ring-amber-500 focus:outline-none resize-none disabled:opacity-60"
             />
           </div>
 
@@ -187,7 +187,7 @@ const SuperRevertActionModal = ({
               size="sm"
               onClick={onClose}
               disabled={processing}
-              className="h-9 min-h-[44px] sm:min-h-0 px-4 rounded-lg text-xs font-semibold"
+              className="min-h-[44px] sm:min-h-9 sm:h-9 px-4 rounded-lg text-xs font-semibold"
             >
               {t('superRevert.cancel')}
             </Button>
@@ -195,7 +195,7 @@ const SuperRevertActionModal = ({
               type="submit"
               size="sm"
               disabled={processing || !reason.trim()}
-              className="h-9 min-h-[44px] sm:min-h-0 px-4 rounded-lg text-xs font-semibold gap-1.5 bg-amber-600 hover:bg-amber-700 text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="min-h-[44px] sm:min-h-9 sm:h-9 px-4 rounded-lg text-xs font-semibold gap-1.5 bg-amber-600 hover:bg-amber-700 text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{processing ? t('superRevert.processing') : t('superRevert.confirm')}</span>

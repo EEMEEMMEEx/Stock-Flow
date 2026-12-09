@@ -36,7 +36,7 @@ const detectorOptions = {
 
 const loadLocaleData = async (lng) => {
   const validLng = lng === 'en' ? 'en' : 'th';
-  const mod = validLng === 'en' ? await import('./locales/en') : await import('./locales/th');
+  const mod = validLng === 'en' ? await import('./locales/en.js') : await import('./locales/th.js');
   return mod.default;
 };
 
@@ -54,14 +54,19 @@ export const initI18n = () => {
   if (!initPromise) {
     const initialLng = getInitialLanguage();
     initPromise = (async () => {
-      const initialData = await loadLocaleData(initialLng);
+      const [initialData, fallbackEnData] = await Promise.all([
+        loadLocaleData(initialLng),
+        initialLng !== 'en' ? loadLocaleData('en') : Promise.resolve(null),
+      ]);
+      const resources = {
+        [initialLng]: { translation: initialData },
+        ...(fallbackEnData ? { en: { translation: fallbackEnData } } : {}),
+      };
       await i18n
         .use(LanguageDetector)
         .use(initReactI18next)
         .init({
-          resources: {
-            [initialLng]: { translation: initialData },
-          },
+          resources,
           detection: detectorOptions,
           supportedLngs: ['th', 'en'],
           lng: initialLng,

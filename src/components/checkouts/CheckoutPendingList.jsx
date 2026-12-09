@@ -1,14 +1,15 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import DataPagination from '@/components/data-display/DataPagination';
 import { 
   Search, Clock, CheckCircle2, XCircle, Eye, Ban,
   User, Building2, Phone, Calendar, Layers, 
   Infinity as InfinityIcon
 } from 'lucide-react';
-import { format } from 'date-fns';
 import { useTranslation } from '@/i18n';
+import { formatDateTime, formatShortDate } from '@/lib/i18n-format';
 import { formatProjectLocation } from '@/lib/checkoutDisplay';
 import { canRequesterCancelPendingOrder } from '@/lib/checkoutPendingCancel';
 import PendingApprovalOverdueNotice, { PendingOverdueBadge } from '@/components/common/PendingApprovalOverdueNotice';
@@ -25,7 +26,7 @@ const CheckoutPendingList = ({
   onOpenDetailModal,
   onOpenRequesterCancelModal
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [projectFilter, setProjectFilter] = useState('all');
 
@@ -68,6 +69,25 @@ const CheckoutPendingList = ({
     });
   }, [pendingOrders, projectFilter, searchQuery]);
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(12);
+
+  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [projectFilter, searchQuery, pageSize]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
+
+  const paginatedOrders = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredOrders.slice(start, start + pageSize);
+  }, [filteredOrders, safePage, pageSize]);
+
   return (
     <div className="space-y-4">
       {/* Header & Filter Controls */}
@@ -97,7 +117,7 @@ const CheckoutPendingList = ({
               <select
                 value={projectFilter}
                 onChange={(e) => setProjectFilter(e.target.value)}
-                className="w-full sm:w-44 h-9 px-3 rounded-lg border border-input bg-background text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="w-full sm:w-44 h-9 px-3 rounded-lg border border-input bg-background text-base sm:text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
               >
                 <option value="all">{t('checkouts.allProjects', 'ทุกโครงการ/คลัง')}</option>
                 {projectOptions.map(p => (
@@ -112,7 +132,7 @@ const CheckoutPendingList = ({
                 placeholder={t('checkouts.searchPendingPlaceholder', 'ค้นหาคำขอ, ชื่อผู้ยืม, โครงการ...')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8.5 h-9 text-xs rounded-lg bg-background"
+                className="pl-8.5 h-9 text-base sm:text-xs rounded-lg bg-background"
               />
             </div>
           </div>
@@ -143,7 +163,7 @@ const CheckoutPendingList = ({
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {filteredOrders.map(order => {
+          {paginatedOrders.map(order => {
             const items = order.checkout_items || [];
             const totalUnits = items.reduce((s, i) => s + Number(i.quantity_borrowed || 0), 0);
             const isIndefinite = order.borrow_type === 'indefinite';
@@ -221,7 +241,7 @@ const CheckoutPendingList = ({
                           <span>{t('checkouts.requestedDate', 'วันที่ยื่นขอ')}:</span>
                         </span>
                         <span className="font-medium text-foreground">
-                          {order.checkout_date ? format(new Date(order.checkout_date), 'dd/MM/yyyy HH:mm') : '—'}
+                          {formatDateTime(order.checkout_date, { lang, fallback: '—' })}
                         </span>
                       </div>
 
@@ -234,7 +254,7 @@ const CheckoutPendingList = ({
                               <span>{t('checkouts.indefinite', 'ไม่มีกำหนด')}</span>
                             </span>
                           ) : (
-                            order.expected_return_date ? format(new Date(order.expected_return_date), 'dd/MM/yyyy') : '—'
+                            formatShortDate(order.expected_return_date, { lang, fallback: '—' })
                           )}
                         </span>
                       </div>
@@ -353,6 +373,18 @@ const CheckoutPendingList = ({
             );
           })}
         </div>
+      )}
+
+      {filteredOrders.length > 0 && (
+        <DataPagination
+          currentPage={safePage}
+          totalPages={totalPages}
+          totalItems={filteredOrders.length}
+          pageSize={pageSize}
+          pageSizeOptions={[12, 24, 48]}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+        />
       )}
     </div>
   );

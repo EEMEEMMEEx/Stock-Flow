@@ -3,17 +3,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { History, Building2, RefreshCw, ArrowRight, PackageCheck, Search, X, FileText, Hash } from 'lucide-react';
-import { format } from 'date-fns';
 import { useTranslation } from '@/i18n';
+import { formatDateTime, formatShortDate } from '@/lib/i18n-format';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { extractItemSerials } from '@/lib/stockInSerials';
-
-const formatSafeDateTime = (value) => {
-  if (!value) return '-';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return String(value);
-  return format(parsed, 'dd/MM/yyyy HH:mm');
-};
 
 export const ItemStockHistoryDialog = ({
   open,
@@ -24,7 +17,7 @@ export const ItemStockHistoryDialog = ({
   stockInEntries = [],
   initialSearch = '',
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const [activeTab, setActiveTab] = useState('stock_in');
   const [serialSearch, setSerialSearch] = useState('');
 
@@ -99,11 +92,11 @@ export const ItemStockHistoryDialog = ({
             variant={activeTab === 'stock_in' ? 'default' : 'ghost'}
             size="sm"
             onClick={() => setActiveTab('stock_in')}
-            className="h-9 rounded-lg text-xs gap-1.5 cursor-pointer"
+            className="h-11 sm:h-9 rounded-lg text-xs gap-1.5 cursor-pointer"
           >
             <PackageCheck className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t('items.dialogs.stockInHistoryTab')}</span>
-            <span className="px-1.5 py-0.2 rounded-full bg-background/20 font-mono text-[10px]">
+            <span className="px-1.5 py-0.5 rounded-full bg-background/20 font-mono text-[10px]">
               {normalizedStockInEntries.length}
             </span>
           </Button>
@@ -112,11 +105,11 @@ export const ItemStockHistoryDialog = ({
             variant={activeTab === 'adjustments' ? 'default' : 'ghost'}
             size="sm"
             onClick={() => setActiveTab('adjustments')}
-            className="h-9 rounded-lg text-xs gap-1.5 cursor-pointer"
+            className="h-11 sm:h-9 rounded-lg text-xs gap-1.5 cursor-pointer"
           >
             <History className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t('items.dialogs.adjustmentsTab')}</span>
-            <span className="px-1.5 py-0.2 rounded-full bg-background/20 font-mono text-[10px]">
+            <span className="px-1.5 py-0.5 rounded-full bg-background/20 font-mono text-[10px]">
               {logs.length}
             </span>
           </Button>
@@ -137,7 +130,7 @@ export const ItemStockHistoryDialog = ({
               onChange={(e) => setSerialSearch(e.target.value)}
               placeholder={t('items.dialogs.searchSerialPlaceholder')}
               aria-label={t('items.dialogs.searchSerialPlaceholder')}
-              className="h-9 pl-8 pr-8 text-xs rounded-lg"
+              className="h-11 sm:h-9 pl-8 pr-8 text-base sm:text-xs rounded-lg"
             />
             {serialSearch && (
               <button
@@ -177,7 +170,9 @@ export const ItemStockHistoryDialog = ({
                   const projName = proj?.project_code
                     ? `${proj.project_code} — ${proj.name}`
                     : (proj?.name || t('items.dialogs.warehouse'));
-                  const dateDisplay = order.received_date || formatSafeDateTime(order.created_at || entry.created_at);
+                  const dateDisplay = order.received_date
+                    ? formatShortDate(order.received_date, { lang, fallback: String(order.received_date) })
+                    : formatDateTime(order.created_at || entry.created_at, { lang });
 
                   return (
                     <div
@@ -292,7 +287,7 @@ export const ItemStockHistoryDialog = ({
                     </div>
 
                     <div className="text-xs text-muted-foreground font-mono self-end sm:self-auto shrink-0">
-                      {formatSafeDateTime(log.created_at)}
+                      {formatDateTime(log.created_at, { lang })}
                     </div>
                   </div>
                 );

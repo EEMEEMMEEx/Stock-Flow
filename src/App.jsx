@@ -33,7 +33,7 @@ function PageLoadingFallback() {
   return (
     <div className="min-h-[50vh] w-full flex items-center justify-center p-8">
       <div className="flex flex-col items-center gap-3">
-        <div className="w-8 h-8 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
+        <div className="w-8 h-8 rounded-full border-2 border-primary/20 border-t-primary motion-safe:animate-spin" />
         <span className="text-xs text-muted-foreground font-mono">Loading module...</span>
       </div>
     </div>
@@ -68,7 +68,7 @@ function HomeRoute() {
         }`}
       >
         <div
-          className={`animate-spin rounded-full h-8 w-8 border-b-2 ${
+          className={`motion-safe:animate-spin rounded-full h-8 w-8 border-b-2 ${
             landing ? 'border-emerald-400' : 'border-primary'
           }`}
         />
@@ -100,7 +100,7 @@ function MaintenanceGate({ children }) {
   if (maintenanceLoading || authLoading) {
     return (
       <div className="h-screen w-screen flex items-center justify-center bg-background">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        <div className="motion-safe:animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
       </div>
     );
   }

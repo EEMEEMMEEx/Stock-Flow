@@ -12,6 +12,9 @@ import { usePendingApprovalFollowUp } from '@/hooks/usePendingApprovalFollowUp';
 import { ALL_WAREHOUSES, buildCartKey, buildWarehouseMap, clampQuantity, getWarehouseBalance, getWarehouseLabel, getWarehousesForItem, pickDefaultWarehouse, resolveSourceWarehouse } from '@/lib/withdrawalStock';
 import toast from 'react-hot-toast';
 
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import DataStateBanner from '@/components/data-display/DataStateBanner';
+
 // Modular Withdrawal Subcomponents
 import WithdrawalPosTerminal from '@/components/withdrawals/WithdrawalPosTerminal';
 import WithdrawalOrdersList from '@/components/withdrawals/WithdrawalOrdersList';
@@ -74,8 +77,12 @@ const Withdrawals = () => {
     authContext,
   });
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(null);
+  const [realtimeStatus, setRealtimeStatus] = useState('CONNECTING');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const processingLockRef = useRef(false);
+  const submitLockRef = useRef(false);
 
   // Master Data & Stock Balances
   const [projects, setProjects] = useState([]);
@@ -118,6 +125,7 @@ const Withdrawals = () => {
   // Revert Modal State (SUPER Role)
   const [isRevertModalOpen, setIsRevertModalOpen] = useState(false);
   const [revertTarget, setRevertTarget] = useState(null);
+  const [processingOrderId, setProcessingOrderId] = useState(null);
 
   // Aggregate item balances based on selected project location
   const mapItemsForProject = (allItems, allBalances, projectId, projectList = []) => {
@@ -226,6 +234,7 @@ const Withdrawals = () => {
     if (!profile) return;
     try {
       setLoading(true);
+      setFetchError(null);
 
       // Probe once so the line -> project join is only requested on a schema that
       // actually has withdrawal_items.project_id (migration 80).
@@ -279,6 +288,10 @@ const Withdrawals = () => {
       const wData = wRes.data;
       const wError = wRes.error;
       if (wError && wError.code !== '42P01') throw wError;
+      const supportingError = [pRes.error, iRes.error, cRes.error, bRes.error].find(
+        (err) => err && err.code !== '42P01'
+      );
+      if (supportingError) throw supportingError;
 
       // Resolve the SUPER actor name for the "reverted by ..." badge. Reading the
       // optional last_reverted_by column from the * payload keeps this query
@@ -335,6 +348,7 @@ const Withdrawals = () => {
       setLineSourceEnabled(supportsLineSource);
     } catch (error) {
       console.error('FetchData Error:', error);
+      setFetchError(error?.message || t('withdrawals.toasts.loadFailed'));
       toast.error(t('withdrawals.toasts.loadFailed'));
     } finally {
       setLoading(false);
@@ -356,7 +370,9 @@ const Withdrawals = () => {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'stock_transactions' }, () => {
         fetchData();
       })
-      .subscribe();
+      .subscribe((status) => {
+        setRealtimeStatus(status);
+      });
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
@@ -624,12 +640,12 @@ const Withdrawals = () => {
 
   // Submit Requisition Order
   const handleSubmitOrder = async ({ projectId, purpose, deliveryAddress }) => {
-    if (cart.length === 0) return;
+    if (cart.length === 0 || submitLockRef.current || isSubmitting) return false;
 
     if (!profile?.signature_url) {
       toast.error(t('profile.signatureRequired', 'กรุณาเพิ่มลายเซ็นก่อนทำรายการ'));
       setShowSigModal(true);
-      return;
+      return false;
     }
 
     const targetProjectId = (projectId && projectId !== 'all')
@@ -638,12 +654,13 @@ const Withdrawals = () => {
 
     if (!targetProjectId) {
       toast.error(t('withdrawals.toasts.selectLocation'));
-      return;
+      return false;
     }
 
+    submitLockRef.current = true;
+    setIsSubmitting(true);
+    const toastId = toast.loading(t('withdrawals.toasts.submitting'));
     try {
-      setIsSubmitting(true);
-      const toastId = toast.loading(t('withdrawals.toasts.submitting'));
 
       // 1. Create order with status = 'pending'
       const { data: orderData, error: orderError } = await supabase
@@ -686,25 +703,31 @@ const Withdrawals = () => {
       setCart([]);
       fetchData();
       setActiveTab('orders');
+      return true;
     } catch (error) {
       console.error('Submit Requisition Error:', error);
-      toast.error(t('withdrawals.toasts.submitFailed'));
+      toast.error(t('withdrawals.toasts.submitFailed'), { id: toastId });
+      return false;
     } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };
 
   // Atomic Approve via Supabase RPC with Shortage Override support
   const handleApproveOrder = async (orderId, allowShortage = false, overrideReason = '') => {
-    if (!canApprove || isProcessing) return false;
+    if (!canApprove || processingLockRef.current || isProcessing) return false;
 
     if (!profile?.signature_url) {
       toast.error(t('profile.signatureRequired', 'กรุณาเพิ่มลายเซ็นก่อนทำรายการ'));
+      setIsDetailsModalOpen(false);
       setShowSigModal(true);
-      return;
+      return 'signature_required';
     }
 
+    processingLockRef.current = true;
     setIsProcessing(true);
+    setProcessingOrderId(orderId);
     const toastId = toast.loading(t('withdrawals.toasts.approving'));
     try {
       const { data, error } = await supabase.rpc('approve_inventory_request', {
@@ -747,7 +770,9 @@ const Withdrawals = () => {
           if (!shortages.length) throw new Error('SHORTAGE_DETECTED without a usable shortage list');
           setShortageData({ orderId, shortages });
           setShortageOverrideReason('');
+          setIsDetailsModalOpen(false);
           setIsShortageModalOpen(true);
+          return 'shortage';
         } catch {
           toast.error(t('withdrawals.toasts.insufficientStock', 'พัสดุในคลังมีไม่เพียงพอสำหรับการอนุมัติ'));
         }
@@ -771,7 +796,9 @@ const Withdrawals = () => {
       }
       return false;
     } finally {
+      processingLockRef.current = false;
       setIsProcessing(false);
+      setProcessingOrderId(null);
     }
   };
 
@@ -823,8 +850,10 @@ const Withdrawals = () => {
 
   // Complete Order via Supabase RPC
   const handleCompleteOrder = async (orderId, remarks = null) => {
-    if (isProcessing) return;
+    if (processingLockRef.current || isProcessing) return false;
+    processingLockRef.current = true;
     setIsProcessing(true);
+    setProcessingOrderId(orderId);
     const toastId = toast.loading(t('withdrawals.toasts.completing'));
     try {
       const { error } = await supabase.rpc('complete_inventory_request', {
@@ -839,14 +868,18 @@ const Withdrawals = () => {
       if (selectedOrder?.id === orderId) {
         setSelectedOrder(prev => ({ ...prev, status: 'completed' }));
       }
+      return true;
     } catch (error) {
       console.error('Complete Error:', error);
       const cleanErrMsg = error.message
         ? error.message.replace(/.*(?:EXCEPTION|Error|P0001):\s*/i, '')
         : 'Failed to confirm receipt of items';
       toast.error(cleanErrMsg, { id: toastId, duration: 6000 });
+      return false;
     } finally {
+      processingLockRef.current = false;
       setIsProcessing(false);
+      setProcessingOrderId(null);
     }
   };
 
@@ -1071,127 +1104,160 @@ const Withdrawals = () => {
       </div>
 
       {/* Top Requisition Hub Navigation Tabs */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-2 sm:p-2.5 rounded-xl bg-card border border-border shadow-xs">
-        <div
-          role="tablist"
-          aria-label={t('withdrawals.title', 'Requisition Navigation Tabs')}
-          className="flex items-center gap-2 w-full sm:w-auto"
-        >
-          {/* Tab 1: POS Terminal */}
-          <button
-            type="button"
-            role="tab"
-            id="tab-pos"
-            aria-selected={activeTab === 'pos'}
-            aria-controls="panel-pos"
-            tabIndex={activeTab === 'pos' ? 0 : -1}
-            onClick={() => setActiveTab('pos')}
-            className={`flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-lg text-xs font-semibold transition-all cursor-pointer flex-1 sm:flex-none justify-center focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none ${
-              activeTab === 'pos'
-                ? 'bg-primary text-primary-foreground shadow-xs'
-                : 'text-muted-foreground hover:text-foreground hover:bg-accent/60'
-            }`}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-2 sm:p-2.5 rounded-xl bg-card border border-border shadow-xs">
+          <TabsList
+            aria-label={t('withdrawals.title', 'Requisition Navigation Tabs')}
+            className="flex items-center gap-2 w-full sm:w-auto bg-transparent border-0 p-0"
           >
-            <ShoppingCart className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{t('withdrawals.posTab')}</span>
-            {cart.length > 0 && (
-              <span className={`px-2 py-0.5 rounded-full text-xs font-mono font-extrabold ${
-                activeTab === 'pos' ? 'bg-white text-primary shadow-xs' : 'bg-primary text-primary-foreground'
-              }`}>
-                {cart.length} {t('common.items')} ({totalCartUnits} {t('common.unit')})
-              </span>
-            )}
-          </button>
+            {/* Tab 1: POS Terminal */}
+            <TabsTrigger
+              value="pos"
+              className="flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-lg text-xs font-semibold transition-all cursor-pointer flex-1 sm:flex-none justify-center text-muted-foreground hover:text-foreground hover:bg-accent/60 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-xs"
+            >
+              <ShoppingCart className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{t('withdrawals.posTab')}</span>
+              {cart.length > 0 && (
+                <span className={`px-2 py-0.5 rounded-full text-xs font-mono font-extrabold ${
+                  activeTab === 'pos' ? 'bg-white text-primary shadow-xs' : 'bg-primary text-primary-foreground'
+                }`}>
+                  {cart.length} {t('common.items')} ({totalCartUnits} {t('common.unit')})
+                </span>
+              )}
+            </TabsTrigger>
 
-          {/* Tab 2: Orders Tracking */}
-          <button
-            type="button"
-            role="tab"
-            id="tab-orders"
-            aria-selected={activeTab === 'orders'}
-            aria-controls="panel-orders"
-            tabIndex={activeTab === 'orders' ? 0 : -1}
-            onClick={() => setActiveTab('orders')}
-            className={`flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-lg text-xs font-semibold transition-all cursor-pointer flex-1 sm:flex-none justify-center focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none ${
-              activeTab === 'orders'
-                ? 'bg-primary text-primary-foreground shadow-xs'
-                : 'text-muted-foreground hover:text-foreground hover:bg-accent/60'
-            }`}
+            {/* Tab 2: Orders Tracking */}
+            <TabsTrigger
+              value="orders"
+              className="flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-lg text-xs font-semibold transition-all cursor-pointer flex-1 sm:flex-none justify-center text-muted-foreground hover:text-foreground hover:bg-accent/60 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-xs"
+            >
+              <ClipboardList className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{t('withdrawals.requisitionsTab')}</span>
+              {pendingOrdersCount > 0 && (
+                <span
+                  className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                  title={`${pendingOrdersCount} ${t('common.pending')}`}
+                  aria-label={`${pendingOrdersCount} ${t('common.pending')}`}
+                >
+                  {pendingOrdersCount}
+                </span>
+              )}
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Live Status Indicator bound to fetch/realtime state */}
+          <div
+            role="status"
+            aria-live="polite"
+            className="hidden md:flex items-center gap-2 text-xs font-semibold text-muted-foreground pr-3"
           >
-            <ClipboardList className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{t('withdrawals.requisitionsTab')}</span>
-            {pendingOrdersCount > 0 && (
-              <span
-                className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
-                title={`${pendingOrdersCount} ${t('common.pending')}`}
-                aria-label={`${pendingOrdersCount} ${t('common.pending')}`}
-              >
-                {pendingOrdersCount}
-              </span>
-            )}
-          </button>
+            <span
+              className={`w-2 h-2 rounded-full ${
+                fetchError
+                  ? 'bg-destructive'
+                  : loading || realtimeStatus === 'CHANNEL_ERROR' || realtimeStatus === 'TIMED_OUT' || realtimeStatus === 'CLOSED'
+                    ? 'bg-amber-500 animate-pulse'
+                    : 'bg-emerald-500'
+              }`}
+              aria-hidden="true"
+            />
+            <span>
+              {fetchError
+                ? t('common.error', 'Error')
+                : loading
+                  ? t('common.loading', 'Loading...')
+                  : t('withdrawals.systemReady')}
+            </span>
+          </div>
         </div>
 
-        {/* Status Indicator */}
-        <div className="hidden md:flex items-center gap-2 text-xs font-semibold text-muted-foreground pr-3">
-          <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
-          <span>{t('withdrawals.systemReady')}</span>
-        </div>
-      </div>
+        {/* Non-blocking error banner when refresh fails while stale data is still displayed */}
+        {fetchError && !loading && ((activeTab === 'pos' && items.length > 0) || (activeTab === 'orders' && orders.length > 0)) && (
+          <DataStateBanner
+            state="error"
+            title={t('withdrawals.toasts.loadFailed')}
+            description={fetchError}
+            onRetry={fetchData}
+          />
+        )}
 
-      {/* Main View Area */}
-      {activeTab === 'pos' ? (
-        <WithdrawalPosTerminal
-          items={items}
-          rawItems={rawItems}
-          rawBalances={rawBalances}
-          categories={categories}
-          projects={projects}
-          selectedProjectId={selectedProjectId}
-          onSelectProject={handleProjectChange}
-          cart={cart}
-          lineSourceEnabled={lineSourceEnabled}
-          onAddToCart={handleAddToCart}
-          onChangeSourceWarehouse={handleChangeSourceWarehouse}
-          onUpdateQuantity={handleUpdateQuantity}
-          onDirectQuantityChange={handleDirectQuantityChange}
-          onQuantityBlur={handleQuantityBlur}
-          onRemoveFromCart={handleRemoveFromCart}
-          onClearCart={handleClearCart}
-          onUpdateItemDetails={handleUpdateItemDetails}
-          onSubmitOrder={handleSubmitOrder}
-          isLoading={loading}
-          isSubmitting={isSubmitting}
-        />
-      ) : (
-        <WithdrawalOrdersList
-          orders={orders}
-          projects={projects}
-          loading={loading}
-          isAdmin={isAdmin}
-          isSuperAdmin={isSuperAdmin}
-          canApprove={canApprove}
-          canReject={canReject}
-          canComplete={canComplete}
-          canCancel={canCancel}
-          getPendingFollowUp={getPendingFollowUp}
-          onOpenPosMode={() => setActiveTab('pos')}
-          onViewOrderDetails={viewOrderDetails}
-          onDownloadPDF={handleDownloadPDF}
-          onDownloadDispatchPDF={handleDownloadDispatchPDF}
-          onApproveOrder={handleApproveOrder}
-          onOpenRejectModal={openRejectModal}
-          onOpenCancelModal={openCancelModal}
-          onCompleteOrder={handleCompleteOrder}
-          canRevertAction={canRevertAction}
-          onOpenRevertModal={openRevertModal}
-        />
-      )}
+        {/* Main View Area */}
+        <TabsContent value="pos" className="mt-0">
+          {fetchError && !loading && items.length === 0 ? (
+            <DataStateBanner
+              state="error"
+              title={t('withdrawals.toasts.loadFailed')}
+              description={fetchError}
+              onRetry={fetchData}
+            />
+          ) : (
+            <WithdrawalPosTerminal
+              items={items}
+              rawItems={rawItems}
+              rawBalances={rawBalances}
+              categories={categories}
+              projects={projects}
+              selectedProjectId={selectedProjectId}
+              onSelectProject={handleProjectChange}
+              cart={cart}
+              lineSourceEnabled={lineSourceEnabled}
+              onAddToCart={handleAddToCart}
+              onChangeSourceWarehouse={handleChangeSourceWarehouse}
+              onUpdateQuantity={handleUpdateQuantity}
+              onDirectQuantityChange={handleDirectQuantityChange}
+              onQuantityBlur={handleQuantityBlur}
+              onRemoveFromCart={handleRemoveFromCart}
+              onClearCart={handleClearCart}
+              onUpdateItemDetails={handleUpdateItemDetails}
+              onSubmitOrder={handleSubmitOrder}
+              isLoading={loading}
+              isSubmitting={isSubmitting}
+            />
+          )}
+        </TabsContent>
+
+        <TabsContent value="orders" className="mt-0">
+          {fetchError && !loading && orders.length === 0 ? (
+            <DataStateBanner
+              state="error"
+              title={t('withdrawals.toasts.loadFailed')}
+              description={fetchError}
+              onRetry={fetchData}
+            />
+          ) : (
+            <WithdrawalOrdersList
+              orders={orders}
+              projects={projects}
+              loading={loading}
+              isAdmin={isAdmin}
+              isSuperAdmin={isSuperAdmin}
+              canApprove={canApprove}
+              canReject={canReject}
+              canComplete={canComplete}
+              canCancel={canCancel}
+              getPendingFollowUp={getPendingFollowUp}
+              onOpenPosMode={() => setActiveTab('pos')}
+              onViewOrderDetails={viewOrderDetails}
+              onDownloadPDF={handleDownloadPDF}
+              onDownloadDispatchPDF={handleDownloadDispatchPDF}
+              onApproveOrder={handleApproveOrder}
+              onOpenRejectModal={openRejectModal}
+              onOpenCancelModal={openCancelModal}
+              onCompleteOrder={handleCompleteOrder}
+              processingOrderId={processingOrderId}
+              canRevertAction={canRevertAction}
+              onOpenRevertModal={openRevertModal}
+            />
+          )}
+        </TabsContent>
+      </Tabs>
 
       {/* View Order Details Modal */}
       <WithdrawalDetailModal
         isOpen={isDetailsModalOpen}
-        onClose={() => setIsDetailsModalOpen(false)}
+        onClose={() => {
+          if (!isProcessing) setIsDetailsModalOpen(false);
+        }}
         order={selectedOrder}
         pendingFollowUp={selectedOrder ? getPendingFollowUp(selectedOrder) : null}
         orderDetails={orderDetails}
@@ -1204,20 +1270,26 @@ const Withdrawals = () => {
         canReject={canReject}
         canComplete={canComplete}
         canCancel={canCancel}
+        isProcessing={isProcessing}
         onApproveOrder={async (orderId) => {
           // Keep the modal open when approval fails so the error stays visible
           // next to the request that failed.
           const approved = await handleApproveOrder(orderId);
-          if (approved) setIsDetailsModalOpen(false);
+          if (approved === true) setIsDetailsModalOpen(false);
+          return approved;
         }}
         onOpenRejectModal={(order) => {
+          setIsDetailsModalOpen(false);
           openRejectModal(order);
-          setIsDetailsModalOpen(false);
         }}
-        onOpenCancelModal={openCancelModal}
-        onCompleteOrder={(orderId) => {
-          handleCompleteOrder(orderId);
+        onOpenCancelModal={(order) => {
           setIsDetailsModalOpen(false);
+          openCancelModal(order);
+        }}
+        onCompleteOrder={async (orderId) => {
+          const completed = await handleCompleteOrder(orderId);
+          if (completed === true) setIsDetailsModalOpen(false);
+          return completed;
         }}
         onDownloadPDF={handleDownloadPDF}
         onDownloadDispatchPDF={handleDownloadDispatchPDF}
@@ -1231,18 +1303,23 @@ const Withdrawals = () => {
       {/* Shortage Warning & Override Modal */}
       <WithdrawalShortageModal
         isOpen={isShortageModalOpen}
-        onClose={() => setIsShortageModalOpen(false)}
+        onClose={() => {
+          if (!isProcessing) setIsShortageModalOpen(false);
+        }}
         shortageData={shortageData}
         projects={projects}
         overrideReason={shortageOverrideReason}
         onOverrideReasonChange={setShortageOverrideReason}
         onConfirmApprove={handleApproveOrder}
+        isProcessing={isProcessing}
       />
 
       {/* Reject Reason Modal */}
       <WithdrawalRejectModal
         isOpen={isRejectDialogOpen}
-        onClose={() => setIsRejectDialogOpen(false)}
+        onClose={() => {
+          if (!isProcessing) setIsRejectDialogOpen(false);
+        }}
         orderToReject={orderToReject}
         rejectReason={rejectReason}
         onRejectReasonChange={setRejectReason}
@@ -1253,7 +1330,9 @@ const Withdrawals = () => {
       {/* SUPER Role Cancel Modal */}
       <WithdrawalCancelModal
         isOpen={isCancelModalOpen}
-        onClose={() => setIsCancelModalOpen(false)}
+        onClose={() => {
+          if (!isProcessing) setIsCancelModalOpen(false);
+        }}
         order={orderToCancel}
         onConfirmCancel={handleCancelSubmit}
         isProcessing={isProcessing}

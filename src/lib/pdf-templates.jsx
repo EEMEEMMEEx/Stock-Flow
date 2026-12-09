@@ -1,3 +1,4 @@
+import './polyfills';
 import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer';
 import { resolveWithdrawalRequester, resolveCheckoutBorrower, resolveDocumentNumber } from '@/lib/pdf-signatures';
 import { hasResolvableWarehouse, resolveWarehouseName } from '@/lib/withdrawalStock';

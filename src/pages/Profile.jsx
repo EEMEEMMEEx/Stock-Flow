@@ -6,9 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { 
   User, Mail, KeyRound, Save, Camera, 
-  RefreshCw, CheckCircle2, Lock, FolderKanban, Globe, PenTool
+  RefreshCw, CheckCircle2, XCircle, Lock, FolderKanban, Globe, PenTool, Eye, EyeOff
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { uploadAvatarImage } from '@/lib/avatarUpload';
@@ -17,6 +18,7 @@ import RoleBadge from '@/components/ui/RoleBadge';
 import UserStatusDot from '@/components/ui/UserStatusDot';
 import SignatureCanvas from '@/components/profile/SignatureCanvas';
 import { getRoleLabel } from '@/lib/roleUtils';
+import { validatePasswordPolicy } from '@/lib/passwordPolicy';
 import { useTranslation } from '@/i18n';
 import LanguageSwitcher from '@/components/common/LanguageSwitcher';
 
@@ -235,14 +237,27 @@ const Profile = () => {
     }
   };
 
+  // Password state
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const passwordValidation = validatePasswordPolicy(passwordForm.newPassword);
+  const reqMinLen = passwordForm.newPassword.length >= 12;
+  const reqUpper = /[A-Z]/.test(passwordForm.newPassword);
+  const reqLower = /[a-z]/.test(passwordForm.newPassword);
+  const reqDigit = /[0-9]/.test(passwordForm.newPassword);
+  const reqSymbol = /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(passwordForm.newPassword);
+  const reqNoSpace = passwordForm.newPassword.length > 0 && passwordForm.newPassword === passwordForm.newPassword.trim();
+  const passwordsMatch = Boolean(passwordForm.confirmPassword) && passwordForm.newPassword === passwordForm.confirmPassword;
+
   // Handle Password Update Submission
   const handleUpdatePassword = async (e) => {
     e.preventDefault();
     if (!passwordForm.newPassword) {
       return toast.error(t('profile.toasts.passwordRequired'));
     }
-    if (passwordForm.newPassword.length < 6) {
-      return toast.error(t('profile.toasts.passwordTooShort'));
+    const policyResult = validatePasswordPolicy(passwordForm.newPassword);
+    if (!policyResult.isValid) {
+      return toast.error(policyResult.message || t('profile.toasts.passwordTooShort'));
     }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
       return toast.error(t('profile.toasts.passwordsDoNotMatch'));
@@ -362,50 +377,36 @@ const Profile = () => {
         </CardContent>
       </Card>
 
-      {/* 2. Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-border pb-2 overflow-x-auto scrollbar-none">
-        <button
-          type="button"
-          onClick={() => setActiveTab('info')}
-          className={`shrink-0 min-h-[40px] px-3.5 py-2 rounded-lg font-semibold text-xs transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
-            activeTab === 'info'
-              ? 'bg-primary text-primary-foreground shadow-xs'
-              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-          }`}
-        >
-          <User className="w-4 h-4" />
-          {t('profile.accountDetails')}
-        </button>
+      {/* 2. Navigation Tabs (Canonical Radix Tabs) */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <TabsList className="w-full sm:w-fit h-auto flex items-center gap-1.5 bg-muted/50 p-1 rounded-xl border border-border overflow-x-auto scrollbar-none">
+          <TabsTrigger
+            value="info"
+            className="shrink-0 min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-lg font-semibold text-xs gap-2 whitespace-nowrap data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-xs"
+          >
+            <User className="w-4 h-4" aria-hidden="true" />
+            <span>{t('profile.accountDetails')}</span>
+          </TabsTrigger>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('password')}
-          className={`shrink-0 min-h-[40px] px-3.5 py-2 rounded-lg font-semibold text-xs transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
-            activeTab === 'password'
-              ? 'bg-primary text-primary-foreground shadow-xs'
-              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-          }`}
-        >
-          <KeyRound className="w-4 h-4" />
-          {t('profile.changePasswordTab')}
-        </button>
+          <TabsTrigger
+            value="password"
+            className="shrink-0 min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-lg font-semibold text-xs gap-2 whitespace-nowrap data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-xs"
+          >
+            <KeyRound className="w-4 h-4" aria-hidden="true" />
+            <span>{t('profile.changePasswordTab')}</span>
+          </TabsTrigger>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('signature')}
-          className={`shrink-0 min-h-[40px] px-3.5 py-2 rounded-lg font-semibold text-xs transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
-            activeTab === 'signature'
-              ? 'bg-primary text-primary-foreground shadow-xs'
-              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-          }`}
-        >
-          <PenTool className="w-4 h-4" />
-          {t('profile.signatureTab', 'ลายเซ็น')}
-        </button>
-      </div>
+          <TabsTrigger
+            value="signature"
+            className="shrink-0 min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-lg font-semibold text-xs gap-2 whitespace-nowrap data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-xs"
+          >
+            <PenTool className="w-4 h-4" aria-hidden="true" />
+            <span>{t('profile.signatureTab', 'ลายเซ็น')}</span>
+          </TabsTrigger>
+        </TabsList>
 
-      {/* TAB 1: Personal Info Form */}
-      {activeTab === 'info' && (
+        {/* TAB 1: Personal Info Form */}
+        <TabsContent value="info" className="mt-0">
         <form onSubmit={handleSaveProfile}>
           <Card className="rounded-xl bg-card border border-border shadow-xs">
             <CardContent className="p-4 sm:p-6 space-y-6">
@@ -427,7 +428,7 @@ const Profile = () => {
                     value={formData.full_name}
                     onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
                     placeholder={t('profile.fullNamePlaceholder')}
-                    className="h-9 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+                    className="h-9 text-base sm:text-sm rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
                   />
                 </div>
 
@@ -442,7 +443,7 @@ const Profile = () => {
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder={t('profile.emailPlaceholder')}
-                    className="h-9 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+                    className="h-9 text-base sm:text-sm rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
                   />
                 </div>
 
@@ -457,7 +458,7 @@ const Profile = () => {
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     placeholder={t('profile.phonePlaceholder')}
-                    className="h-9 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+                    className="h-9 text-base sm:text-sm rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
                   />
                 </div>
 
@@ -472,7 +473,7 @@ const Profile = () => {
                     value={formData.position}
                     onChange={(e) => setFormData({ ...formData, position: e.target.value })}
                     placeholder={t('profile.positionPlaceholder')}
-                    className="h-9 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+                    className="h-9 text-base sm:text-sm rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
                   />
                 </div>
 
@@ -502,14 +503,15 @@ const Profile = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   {/* Read-Only Username */}
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-muted-foreground">
+                    <Label htmlFor="profile-username-readonly" className="text-xs font-semibold text-muted-foreground">
                       {t('profile.username')}
                     </Label>
                     <Input
+                      id="profile-username-readonly"
                       type="text"
                       disabled
                       value={user?.email || formData.email}
-                      className="h-9 text-xs rounded-lg bg-muted/50 text-muted-foreground cursor-not-allowed border-dashed border border-input"
+                      className="h-9 text-base sm:text-sm rounded-lg bg-muted/50 text-muted-foreground cursor-not-allowed border-dashed border border-input"
                     />
                     <p className="text-[11px] text-muted-foreground italic">
                       {t('profile.usernameHint')}
@@ -518,14 +520,15 @@ const Profile = () => {
 
                   {/* Read-Only Role */}
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-muted-foreground">
+                    <Label htmlFor="profile-role-readonly" className="text-xs font-semibold text-muted-foreground">
                       {t('profile.systemRole')}
                     </Label>
                     <Input
+                      id="profile-role-readonly"
                       type="text"
                       disabled
                       value={getRoleLabel(profile?.roles?.code || profile?.role || 'STAFF', profile?.roles?.name)}
-                      className="h-9 text-xs rounded-lg bg-muted/50 text-muted-foreground cursor-not-allowed border-dashed border border-input font-bold"
+                      className="h-9 text-base sm:text-sm rounded-lg bg-muted/50 text-muted-foreground cursor-not-allowed border-dashed border border-input font-bold"
                     />
                     <p className="text-[11px] text-muted-foreground italic">
                       {t('profile.roleHint')}
@@ -567,10 +570,10 @@ const Profile = () => {
             </CardContent>
           </Card>
         </form>
-      )}
+        </TabsContent>
 
-      {/* TAB 2: Change Password Form */}
-      {activeTab === 'password' && (
+        {/* TAB 2: Change Password Form */}
+        <TabsContent value="password" className="mt-0">
         <form onSubmit={handleUpdatePassword}>
           <Card className="rounded-xl bg-card border border-border shadow-xs">
             <CardContent className="p-4 sm:p-6 space-y-6">
@@ -583,37 +586,97 @@ const Profile = () => {
                 {/* New Password */}
                 <div className="space-y-1.5">
                   <Label htmlFor="newPassword" className="text-xs font-semibold text-foreground">
-                    {t('profile.newPassword')} <span className="text-red-500">*</span>
+                    {t('profile.newPassword')} <span className="text-destructive">*</span>
                   </Label>
-                  <Input
-                    id="newPassword"
-                    type="password"
-                    autoComplete="new-password"
-                    required
-                    minLength={6}
-                    value={passwordForm.newPassword}
-                    onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
-                    placeholder={t('profile.passwordMinHint')}
-                    className="h-9 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
-                  />
+                  <div className="relative">
+                    <Input
+                      id="newPassword"
+                      type={showNewPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      required
+                      minLength={12}
+                      value={passwordForm.newPassword}
+                      onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
+                      placeholder={t('profile.passwordMinHint')}
+                      className="h-9 pr-10 text-base sm:text-sm rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword((prev) => !prev)}
+                      aria-label={showNewPassword ? t('common.hidePassword', 'Hide password') : t('common.showPassword', 'Show password')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
                 </div>
+
+                {/* Live Password Policy Checklist */}
+                {passwordForm.newPassword && (
+                  <div className="p-3 rounded-lg bg-muted/40 border border-border/60 space-y-2 text-xs">
+                    <span className="font-semibold text-foreground block">
+                      {t('settings.defaultPassword.checklistTitle', 'Password Policy Checklist (Live Validation):')}
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                      <span className={`flex items-center gap-1.5 ${reqMinLen ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-muted-foreground'}`}>
+                        {reqMinLen ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> : <XCircle className="w-3.5 h-3.5 shrink-0" />}
+                        {t('settings.defaultPassword.reqMinLen', 'Minimum 12 characters')}
+                      </span>
+                      <span className={`flex items-center gap-1.5 ${reqUpper ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-muted-foreground'}`}>
+                        {reqUpper ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> : <XCircle className="w-3.5 h-3.5 shrink-0" />}
+                        {t('settings.defaultPassword.reqUpper', 'At least 1 uppercase letter (A-Z)')}
+                      </span>
+                      <span className={`flex items-center gap-1.5 ${reqLower ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-muted-foreground'}`}>
+                        {reqLower ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> : <XCircle className="w-3.5 h-3.5 shrink-0" />}
+                        {t('settings.defaultPassword.reqLower', 'At least 1 lowercase letter (a-z)')}
+                      </span>
+                      <span className={`flex items-center gap-1.5 ${reqDigit ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-muted-foreground'}`}>
+                        {reqDigit ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> : <XCircle className="w-3.5 h-3.5 shrink-0" />}
+                        {t('settings.defaultPassword.reqDigit', 'At least 1 number (0-9)')}
+                      </span>
+                      <span className={`flex items-center gap-1.5 ${reqSymbol ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-muted-foreground'}`}>
+                        {reqSymbol ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> : <XCircle className="w-3.5 h-3.5 shrink-0" />}
+                        {t('settings.defaultPassword.reqSymbol', 'At least 1 special character (!@#$%^&*)')}
+                      </span>
+                      <span className={`flex items-center gap-1.5 ${reqNoSpace ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-muted-foreground'}`}>
+                        {reqNoSpace ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> : <XCircle className="w-3.5 h-3.5 shrink-0" />}
+                        {t('settings.defaultPassword.reqNoSpace', 'No leading or trailing spaces')}
+                      </span>
+                    </div>
+                  </div>
+                )}
 
                 {/* Confirm Password */}
                 <div className="space-y-1.5">
                   <Label htmlFor="confirmPassword" className="text-xs font-semibold text-foreground">
-                    {t('profile.confirmPassword')} <span className="text-red-500">*</span>
+                    {t('profile.confirmPassword')} <span className="text-destructive">*</span>
                   </Label>
-                  <Input
-                    id="confirmPassword"
-                    type="password"
-                    autoComplete="new-password"
-                    required
-                    minLength={6}
-                    value={passwordForm.confirmPassword}
-                    onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
-                    placeholder={t('profile.confirmPasswordPlaceholder')}
-                    className="h-9 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
-                  />
+                  <div className="relative">
+                    <Input
+                      id="confirmPassword"
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      required
+                      minLength={12}
+                      value={passwordForm.confirmPassword}
+                      onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+                      placeholder={t('profile.confirmPasswordPlaceholder')}
+                      className="h-9 pr-10 text-base sm:text-sm rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword((prev) => !prev)}
+                      aria-label={showConfirmPassword ? t('common.hidePassword', 'Hide password') : t('common.showPassword', 'Show password')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  {passwordForm.confirmPassword && !passwordsMatch && (
+                    <p className="text-xs text-destructive font-medium">
+                      {t('profile.toasts.passwordsDoNotMatch')}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -621,7 +684,7 @@ const Profile = () => {
               <div className="flex justify-end pt-4">
                 <Button
                   type="submit"
-                  disabled={updatingPassword || !passwordForm.newPassword}
+                  disabled={updatingPassword || !passwordValidation.isValid || !passwordsMatch}
                   className="w-full sm:w-auto h-10 sm:h-9 px-5 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {updatingPassword ? (
@@ -640,12 +703,13 @@ const Profile = () => {
             </CardContent>
           </Card>
         </form>
-      )}
+        </TabsContent>
 
-      {/* TAB 3: Digital Signature Management */}
-      {activeTab === 'signature' && (
-        <SignatureCanvas />
-      )}
+        {/* TAB 3: Digital Signature Management */}
+        <TabsContent value="signature" className="mt-0">
+          <SignatureCanvas />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { AuthContext } from './AuthContext';
 
@@ -427,12 +427,15 @@ export const AuthProvider = ({ children }) => {
     };
   }, [currentUserId]);
 
-  const signIn = (email, password) => supabase.auth.signInWithPassword({ email, password });
-  const signOut = () => {
+  const signIn = useCallback(
+    (email, password) => supabase.auth.signInWithPassword({ email, password }),
+    []
+  );
+  const signOut = useCallback(() => {
     permissionsCacheRef.current.clear();
     loadedProfileUserIdRef.current = null;
     return supabase.auth.signOut();
-  };
+  }, []);
 
   const isUserEmailAdmin = (user?.email || '').toLowerCase() === 'admin@stockflow.com';
   const roleCode = profile?.roles?.code || (profile?.role ? profile.role.toUpperCase() : 'STAFF');
@@ -441,47 +444,71 @@ export const AuthProvider = ({ children }) => {
   const isActive = profile?.status === 'active';
 
   // Strict Permission authorization helper (Fail-Closed)
-  const can = (permCode) => {
+  const can = useCallback((permCode) => {
     if (!profile || profile.status !== 'active') return false;
     if (!permCode) return true; // Public / unrestricted route for all logged-in active users
     if (isSuperAdmin) return true; // System Administrator master bypass ONLY
     return permissions.includes(permCode);
-  };
+  }, [profile, isSuperAdmin, permissions]);
 
-  const canAny = (permCodes = []) => permCodes.some(code => can(code));
-  const canAll = (permCodes = []) => permCodes.every(code => can(code));
+  const canAny = useCallback((permCodes = []) => permCodes.some(code => can(code)), [can]);
+  const canAll = useCallback((permCodes = []) => permCodes.every(code => can(code)), [can]);
+
+  const refreshProfile = useCallback(() => {
+    permissionsCacheRef.current.clear();
+    loadedProfileUserIdRef.current = null;
+    if (userRef.current) {
+      return fetchProfileRef.current?.(userRef.current, true);
+    }
+    return undefined;
+  }, []);
 
   // Single source of truth for the SUPER-only revert/undo capability.
   // Uses the resolved permission list (not can()) because can() has a SUPER
   // master bypass: that would render the buttons before migration 83 exists.
   const canRevertAction = isSuperAdmin && permissions.includes('system.revert_actions');
+  const mustChangePassword = profile?.must_change_password === true;
+
+  const contextValue = useMemo(() => ({
+    user,
+    profile,
+    loading,
+    signIn,
+    signOut,
+    isSuperAdmin,
+    isAdmin,
+    isActive,
+    permissions,
+    can,
+    canAny,
+    canAll,
+    canRevertAction,
+    assignedProjectIds,
+    allProjectsAccess,
+    mustChangePassword,
+    refreshProfile,
+  }), [
+    user,
+    profile,
+    loading,
+    signIn,
+    signOut,
+    isSuperAdmin,
+    isAdmin,
+    isActive,
+    permissions,
+    can,
+    canAny,
+    canAll,
+    canRevertAction,
+    assignedProjectIds,
+    allProjectsAccess,
+    mustChangePassword,
+    refreshProfile,
+  ]);
 
   return (
-    <AuthContext.Provider value={{ 
-      user, 
-      profile, 
-      loading, 
-      signIn, 
-      signOut, 
-      isSuperAdmin,
-      isAdmin, 
-      isActive,
-      permissions,
-      can,
-      canAny,
-      canAll,
-      canRevertAction,
-      assignedProjectIds,
-      allProjectsAccess,
-      mustChangePassword: profile?.must_change_password === true,
-      refreshProfile: () => {
-        permissionsCacheRef.current.clear();
-        loadedProfileUserIdRef.current = null;
-        if (userRef.current) {
-          return fetchProfileRef.current?.(userRef.current, true);
-        }
-      }
-    }}>
+    <AuthContext.Provider value={contextValue}>
       {!loading && children}
     </AuthContext.Provider>
   );

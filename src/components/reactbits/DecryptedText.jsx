@@ -1,9 +1,10 @@
 import { useEffect, useState, useRef } from 'react';
+import { useReducedMotion } from 'framer-motion';
 
 const CHARACTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()_+~|}{[]:;?><,./-=';
 
 export default function DecryptedText({
-  text,
+  text = '',
   speed = 40,
   maxIterations = 12,
   characters = CHARACTERS,
@@ -12,21 +13,35 @@ export default function DecryptedText({
   revealDirection = 'start',
   animateOn = 'view'
 }) {
+  const prefersReducedMotion = useReducedMotion();
   const [displayText, setDisplayText] = useState(text);
   const [isHovering, setIsHovering] = useState(false);
   const [isDecrypted, setIsDecrypted] = useState(false);
   const containerRef = useRef(null);
 
+  // Sync display text whenever `text` prop changes (e.g., language toggle)
   useEffect(() => {
+    setDisplayText(text);
+    setIsDecrypted(false);
+  }, [text]);
+
+  useEffect(() => {
+    if (prefersReducedMotion || !text) {
+      setDisplayText(text);
+      return undefined;
+    }
+
     let interval;
     let currentIteration = 0;
 
     const startDecryption = () => {
       const targetText = text;
       const textLength = targetText.length;
+      clearInterval(interval);
+      currentIteration = 0;
 
       interval = setInterval(() => {
-        setDisplayText((_) => {
+        setDisplayText(() => {
           return targetText
             .split('')
             .map((char, index) => {
@@ -83,7 +98,9 @@ export default function DecryptedText({
       startDecryption();
       return () => clearInterval(interval);
     }
-  }, [text, speed, maxIterations, characters, revealDirection, animateOn, isHovering, isDecrypted]);
+
+    return undefined;
+  }, [text, speed, maxIterations, characters, revealDirection, animateOn, isHovering, isDecrypted, prefersReducedMotion]);
 
   return (
     <span
@@ -92,7 +109,7 @@ export default function DecryptedText({
       onMouseEnter={() => setIsHovering(true)}
       onMouseLeave={() => setIsHovering(false)}
     >
-      <span className={className}>{displayText}</span>
+      <span className={className}>{prefersReducedMotion ? text : displayText}</span>
     </span>
   );
 }

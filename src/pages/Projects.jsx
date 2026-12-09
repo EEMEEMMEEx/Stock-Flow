@@ -1,9 +1,21 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import DataPagination from '@/components/data-display/DataPagination';
+import DataStateBanner from '@/components/data-display/DataStateBanner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Label } from '@/components/ui/label';
 import { 
@@ -12,7 +24,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/i18n';
-import { format } from 'date-fns';
+import { formatDateTime } from '@/lib/i18n-format';
 import toast from 'react-hot-toast';
 
 // Interactive Multi-Code Tag Input Component
@@ -81,7 +93,7 @@ const ProjectCodeTagInput = ({
             if (inputValue.trim()) addCode(inputValue);
           }}
           placeholder={codes.length === 0 ? placeholder : "Add more..."}
-          className="flex-1 min-w-[140px] bg-transparent border-none text-xs font-mono focus:outline-none p-1 text-foreground placeholder:text-muted-foreground/70"
+          className="flex-1 min-w-[140px] bg-transparent border-none text-base sm:text-xs font-mono focus:outline-none p-1 text-foreground placeholder:text-muted-foreground/70"
         />
       </div>
       <p className="text-[11px] text-muted-foreground flex items-center justify-between">
@@ -98,15 +110,19 @@ const ProjectCodeTagInput = ({
 
 const Projects = () => {
   const { can, profile } = useAuth();
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   
   // Modals
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isAddLocationOpen, setIsAddLocationOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   
   // Delete & Stock Transfer States
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -129,33 +145,10 @@ const Projects = () => {
   // Track expanded locations state per logical project key
   const [expandedKeys, setExpandedKeys] = useState({});
 
-  useEffect(() => {
-    fetchProjects();
-
-    // Live Realtime synchronization on projects
-    const channel = supabase
-      .channel('projects-live-sync')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'projects' }, () => {
-        fetchProjects();
-      })
-      .subscribe();
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        fetchProjects();
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      supabase.removeChannel(channel);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, []);
-
-  const fetchProjects = async () => {
+  const fetchProjects = useCallback(async () => {
     try {
       setLoading(true);
+      setFetchError(null);
       const { data: rawProjects, error: projError } = await supabase
         .from('projects')
         .select('id, name, project_code, location, description, status, created_at, created_by')
@@ -187,11 +180,36 @@ const Projects = () => {
       }
     } catch (error) {
       console.error('Fetch projects error:', error);
-      toast.error('Failed to load projects');
+      setFetchError(error?.message || t('projects.toasts.loadFailed', 'Failed to load projects'));
+      toast.error(t('projects.toasts.loadFailed', 'Failed to load projects'));
     } finally {
       setLoading(false);
     }
-  };
+  }, [t]);
+
+  useEffect(() => {
+    fetchProjects();
+
+    // Live Realtime synchronization on projects
+    const channel = supabase
+      .channel('projects-live-sync')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'projects' }, () => {
+        fetchProjects();
+      })
+      .subscribe();
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchProjects();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      supabase.removeChannel(channel);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [fetchProjects]);
 
   // Group raw database records into logical projects (Name + Code)
   const groupLogicalProjects = (rawProjects) => {
@@ -240,19 +258,37 @@ const Projects = () => {
 
   const totalLocationsCount = projects.filter(p => p.status !== 'inactive').length;
 
+  const totalPages = Math.max(1, Math.ceil(filteredLogicalProjects.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, pageSize]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
+
+  const paginatedLogicalProjects = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredLogicalProjects.slice(start, start + pageSize);
+  }, [filteredLogicalProjects, safePage, pageSize]);
+
   const toggleExpand = (key) => {
     setExpandedKeys(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
   const handleCreateProject = async (e) => {
     e.preventDefault();
-    if (!can('projects.create')) return toast.error('Permission denied. Requires projects.create');
+    if (submitting) return;
+    if (!can('projects.create')) return toast.error(t('common.unauthorized', 'Unauthorized'));
 
     const projectCodeString = Array.isArray(formData.project_codes) && formData.project_codes.length > 0
       ? formData.project_codes.map(c => c.trim()).filter(Boolean).join(', ')
       : (formData.project_code?.trim() || null);
 
     try {
+      setSubmitting(true);
       const { error } = await supabase
         .from('projects')
         .insert([{ 
@@ -265,21 +301,25 @@ const Projects = () => {
         }]);
 
       if (error) throw error;
-      toast.success('Project created successfully');
+      toast.success(t('projects.toasts.created', 'Project created successfully'));
       setIsCreateOpen(false);
       setFormData({ name: '', project_code: '', project_codes: [], description: '', location: '', status: 'active' });
       fetchProjects();
     } catch (error) {
       console.error('Create Project Error:', error);
-      toast.error(error.message || 'Failed to create project');
+      toast.error(error.message || t('projects.toasts.createFailed', 'Failed to create project'));
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleAddLocationToProject = async (e) => {
     e.preventDefault();
-    if (!can('projects.create')) return toast.error('Permission denied. Requires projects.create');
+    if (submitting) return;
+    if (!can('projects.create')) return toast.error(t('common.unauthorized', 'Unauthorized'));
 
     try {
+      setSubmitting(true);
       const { error } = await supabase
         .from('projects')
         .insert([{ 
@@ -292,25 +332,29 @@ const Projects = () => {
         }]);
 
       if (error) throw error;
-      toast.success(`Location added for "${selectedLogicalProject.canonicalName}" successfully`);
+      toast.success(t('projects.toasts.locationAdded', { name: selectedLogicalProject.canonicalName, defaultValue: `Location added for "${selectedLogicalProject.canonicalName}"` }));
       setIsAddLocationOpen(false);
       setFormData({ name: '', project_code: '', project_codes: [], description: '', location: '', status: 'active' });
       fetchProjects();
     } catch (error) {
       console.error('Add Location Error:', error);
-      toast.error(error.message || 'Failed to add location');
+      toast.error(error.message || t('projects.toasts.addLocationFailed', 'Failed to add location'));
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleEditRecord = async (e) => {
     e.preventDefault();
-    if (!can('projects.update')) return toast.error('Permission denied. Requires projects.update');
+    if (submitting) return;
+    if (!can('projects.update')) return toast.error(t('common.unauthorized', 'Unauthorized'));
 
     const projectCodeString = Array.isArray(formData.project_codes) && formData.project_codes.length > 0
       ? formData.project_codes.map(c => c.trim()).filter(Boolean).join(', ')
       : (formData.project_code?.trim() || null);
 
     try {
+      setSubmitting(true);
       const updatePayload = {
         name: formData.name.trim(),
         project_code: projectCodeString,
@@ -325,12 +369,14 @@ const Projects = () => {
         .eq('id', selectedRecord.id);
 
       if (error) throw error;
-      toast.success('Project updated successfully');
+      toast.success(t('projects.toasts.updated', 'Project updated successfully'));
       setIsEditOpen(false);
       fetchProjects();
     } catch (error) {
       console.error('Edit Project Error:', error);
-      toast.error('Failed to update project: ' + (error.message || error.details || 'Bad Request'));
+      toast.error(t('projects.toasts.updateFailed', 'Failed to update project') + ': ' + (error.message || error.details || 'Bad Request'));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -553,7 +599,7 @@ const Projects = () => {
               type="search"
               aria-label={t('projects.searchPlaceholder')}
               placeholder={t('projects.searchPlaceholder')}
-              className="pl-9 h-9 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+              className="pl-9 h-9 text-base sm:text-sm rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -561,22 +607,27 @@ const Projects = () => {
           
           {can('projects.create') && (
             <Dialog open={isCreateOpen} onOpenChange={(open) => {
+              if (!open && submitting) return;
               setIsCreateOpen(open);
               if (open) {
                 setFormData({ name: '', project_code: '', project_codes: [], description: '', location: '', status: 'active' });
               }
             }}>
               <DialogTrigger asChild>
-                <Button className="shrink-0 gap-2 rounded-lg font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs cursor-pointer h-9 px-4 text-xs">
-                  <Plus className="h-4 w-4" /> {t('projects.newProject')}
+                <Button className="shrink-0 gap-2 rounded-lg font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs cursor-pointer min-h-[44px] sm:min-h-9 sm:h-9 px-4 text-xs">
+                  <Plus className="h-4 w-4" aria-hidden="true" /> {t('projects.newProject')}
                 </Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-[480px] rounded-xl bg-card text-card-foreground p-6 border border-border shadow-xl">
+              <DialogContent
+                className="sm:max-w-[480px] rounded-xl bg-card text-card-foreground p-6 border border-border shadow-xl"
+                onEscapeKeyDown={(e) => { if (submitting) e.preventDefault(); }}
+                onPointerDownOutside={(e) => { if (submitting) e.preventDefault(); }}
+              >
                 <form onSubmit={handleCreateProject}>
                   <DialogHeader>
                     <DialogTitle className="text-lg font-bold flex items-center gap-2 text-foreground">
                       <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                        <Building2 className="w-5 h-5" />
+                        <Building2 className="w-5 h-5" aria-hidden="true" />
                       </div>
                       <span>{t('projects.newProject')}</span>
                     </DialogTitle>
@@ -593,14 +644,14 @@ const Projects = () => {
                         placeholder={t('projects.namePlaceholder', 'เช่น DTRS-DOPA')} 
                         value={formData.name} 
                         onChange={e => setFormData({...formData, name: e.target.value})} 
-                        className="rounded-lg h-9 text-xs" 
+                        className="rounded-lg h-9 text-base sm:text-sm" 
                       />
                     </div>
 
                     {/* Multi-Code Tag Input */}
                     <div className="space-y-1.5">
                       <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                        <Layers className="w-3.5 h-3.5 text-primary" />
+                        <Layers className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                         <span>{t('projects.projectCodes', 'รหัสโครงการ')}</span>
                       </Label>
                       <ProjectCodeTagInput
@@ -617,7 +668,7 @@ const Projects = () => {
                         placeholder={t('projects.locationPlaceholder', 'เช่น คลังหลัก FORTH HQ')} 
                         value={formData.location} 
                         onChange={e => setFormData({...formData, location: e.target.value})} 
-                        className="rounded-lg h-9 text-xs" 
+                        className="rounded-lg h-9 text-base sm:text-sm" 
                       />
                     </div>
                     <div className="space-y-1.5">
@@ -627,13 +678,15 @@ const Projects = () => {
                         placeholder={t('projects.notesPlaceholder', 'บันทึกเพิ่มเติมหรือรายละเอียดจุดติดตั้ง')} 
                         value={formData.description} 
                         onChange={e => setFormData({...formData, description: e.target.value})} 
-                        className="rounded-lg h-9 text-xs" 
+                        className="rounded-lg h-9 text-base sm:text-sm" 
                       />
                     </div>
                   </div>
                   <DialogFooter className="gap-2 sm:gap-0 border-t border-border pt-3">
-                    <Button type="button" variant="outline" className="rounded-lg text-xs h-9" onClick={() => setIsCreateOpen(false)}>{t('common.cancel', 'ยกเลิก')}</Button>
-                    <Button type="submit" className="rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs h-9 cursor-pointer shadow-xs">{t('common.save', 'บันทึกโครงการ')}</Button>
+                    <Button type="button" variant="outline" disabled={submitting} className="rounded-lg text-xs min-h-[44px] sm:min-h-9 sm:h-9" onClick={() => setIsCreateOpen(false)}>{t('common.cancel', 'ยกเลิก')}</Button>
+                    <Button type="submit" disabled={submitting} className="rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs min-h-[44px] sm:min-h-9 sm:h-9 cursor-pointer shadow-xs">
+                      {submitting ? t('common.saving', 'กำลังบันทึก...') : t('common.save', 'บันทึกโครงการ')}
+                    </Button>
                   </DialogFooter>
                 </form>
               </DialogContent>
@@ -643,13 +696,19 @@ const Projects = () => {
       </div>
 
       {/* Logical Project Cards Grid */}
-      {loading ? (
-        <div className="flex justify-center p-16">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-        </div>
+      {fetchError ? (
+        <DataStateBanner
+          state="error"
+          title={t('projects.toasts.loadFailed', 'Failed to load projects')}
+          description={fetchError}
+          onRetry={fetchProjects}
+        />
+      ) : loading ? (
+        <DataStateBanner state="loading" skeletonRows={5} />
       ) : (
+        <div className="space-y-5">
         <div className="grid gap-6 md:grid-cols-2">
-          {filteredLogicalProjects.map((group) => {
+          {paginatedLogicalProjects.map((group) => {
             const isExpanded = expandedKeys[group.key] ?? true;
             const projectCodesList = (group.canonicalCode || '')
               .split(/[,;]+/)
@@ -657,6 +716,20 @@ const Projects = () => {
               .filter(Boolean);
 
             const allGroupProjectIds = group.records.map(r => r.id);
+            const statusToneClass =
+              group.status === 'active'
+                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20'
+                : group.status === 'completed'
+                ? 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20'
+                : 'bg-muted text-muted-foreground border-border';
+            const statusLabel =
+              group.status === 'active'
+                ? t('status.active', 'ใช้งาน')
+                : group.status === 'completed'
+                ? t('common.completed', 'เสร็จสิ้น')
+                : group.status === 'inactive'
+                ? t('status.inactive', 'ปิดใช้งาน')
+                : group.status;
 
             return (
               <Card 
@@ -670,8 +743,8 @@ const Projects = () => {
                         <CardTitle className="text-base font-bold tracking-tight text-foreground truncate">
                           {group.canonicalName}
                         </CardTitle>
-                        <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
-                          {group.status === 'active' ? t('status.active', 'ใช้งาน') : group.status}
+                        <span className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full border ${statusToneClass}`}>
+                          {statusLabel}
                         </span>
                       </div>
                       
@@ -697,10 +770,10 @@ const Projects = () => {
                         <Button 
                           variant="outline" 
                           size="sm" 
-                          className="h-9 sm:h-8 text-xs gap-1.5 px-3 rounded-lg border border-border hover:bg-muted font-medium cursor-pointer transition-colors shadow-xs"
+                          className="min-h-[44px] sm:min-h-8 sm:h-8 text-xs gap-1.5 px-3 rounded-lg border border-border hover:bg-muted font-medium cursor-pointer transition-colors shadow-xs"
                           onClick={() => openAddLocationDialog(group)}
                         >
-                          <Plus className="w-3.5 h-3.5 text-primary" />
+                          <Plus className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                           <span>{t('projects.addLocation', 'เพิ่มสถานที่')}</span>
                         </Button>
                       )}
@@ -709,12 +782,13 @@ const Projects = () => {
                         <Button 
                           variant="ghost" 
                           size="icon" 
-                          className="h-9 w-9 sm:h-8 sm:w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg cursor-pointer"
+                          className="min-h-[44px] min-w-[44px] sm:min-h-8 sm:min-w-8 sm:h-8 sm:w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg cursor-pointer"
                           title={t('projects.deleteEntireProject', 'ลบโครงการและโอนย้ายสต็อก')}
-                          disabled={isCheckingStock}
+                          aria-label={t('projects.deleteEntireProject', 'ลบโครงการและโอนย้ายสต็อก')}
+                          disabled={isCheckingStock || isProcessingDelete}
                           onClick={() => startDeleteProcess('project', group.canonicalName, allGroupProjectIds)}
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
                         </Button>
                       )}
                     </div>
@@ -725,13 +799,13 @@ const Projects = () => {
                   {/* Locations Count & Toggle Header */}
                   <div className="flex items-center justify-between text-xs pb-1 border-b border-border">
                     <span className="font-semibold text-muted-foreground flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-primary" />
+                      <MapPin className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                       <span>{t('projects.location')} ({group.records.length})</span>
                     </span>
                     <Button 
                       variant="ghost" 
                       size="sm" 
-                      className="h-7 text-[11px] gap-1 px-2 text-muted-foreground hover:text-foreground cursor-pointer"
+                      className="min-h-[44px] sm:min-h-7 sm:h-7 text-[11px] gap-1 px-2 text-muted-foreground hover:text-foreground cursor-pointer"
                       onClick={() => toggleExpand(group.key)}
                     >
                       {isExpanded ? (
@@ -763,7 +837,7 @@ const Projects = () => {
                               </p>
                             )}
                             <div className="text-[10px] text-muted-foreground/80 pl-2.5 font-mono">
-                              Created: {format(new Date(rec.created_at), 'dd/MM/yyyy HH:mm')}
+                              Created: {formatDateTime(rec.created_at, { lang })}
                             </div>
                           </div>
 
@@ -773,22 +847,25 @@ const Projects = () => {
                                 <Button 
                                   variant="ghost" 
                                   size="icon" 
-                                  className="h-9 w-9 sm:h-7 sm:w-7 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-md cursor-pointer"
-                                  title="Edit this location"
+                                  className="min-h-[44px] min-w-[44px] sm:min-h-7 sm:min-w-7 sm:h-7 sm:w-7 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-md cursor-pointer"
+                                  title={t('common.edit', 'Edit')}
+                                  aria-label={t('common.edit', 'Edit')}
                                   onClick={() => openEditDialog(rec)}
                                 >
-                                  <Edit className="h-3.5 w-3.5" />
+                                  <Edit className="h-3.5 w-3.5" aria-hidden="true" />
                                 </Button>
                               )}
                               {can('projects.delete') && (
                                 <Button 
                                   variant="ghost" 
                                   size="icon" 
-                                  className="h-9 w-9 sm:h-7 sm:w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md cursor-pointer"
-                                  title="Delete this location"
+                                  disabled={isCheckingStock || isProcessingDelete}
+                                  className="min-h-[44px] min-w-[44px] sm:min-h-7 sm:min-w-7 sm:h-7 sm:w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md cursor-pointer"
+                                  title={t('common.delete', 'Delete')}
+                                  aria-label={t('common.delete', 'Delete')}
                                   onClick={() => startDeleteProcess('location', `${group.canonicalName} (${rec.location || 'Main Warehouse'})`, [rec.id])}
                                 >
-                                  <Trash2 className="h-3.5 w-3.5" />
+                                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                 </Button>
                               )}
                             </div>
@@ -804,21 +881,38 @@ const Projects = () => {
 
           {filteredLogicalProjects.length === 0 && (
             <div className="col-span-full py-16 text-center text-muted-foreground bg-muted/10 rounded-xl border border-dashed border-border flex flex-col items-center gap-2">
-              <Info className="w-8 h-8 text-muted-foreground/50" />
-              <span>No projects found matching &quot;{searchQuery}&quot;</span>
+              <Info className="w-8 h-8 text-muted-foreground/50" aria-hidden="true" />
+              <span>{t('common.noData', 'No data found')}</span>
             </div>
           )}
+        </div>
+
+        {filteredLogicalProjects.length > 0 && (
+          <DataPagination
+            currentPage={safePage}
+            totalPages={totalPages}
+            totalItems={filteredLogicalProjects.length}
+            pageSize={pageSize}
+            pageSizeOptions={[6, 10, 20, 40]}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+          />
+        )}
         </div>
       )}
 
       {/* Add Location Modal */}
-      <Dialog open={isAddLocationOpen} onOpenChange={setIsAddLocationOpen}>
-        <DialogContent className="sm:max-w-[450px] rounded-xl bg-card text-card-foreground p-6 border border-border shadow-lg">
+      <Dialog open={isAddLocationOpen} onOpenChange={(open) => { if (!open && submitting) return; setIsAddLocationOpen(open); }}>
+        <DialogContent
+          className="sm:max-w-[450px] rounded-xl bg-card text-card-foreground p-6 border border-border shadow-lg"
+          onEscapeKeyDown={(e) => { if (submitting) e.preventDefault(); }}
+          onPointerDownOutside={(e) => { if (submitting) e.preventDefault(); }}
+        >
           <form onSubmit={handleAddLocationToProject}>
             <DialogHeader>
               <DialogTitle className="text-lg font-bold flex items-center gap-2 text-foreground">
                 <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                  <MapPin className="w-5 h-5" />
+                  <MapPin className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <span>{t('projects.addLocationModalTitle', 'เพิ่มสถานที่จัดเก็บภายใต้โครงการ')}</span>
               </DialogTitle>
@@ -828,52 +922,61 @@ const Projects = () => {
             </DialogHeader>
             <div className="grid gap-3.5 py-4">
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-foreground">{t('projects.projectName', 'ชื่อโครงการ')}</Label>
-                <Input disabled value={selectedLogicalProject?.canonicalName || ''} className="rounded-lg font-semibold bg-muted/50 text-xs h-9" />
+                <Label htmlFor="add-proj-name" className="text-xs font-bold text-foreground">{t('projects.projectName', 'ชื่อโครงการ')}</Label>
+                <Input id="add-proj-name" disabled value={selectedLogicalProject?.canonicalName || ''} className="rounded-lg font-semibold bg-muted/50 text-base sm:text-sm h-9" />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-foreground">{t('projects.projectCodes', 'รหัสโครงการ')}</Label>
-                <Input disabled value={selectedLogicalProject?.canonicalCode || '-'} className="rounded-lg font-mono bg-muted/50 text-xs h-9" />
+                <Label htmlFor="add-proj-codes" className="text-xs font-bold text-foreground">{t('projects.projectCodes', 'รหัสโครงการ')}</Label>
+                <Input id="add-proj-codes" disabled value={selectedLogicalProject?.canonicalCode || '-'} className="rounded-lg font-mono bg-muted/50 text-base sm:text-sm h-9" />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="add-location" className="text-xs font-bold text-foreground">{t('projects.locationNameLabel', 'ชื่อสถานที่ / คลังย่อย')} <span className="text-destructive">*</span></Label>
-                <Input id="add-location" required placeholder={t('projects.locationPlaceholder', 'เช่น FORTH EMS2 (TAOBIN)')} value={formData.location} onChange={e => setFormData({...formData, location: e.target.value})} className="rounded-lg text-xs h-9" />
+                <Input id="add-location" required placeholder={t('projects.locationPlaceholder', 'เช่น FORTH EMS2 (TAOBIN)')} value={formData.location} onChange={e => setFormData({...formData, location: e.target.value})} className="rounded-lg text-base sm:text-sm h-9" />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="add-description" className="text-xs font-bold text-foreground">{t('common.description', 'คำอธิบาย / บันทึกเพิ่มเติม')}</Label>
-                <Input id="add-description" placeholder={t('projects.notesPlaceholder', 'รายละเอียดคลังหรือโซนจัดเก็บ')} value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} className="rounded-lg text-xs h-9" />
+                <Input id="add-description" placeholder={t('projects.notesPlaceholder', 'รายละเอียดคลังหรือโซนจัดเก็บ')} value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} className="rounded-lg text-base sm:text-sm h-9" />
               </div>
             </div>
             <DialogFooter className="gap-2 sm:gap-0 border-t border-border pt-3">
-              <Button type="button" variant="outline" className="rounded-lg text-xs h-9" onClick={() => setIsAddLocationOpen(false)}>{t('common.cancel', 'ยกเลิก')}</Button>
-              <Button type="submit" className="rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs h-9 cursor-pointer shadow-xs">{t('projects.confirmAddLocation', 'ยืนยันเพิ่มสถานที่')}</Button>
+              <Button type="button" variant="outline" disabled={submitting} className="rounded-lg text-xs min-h-[44px] sm:min-h-9 sm:h-9" onClick={() => setIsAddLocationOpen(false)}>{t('common.cancel', 'ยกเลิก')}</Button>
+              <Button type="submit" disabled={submitting} className="rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs min-h-[44px] sm:min-h-9 sm:h-9 cursor-pointer shadow-xs">
+                {submitting ? t('common.saving', 'กำลังบันทึก...') : t('projects.confirmAddLocation', 'ยืนยันเพิ่มสถานที่')}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
       {/* Edit Record Dialog */}
-      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="sm:max-w-[480px] rounded-xl bg-card text-card-foreground p-6 border border-border shadow-lg">
+      <Dialog open={isEditOpen} onOpenChange={(open) => { if (!open && submitting) return; setIsEditOpen(open); }}>
+        <DialogContent
+          className="sm:max-w-[480px] rounded-xl bg-card text-card-foreground p-6 border border-border shadow-lg"
+          onEscapeKeyDown={(e) => { if (submitting) e.preventDefault(); }}
+          onPointerDownOutside={(e) => { if (submitting) e.preventDefault(); }}
+        >
           <form onSubmit={handleEditRecord}>
             <DialogHeader>
               <DialogTitle className="text-lg font-bold flex items-center gap-2 text-foreground">
                 <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                  <Edit className="w-5 h-5" />
+                  <Edit className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <span>{t('projects.editTitle', 'แก้ไขโครงการ / สถานที่จัดเก็บ')}</span>
               </DialogTitle>
+              <DialogDescription className="sr-only">
+                {t('projects.editTitle', 'แก้ไขโครงการ / สถานที่จัดเก็บ')}
+              </DialogDescription>
             </DialogHeader>
             <div className="grid gap-3.5 py-4">
               <div className="space-y-1.5">
                 <Label htmlFor="edit-name" className="text-xs font-bold text-foreground">{t('projects.projectName', 'ชื่อโครงการ')} <span className="text-destructive">*</span></Label>
-                <Input id="edit-name" required value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="rounded-lg text-xs h-9" />
+                <Input id="edit-name" required value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="rounded-lg text-base sm:text-sm h-9" />
               </div>
 
               {/* Multi-Code Tag Input */}
               <div className="space-y-1.5">
                 <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-primary" />
+                  <Layers className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                   <span>{t('projects.projectCodes', 'รหัสโครงการ')}</span>
                 </Label>
                 <ProjectCodeTagInput
@@ -885,17 +988,17 @@ const Projects = () => {
 
               <div className="space-y-1.5">
                 <Label htmlFor="edit-location" className="text-xs font-bold text-foreground">{t('projects.locationLabel', 'สถานที่จัดเก็บ')}</Label>
-                <Input id="edit-location" value={formData.location} onChange={e => setFormData({...formData, location: e.target.value})} className="rounded-lg text-xs h-9" />
+                <Input id="edit-location" value={formData.location} onChange={e => setFormData({...formData, location: e.target.value})} className="rounded-lg text-base sm:text-sm h-9" />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="edit-description" className="text-xs font-bold text-foreground">{t('common.description', 'คำอธิบาย / บันทึกเพิ่มเติม')}</Label>
-                <Input id="edit-description" value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} className="rounded-lg text-xs h-9" />
+                <Input id="edit-description" value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} className="rounded-lg text-base sm:text-sm h-9" />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="edit-status" className="text-xs font-bold text-foreground">{t('common.status', 'สถานะโครงการ')}</Label>
                 <select
                   id="edit-status"
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-primary cursor-pointer"
+                  className="flex h-10 sm:h-9 w-full rounded-lg border border-input bg-background px-3 text-base sm:text-xs font-medium focus:ring-1 focus:ring-primary cursor-pointer"
                   value={formData.status || 'active'}
                   onChange={e => setFormData({ ...formData, status: e.target.value })}
                 >
@@ -906,55 +1009,66 @@ const Projects = () => {
               </div>
             </div>
             <DialogFooter className="gap-2 sm:gap-0 border-t border-border pt-3">
-              <Button type="button" variant="outline" className="rounded-lg text-xs h-9" onClick={() => setIsEditOpen(false)}>{t('common.cancel', 'ยกเลิก')}</Button>
-              <Button type="submit" className="rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs h-9 cursor-pointer shadow-xs">{t('common.save', 'บันทึกการแก้ไข')}</Button>
+              <Button type="button" variant="outline" disabled={submitting} className="rounded-lg text-xs min-h-[44px] sm:min-h-9 sm:h-9" onClick={() => setIsEditOpen(false)}>{t('common.cancel', 'ยกเลิก')}</Button>
+              <Button type="submit" disabled={submitting} className="rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs min-h-[44px] sm:min-h-9 sm:h-9 cursor-pointer shadow-xs">
+                {submitting ? t('common.saving', 'กำลังบันทึก...') : t('common.save', 'บันทึกการแก้ไข')}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      {/* Delete & Stock Transfer Modal */}
-      <Dialog open={isDeleteModalOpen} onOpenChange={(open) => !open && setIsDeleteModalOpen(false)}>
-        <DialogContent className="sm:max-w-[540px] rounded-xl bg-card text-card-foreground p-6 border border-border shadow-lg">
-          <DialogHeader className="space-y-2 border-b border-border pb-3">
-            <DialogTitle className="text-lg font-bold flex items-center gap-2.5 text-foreground">
+      {/* Delete & Stock Transfer Confirmation AlertDialog */}
+      <AlertDialog open={isDeleteModalOpen} onOpenChange={(open) => { if (!open && !isProcessingDelete) setIsDeleteModalOpen(false); }}>
+        <AlertDialogContent
+          className="sm:max-w-[540px]"
+          onEscapeKeyDown={(e) => { if (isProcessingDelete) e.preventDefault(); }}
+        >
+          <AlertDialogHeader className="space-y-2 border-b border-border pb-3">
+            <AlertDialogTitle className="text-lg font-bold flex items-center gap-2.5 text-foreground">
               <div className={`p-2 rounded-lg ${deleteTarget?.stockItems?.length > 0 ? 'bg-amber-500/15 text-amber-600' : 'bg-destructive/10 text-destructive'}`}>
-                {deleteTarget?.stockItems?.length > 0 ? <AlertTriangle className="w-5 h-5" /> : <Trash2 className="w-5 h-5" />}
+                {deleteTarget?.stockItems?.length > 0 ? <AlertTriangle className="w-5 h-5" aria-hidden="true" /> : <Trash2 className="w-5 h-5" aria-hidden="true" />}
               </div>
               <span>
                 {deleteTarget?.stockItems?.length > 0 
-                  ? 'Transfer Stock Before Deleting Project'
-                  : 'Confirm Project Deletion'}
+                  ? t('projects.deleteModal.transferTitle', 'Transfer Stock Before Deleting Project')
+                  : t('projects.deleteModal.confirmTitle', 'Confirm Project Deletion')}
               </span>
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              {deleteTarget?.type === 'project' ? 'Deleting project:' : 'Deleting location:'}{' '}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-xs text-muted-foreground">
+              {deleteTarget?.type === 'project'
+                ? t('projects.deleteModal.deletingProject', 'Deleting project:')
+                : t('projects.deleteModal.deletingLocation', 'Deleting location:')}{' '}
               <strong className="text-foreground">{deleteTarget?.name}</strong>
-            </DialogDescription>
-          </DialogHeader>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
 
           <div className="py-3 space-y-4 text-xs">
             {deleteTarget?.stockItems?.length > 0 ? (
-              /* Case 1: Project has assigned stock -> Prompt for Transfer */
               <div className="space-y-3">
                 <div className="p-3.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 space-y-1 leading-relaxed">
                   <p className="font-bold flex items-center gap-1.5 text-xs">
-                    <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                    <span>Found {deleteTarget.stockItems.length} remaining item(s) in this project (Total: {deleteTarget.stockItems.reduce((s, i) => s + (Number(i.balance) || 0), 0)} units)</span>
+                    <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+                    <span>
+                      {t('projects.deleteModal.foundStockSummary', {
+                        items: deleteTarget.stockItems.length,
+                        units: deleteTarget.stockItems.reduce((s, i) => s + (Number(i.balance) || 0), 0),
+                        defaultValue: `Found ${deleteTarget.stockItems.length} remaining item(s) (${deleteTarget.stockItems.reduce((s, i) => s + (Number(i.balance) || 0), 0)} units)`
+                      })}
+                    </span>
                   </p>
                   <p className="text-[11px] pl-5 opacity-90">
-                    To maintain inventory integrity, please select a destination location to receive all transferred items before deleting.
+                    {t('projects.deleteModal.transferRequiredDesc', 'To maintain inventory integrity, please select a destination location to receive all transferred items before deleting.')}
                   </p>
                 </div>
 
-                {/* Stock Items Preview Table */}
                 <div className="border border-border rounded-lg overflow-hidden bg-card shadow-xs max-h-[180px] overflow-y-auto">
                   <Table>
                     <TableHeader className="bg-muted/50 text-[11px]">
                       <TableRow>
-                        <TableHead>Item Name</TableHead>
-                        <TableHead className="text-center">Location</TableHead>
-                        <TableHead className="text-right">Remaining Balance</TableHead>
+                        <TableHead>{t('items.itemName', 'Item Name')}</TableHead>
+                        <TableHead className="text-center">{t('projects.location', 'Location')}</TableHead>
+                        <TableHead className="text-right">{t('items.currentStock', 'Remaining Balance')}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody className="text-xs">
@@ -975,18 +1089,19 @@ const Projects = () => {
                   </Table>
                 </div>
 
-                {/* Destination Location Selector */}
                 <div className="space-y-1.5 pt-1">
-                  <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                    <Building2 className="w-3.5 h-3.5 text-primary" />
-                    <span>Select Destination Location for Stock Transfer <span className="text-destructive">*</span></span>
+                  <Label htmlFor="delete-destination-project" className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                    <span>{t('projects.deleteModal.selectDestinationLabel', 'Select Destination Location for Stock Transfer')} <span className="text-destructive">*</span></span>
                   </Label>
                   <select
-                    className="flex h-9 w-full rounded-lg border border-input bg-background px-3 text-xs font-medium text-foreground focus:ring-1 focus:ring-primary cursor-pointer shadow-xs transition-all"
+                    id="delete-destination-project"
+                    className="flex h-10 sm:h-9 w-full rounded-lg border border-input bg-background px-3 text-base sm:text-xs font-medium text-foreground focus:ring-1 focus:ring-primary cursor-pointer shadow-xs transition-all"
                     value={destinationProjectId}
+                    disabled={isProcessingDelete}
                     onChange={(e) => setDestinationProjectId(e.target.value)}
                   >
-                    <option value="" disabled>-- Select an active destination location --</option>
+                    <option value="" disabled>{t('projects.deleteModal.selectDestinationPlaceholder', '-- Select an active destination location --')}</option>
                     {availableDestinationProjects.map(proj => (
                       <option key={proj.id} value={proj.id}>
                         {proj.project_code ? `[${proj.project_code}] ` : ''}{proj.name} ({proj.location || 'Main Warehouse'})
@@ -996,47 +1111,46 @@ const Projects = () => {
                 </div>
               </div>
             ) : (
-              /* Case 2: Project has NO stock -> Simple confirmation */
               <div className="p-4 rounded-lg bg-muted/40 border border-border space-y-2">
                 <p className="font-semibold text-foreground">
-                  This project has <strong>no remaining stock</strong> (0 balance).
+                  {t('projects.deleteModal.noRemainingStock', 'This project has no remaining stock (0 balance).')}
                 </p>
                 <p className="text-muted-foreground text-[11px]">
-                  Are you sure you want to delete this from the system? The record will be safely removed or deactivated.
+                  {t('projects.deleteModal.confirmNoStockDesc', 'Are you sure you want to delete this from the system? The record will be safely removed or deactivated.')}
                 </p>
               </div>
             )}
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0 border-t border-border pt-3">
-            <Button
+          <AlertDialogFooter className="border-t border-border pt-3">
+            <AlertDialogCancel
               type="button"
-              variant="outline"
-              className="rounded-lg text-xs h-9"
+              className="rounded-lg text-xs h-9 cursor-pointer"
               disabled={isProcessingDelete}
               onClick={() => setIsDeleteModalOpen(false)}
             >
-              Cancel
-            </Button>
-            <Button
+              {t('common.cancel', 'Cancel')}
+            </AlertDialogCancel>
+            <AlertDialogAction
               type="button"
+              variant={deleteTarget?.stockItems?.length > 0 ? 'default' : 'destructive'}
               disabled={isProcessingDelete || (deleteTarget?.stockItems?.length > 0 && !destinationProjectId)}
               onClick={handleConfirmDeleteAndTransfer}
               className={`rounded-lg text-xs h-9 font-semibold shadow-xs cursor-pointer ${
                 deleteTarget?.stockItems?.length > 0
                   ? 'bg-amber-600 hover:bg-amber-700 text-white'
-                  : 'bg-destructive hover:bg-destructive/90 text-destructive-foreground'
+                  : ''
               }`}
             >
               {isProcessingDelete
-                ? 'Processing...'
+                ? t('common.pleaseWait', 'Processing...')
                 : deleteTarget?.stockItems?.length > 0
-                  ? 'Transfer Stock & Delete'
-                  : 'Confirm Delete'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+                  ? t('projects.deleteModal.transferAndDeleteBtn', 'Transfer Stock & Delete')
+                  : t('projects.deleteModal.confirmDeleteBtn', 'Confirm Delete')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

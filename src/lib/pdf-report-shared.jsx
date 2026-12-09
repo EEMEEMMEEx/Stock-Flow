@@ -1,4 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
+import './polyfills';
 import { Document, Page, Text, View, StyleSheet, Font, Image } from '@react-pdf/renderer';
 import { formatReportQuantity } from '@/lib/reportPdfData';
 

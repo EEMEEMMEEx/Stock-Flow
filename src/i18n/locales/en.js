@@ -43,6 +43,14 @@ export default {
     "cancelled": "Cancelled",
     "inStock": "In Stock",
     "outOfStock": "Out of Stock",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "retry": "Try Again",
+    "pagination": "Pagination",
+    "rowsPerPage": "Rows per page",
+    "previous": "Previous page",
+    "firstPage": "First page",
+    "lastPage": "Last page",
     "lowStock": "Low Stock",
     "yes": "Yes",
     "no": "No",
@@ -104,7 +112,14 @@ export default {
     "dataRefreshed": "Data refreshed successfully",
     "noDataToExport": "No data to export",
     "exportSuccess": "Exported successfully",
-    "viewOnly": "View only"
+    "viewOnly": "View only",
+    "admin": "Admin",
+    "collapse": "Collapse",
+    "expandAll": "Expand All",
+    "unauthorized": "Unauthorized access",
+    "saveChanges": "Save Changes",
+    "show": "Show",
+    "hide": "Hide"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -137,7 +152,8 @@ export default {
     "collapseSidebar": "Collapse sidebar",
     "openNavigation": "Open navigation",
     "closeNavigation": "Close navigation",
-    "switchLanguage": "Language"
+    "switchLanguage": "Language",
+    "headerControls": "Header controls"
   },
   "auth": {
     "signIn": "Sign In",
@@ -162,7 +178,21 @@ export default {
     "accountInactive": "Your account has been deactivated or suspended. Please contact an administrator.",
     "accessDenied": "Access Denied",
     "noPermissionMessage": "You do not have permission to view or access this page.",
-    "backToDashboard": "Back to Dashboard"
+    "backToDashboard": "Back to Dashboard",
+    "forceChange": {
+      "title": "Set New Password (First-Time Login)",
+      "description": "Your account was created with a temporary default password. Please set a secure password before proceeding.",
+      "newPasswordLabel": "New Password",
+      "newPasswordPlaceholder": "At least 12 characters (uppercase, lowercase, numbers, symbols)",
+      "confirmPasswordLabel": "Confirm New Password",
+      "confirmPasswordPlaceholder": "Re-enter your new password",
+      "enterBoth": "Please enter and confirm your new password",
+      "mismatch": "New password and confirmation do not match",
+      "saving": "Saving password...",
+      "submit": "Save Password & Get Started",
+      "success": "Password changed successfully. Welcome to StockFlow!",
+      "failed": "Failed to change password"
+    }
   },
   "dashboard": {
     "title": "Dashboard",
@@ -225,7 +255,11 @@ export default {
     "stockBalanceByProject": "Stock Balance by Project",
     "top10Items": "Top 10 Most Withdrawn Items",
     "showingProjectDesc": "Showing net in/out stock by project",
-    "showingItemDesc": "Showing items with highest inventory turnover"
+    "showingItemDesc": "Showing items with highest inventory turnover",
+    "items": "items",
+    "unit": "unit",
+    "viewMode": "Chart View Mode",
+    "statusDisconnected": "Disconnected"
   },
   "stockIn": {
     "title": "Direct Stock In",
@@ -364,7 +398,11 @@ export default {
       "uploadingItemImage": "Uploading...",
       "editDraftTitle": "Edit Draft Stock-In Receipt",
       "editDraftSubtitle": "Edit items, serial numbers (S/N), or submit for approval / complete receipt",
-      "editingDraftBadge": "Editing Draft"
+      "editingDraftBadge": "Editing Draft",
+      "unsavedTitle": "Discard unsaved stock-in draft?",
+      "unsavedDesc": "You have entered items, serial numbers, or notes that have not been saved. Closing now will discard these changes.",
+      "keepEditing": "Keep Editing",
+      "discardChanges": "Discard & Close"
     },
     "toasts": {
       "submitting": "Creating stock in order...",
@@ -650,7 +688,11 @@ export default {
       "searchSerialPlaceholder": "Search S/N, PO #, or supplier...",
       "noStockInHistory": "No stock-in receipts found for this item",
       "noSerialMatch": "No matching receipts or serial numbers found",
-      "serialCountBadge": "S/N ({{count}})"
+      "serialCountBadge": "S/N ({{count}})",
+      "editItemDesc": "Update item details, image, and optional direct stock adjustment.",
+      "invalidStockQty": "Stock quantity must be a whole number of 0 or greater",
+      "forceDeleteConfirmLabel": "Type {{target}} to confirm permanent deletion",
+      "forceDeleteConfirmMismatch": "Entered value does not match {{target}}"
     },
     "toasts": {
       "loadCatalogFailed": "Failed to load items catalog",
@@ -698,7 +740,8 @@ export default {
         "selectDifferent": "Source and destination must be different",
         "invalidQty": "Transfer quantity must be valid and not exceed balance"
       }
-    }
+    },
+    "noSku": "NO SKU"
   },
   "withdrawals": {
     "title": "Requisitions & Withdrawals",
@@ -737,6 +780,10 @@ export default {
     "confirmReject": "Confirm Rejection",
     "rejectSuccess": "Requisition rejected",
     "approveOrder": "Approve Order",
+    "confirmApproveTitle": "Confirm Requisition Approval",
+    "confirmApproveDesc": "Approving this requisition will immediately deduct stock from the assigned warehouse. Are you sure you want to proceed?",
+    "confirmCompleteTitle": "Confirm Material Receipt",
+    "confirmCompleteDesc": "Confirm that all requested items have been received and mark this requisition as completed?",
     "approveSuccess": "Requisition approved successfully",
     "completeOrder": "Fulfill & Dispatch",
     "completeSuccess": "Requisition completed and stock deducted",
@@ -865,7 +912,74 @@ export default {
     "workflowNav": "Requisition Workflow",
     "insufficientInventory": "Insufficient stock for approval",
     "stockCount": "Stock: {{count}} {{unit}}",
-    "otherCount": "Other ({{count}})"
+    "otherCount": "Other ({{count}})",
+    "actualDeducted": "Actual Deducted",
+    "addToRequest": "Add to Request",
+    "approveRequest": "Approve Request",
+    "approveWithShortage": "Approve with Shortage Override",
+    "available": "Available",
+    "cancellationNotice": "This request has been cancelled",
+    "cancelledAt": "Cancelled at",
+    "cartEmptyHint": "Click \"+ Add to Request\" on an item card to start adding items.",
+    "clearAll": "Clear All",
+    "completedShortage": "Completed (Shortage)",
+    "confirmShortageOverride": "Confirm Shortage Override",
+    "createdAt": "Created at",
+    "deliveryDestination": "Delivery Destination",
+    "deliveryDestinationRecipient": "Delivery Destination / Recipient",
+    "deliveryPlaceholder": "Select from tags below or enter destination / recipient...",
+    "deliveryTag1": "Forth (EMS)",
+    "deliveryTag2": "Forth (Office)",
+    "deliveryTag3": "Job Site / Project",
+    "deliveryTag4": "Private Courier (Kerry/Flash)",
+    "destinationSN": "Destination / S/N",
+    "editSnPartNo": "Edit S/N / Part No. (Specified)",
+    "inCart": "in cart",
+    "inThisLocation": "In this location",
+    "multiWarehouseAuto": "Per-item Warehouse",
+    "notSpecified": "Not specified",
+    "orderId": "Order ID",
+    "overrideReason": "Override Reason",
+    "overrideReasonDefault": "Approved with shortage per administrator decision",
+    "overrideReasonPlaceholder": "e.g. Issue available stock first, remaining quantity to be fulfilled later",
+    "partNumber": "Part Number",
+    "purposeTag1": "Maintenance / PM",
+    "purposeTag2": "New Project Installation",
+    "purposeTag3": "Emergency Backup",
+    "purposeTag4": "System Testing / QC",
+    "purposeTag5": "Replace Damaged Equipment",
+    "quickTagsBelow": "Quick tags below",
+    "rejectPreset1": "Insufficient stock in project location",
+    "rejectPreset2": "Incorrect requisition information",
+    "rejectPreset3": "Requester requested cancellation",
+    "rejectPreset4": "Project ended or requisitions closed",
+    "rejectReason": "Rejection Reason",
+    "rejectReasonPlaceholder": "e.g. Insufficient stock in location or incorrect details...",
+    "rejectRequest": "Reject Request",
+    "removeItem": "Remove item",
+    "requested": "Requested",
+    "requestedItems": "Requested Items",
+    "requester": "Requester",
+    "requisitionCart": "Requisition Cart",
+    "requisitionPurpose": "Requisition Purpose",
+    "requisitionRequest": "Requisition Request",
+    "selectItemsFirst": "Please select items before submitting",
+    "selectLocation": "Please select a destination storage location",
+    "selectLocationNotice": "Please select a storage location above to deduct stock accurately.",
+    "selectTagOrCustom": "Select tag or enter custom",
+    "serialNumber": "Serial Number",
+    "shortage": "Shortage",
+    "shortageOverrideNotes": "Shortage Override Notes",
+    "specifySnPartNo": "+ Specify S/N / Part Number (Optional)",
+    "stepApprovedDeducted": "Approved & Deducted",
+    "stepDeliveredCompleted": "Delivered & Completed",
+    "stepRequestSubmitted": "Request Submitted",
+    "stockDeductedActual": "Stock deducted based on actual available inventory",
+    "stockWillNotGoNegative": "Available stock will be reduced to 0 and will not go negative.",
+    "toDeduct": "To Deduct",
+    "viewOtherLocations": "View Other Locations",
+    "decreaseQty": "Decrease quantity",
+    "increaseQty": "Increase quantity"
   },
   "checkouts": {
     "title": "Equipment Checkout & Return",
@@ -980,7 +1094,7 @@ export default {
     "snSlotPlaceholder": "S/N #{{index}}",
     "confirmCheckoutBtn": "Confirm Checkout ({{count}} {{unitLabel}})",
     "cannotCheckoutMoreThanStock": "Cannot checkout more than available stock ({{available}} {{unit}})",
-    "importedSns": "Imported {{count}} Serial Number{{plural}}",
+    "importedSns": "Imported {{count}} Serial Number(s)",
     "snsCleared": "Serial numbers cleared successfully",
     "errSelectLocation": "Please select source project/location",
     "errResolveUser": "Unable to resolve the checkout user. Please refresh and try again.",
@@ -1336,7 +1450,55 @@ export default {
     "pendingCancelReasonPlaceholder": "Optional reason, e.g., duplicate request, plan changed...",
     "keepRequisitionBtn": "Keep Request",
     "cancellingRequisition": "Cancelling...",
-    "confirmPendingCancelBtn": "Confirm Cancellation"
+    "confirmPendingCancelBtn": "Confirm Cancellation",
+    "availableInAllWarehouses": "Available items (all warehouses):",
+    "caimClaim": {
+      "defaultDamageNote": "Equipment damaged during field operation",
+      "serialRequired": "Serial number (S/N) is required before submitting a CAIM claim",
+      "problemRequired": "Please describe the fault or reason for claiming",
+      "defaultItemName": "Equipment",
+      "defaultReporter": "Warehouse Staff",
+      "submitFailed": "Failed to submit claim ticket to CAIM",
+      "title": "Confirm CAIM Claim Ticket Submission",
+      "description": "Verify equipment details and submit a repair/claim ticket to CAIM",
+      "orderNoLabel": "Checkout Order",
+      "borrowerLabel": "Borrower",
+      "projectLabel": "Project",
+      "vendorLabel": "Manufacturer / Brand (Vendor)",
+      "vendorPlaceholder": "e.g. Hikvision, Cisco, Bosch, or Other",
+      "problemDescLabel": "Fault Description / Problem Details",
+      "problemDescPlaceholder": "Describe the issue, e.g. no power, shorted LAN port, distorted image...",
+      "submitting": "Submitting...",
+      "confirmSubmit": "Confirm Claim Ticket"
+    },
+    "caimInbound": {
+      "saveSuccess": "Resolution recorded successfully",
+      "actionFailed": "Operation failed",
+      "titleRestore": "Confirm Return to Stock (+1 Unit)",
+      "titleRejected": "Claim Result: Rejected by CAIM",
+      "titleScrap": "Confirm Scrap Disposal (No Stock Change)",
+      "descRestore": "CAIM reported the unit repaired or replaced. Confirming will immediately create a stock-in receipt.",
+      "descRejected": "CAIM rejected this claim as out of warranty. Choose to dispose as scrap or return to internal repair queue.",
+      "descScrap": "CAIM determined the unit is unrepairable. Confirming will log this item in the scrap registry.",
+      "openTicketAria": "Open CAIM ticket {{ticket}}",
+      "statusRepaired": "Repaired",
+      "statusReplacedNew": "Replaced New",
+      "statusRejected": "Claim Rejected",
+      "statusScrap": "Unrepairable (Scrap)",
+      "itemLabel": "Item",
+      "orderNoLabel": "Checkout Order",
+      "projectLabel": "Project",
+      "caimNotesLabel": "CAIM Notes",
+      "rejectedActionLabel": "Choose resolution action:",
+      "actionScrap": "Dispose as Scrap — no stock change",
+      "actionRetryInternal": "Return to internal repair queue (Pending Review/Repair tab)",
+      "notesLabel": "Restock / Disposal Notes (Optional)",
+      "notesPlaceholder": "Add optional notes...",
+      "saving": "Saving...",
+      "confirmRestore": "Confirm Restock (+1)",
+      "confirmRetryInternal": "Confirm Internal Repair",
+      "confirmScrap": "Confirm Scrap Disposal"
+    }
   },
   "history": {
     "title": "Transaction History Audit Log",
@@ -1370,7 +1532,8 @@ export default {
       "itemsCount": "Items",
       "purpose": "Purpose / Location",
       "status": "Status",
-      "actions": "Actions"
+      "actions": "Actions",
+      "totalQty": "Total Qty"
     },
     "viewVoucher": "View Voucher / PDF",
     "detailsModalTitle": "Transaction Audit Record",
@@ -1390,7 +1553,52 @@ export default {
     "requester": "Requester",
     "items": "Items",
     "totalQty": "Total Qty",
-    "orderDetails": "Withdrawal Request Details #{{id}}"
+    "orderDetails": "Withdrawal Request Details #{{id}}",
+    "allProjects": "All Projects",
+    "allRequesters": "All Requesters",
+    "allStatuses": "All Statuses",
+    "clearFilters": "Clear Filters",
+    "deliveryLocation": "Delivery Location",
+    "details": "Details",
+    "endDate": "End Date",
+    "historyFilters": "History Filters",
+    "itemsInOrder": "Items in Order ({{count}} {{itemWord}})",
+    "itemWord_one": "item",
+    "itemWord_other": "items",
+    "kpiAllRecords": "All historical records in system",
+    "kpiApprovedSubtext": "Approved requests ready for handover",
+    "kpiCompletedSubtext": "Items verified and received",
+    "kpiRejectedSubtext": "Requests rejected by admin",
+    "kpiShortageActive": "Items partially fulfilled or pending delivery",
+    "kpiShortageNone": "No pending shortages",
+    "last30Days": "Last 30 days",
+    "last7Days": "Last 7 days",
+    "lastUpdated": "Last Updated",
+    "moreItems": "+{{count}} more items",
+    "noHistoryFound": "No History Records Found",
+    "noHistoryFoundDesc": "No records match the selected project, status, requester, or date range. Try adjusting your filters.",
+    "of": "of",
+    "orderWord_one": "order",
+    "orderWord_other": "orders",
+    "pdf": "PDF",
+    "pendingLabel": "- (Pending)",
+    "purpose": "Purpose",
+    "quickRanges": "Quick ranges:",
+    "record": "record",
+    "records": "records",
+    "resetFilters": "Reset Filters",
+    "results": "records",
+    "rowsPerPage": "Per page",
+    "searchLabel": "Search (Order # / Project / Item / Requester)",
+    "searchPlaceholder": "Search order #, project, item name...",
+    "shortage": "Shortage",
+    "shortages": "Shortages",
+    "showing": "Showing",
+    "startDate": "Start Date",
+    "stockDeducted": "Stock Deducted",
+    "thisMonth": "This month",
+    "to": "to",
+    "today": "Today"
   },
   "reports": {
     "title": "Reports & Inventory Analytics",
@@ -1474,7 +1682,9 @@ export default {
       "today": "Today",
       "last7Days": "Last 7 days",
       "last30Days": "Last 30 days",
-      "thisMonth": "This month"
+      "thisMonth": "This month",
+      "searchWithdrawals": "Search Withdrawals",
+      "searchWithdrawalsPlaceholder": "Item, requester, project, reference..."
     },
     "charts": {
       "stockInByProject": "Stock-In Breakdown by Project",
@@ -1496,7 +1706,8 @@ export default {
       "rejected": "Rejected",
       "inStock": "In Stock",
       "lowOrZeroStock": "Low / Zero Stock",
-      "noData": "No chart data available"
+      "noData": "No chart data available",
+      "otherSuppliers": "Other"
     },
     "table": {
       "receivedDate": "Received Date",
@@ -1522,7 +1733,8 @@ export default {
       "sourceWithdrawal": "Withdrawal",
       "sourceCheckoutConsumed": "Loan → Used as replacement",
       "reference": "Reference",
-      "consumedDateTooltip": "Date recorded as used for replacement (not the withdrawal request date)"
+      "consumedDateTooltip": "Date recorded as used for replacement (not the withdrawal request date)",
+      "moreSerials": "+{{count}} more"
     },
     "pagination": {
       "page": "Page {{current}} of {{total}}",
@@ -1621,7 +1833,11 @@ export default {
       "colQtyPerSite": "Qty Per Site",
       "colCurrentStock": "Current Stock",
       "colKitsPossible": "Kits Possible",
-      "colMissingForNextSet": "Shortage (Min 1 Set)"
+      "colMissingForNextSet": "Shortage (Min 1 Set)",
+      "generatingExcel": "Exporting...",
+      "pdfScopeHint": "PDF exports the complete dataset across all warehouses",
+      "excelScopeHint": "Excel exports the {{count}} currently filtered record(s)",
+      "scopeSummary": "PDF: full dataset (all warehouses) · Excel: current filtered rows ({{count}})"
     },
     "generatingPdf": "Generating PDF..."
   },
@@ -1634,7 +1850,22 @@ export default {
     "fullName": "Full Name",
     "role": "Assigned Role",
     "department": "Department",
-    "resetPassword": "Reset Password",
+    "resetPassword": {
+      "title": "Reset Password",
+      "description": "Set a new password for user:",
+      "newPasswordLabel": "New Password",
+      "useDefaultBtn": "Use Default Password",
+      "generateBtn": "Generate Password",
+      "placeholder": "At least 12 characters (A-Z, a-z, 0-9, symbol)",
+      "copyBtn": "Copy password",
+      "copiedToast": "Password copied to clipboard",
+      "copyFailed": "Unable to copy password",
+      "generatedToast": "Generated strong password successfully",
+      "defaultLoadedToast": "Default reset password loaded",
+      "defaultNotConfigured": "Default reset password is not configured. Generate a password or configure it in Settings.",
+      "defaultLoadFailed": "Failed to load default reset password",
+      "saveBtn": "Save New Password"
+    },
     "lastLogin": "Last Active",
     "phone": "Phone Number",
     "position": "Position",
@@ -1762,6 +1993,51 @@ export default {
           "desc": "System-level access: manage everything including admins, permissions, system settings, security, integrations"
         }
       }
+    },
+    "noProjectsAssigned": "No projects assigned",
+    "fallbackModeTitle": "Limited Admin Service Mode",
+    "fallbackModeDesc": "Some administrative user services are currently unavailable. User list is loaded in fallback mode; please contact a System Administrator to complete backend service setup.",
+    "form": {
+      "tabAccountInfo": "Account Info",
+      "tabRolesAccess": "Roles & Access",
+      "requiredFields": "Please enter email and full name",
+      "selectAtLeastOneProject": "Please select at least 1 project for selected projects access",
+      "defaultPasswordNoticeTitle": "Default Temporary Password",
+      "defaultPasswordNoticeBody": "The system will automatically assign the active default temporary password configured in Settings -> Default Password. Users must change their password on first login.",
+      "profileAvatar": "Profile Avatar",
+      "assignedRole": "Assigned Role",
+      "accountStatus": "Account Status",
+      "projectAccess": "Project Access",
+      "allProjects": "All Projects",
+      "allProjectsDesc": "User can view and operate stock in all projects in the system",
+      "selectedProjectsOnly": "Selected Projects Only",
+      "selectedProjectsDesc": "Restrict access to only the projects checked below",
+      "selectedProjectsCount": "Selected: {{count}}"
+    },
+    "actionModal": {
+      "title": "User Security Actions",
+      "descStep1": "Choose security action for this user account",
+      "descStep2": "Please confirm permanent deletion of this user account",
+      "suspendTitle": "Suspend Account",
+      "suspendDesc": "Temporarily revoke sign-in access. All transaction history will be safely preserved and can be reactivated at any time.",
+      "reactivateTitle": "Reactivate Account",
+      "reactivateDesc": "Allow this user account to sign in and perform inventory operations normally.",
+      "dangerZoneTitle": "Danger Zone (Permanent Delete)",
+      "dangerZoneDesc": "Permanent deletion cannot be undone. The Auth account and profile will be deleted from the database.",
+      "checkingIntegrity": "Checking transaction history and data integrity...",
+      "deleteBlockedTitle": "Permanent Deletion Blocked",
+      "useSuspendInstead": "To maintain audit trail and inventory history, please use Suspend Account instead.",
+      "proceedDeleteBtn": "Proceed to Delete...",
+      "warningIrreversible": "Warning: This action cannot be undone.",
+      "aboutToDelete": "You are about to permanently delete user {{name}} from the system.",
+      "typeToConfirm": "Please type {{target}} or DELETE to confirm:",
+      "confirmPlaceholder": "Type {{target}} or DELETE",
+      "deletingAccount": "Deleting account...",
+      "confirmDeleteBtn": "Confirm Permanent Delete",
+      "blockLastAdmin": "Cannot delete or disable the last Administrator account in the system",
+      "blockTransactions": "Found {{count}} historical stock transaction(s) linked to this user",
+      "blockWithdrawals": "Found {{count}} material withdrawal request(s) linked to this user",
+      "blockStockIn": "Found {{count}} stock-in order(s) linked to this user"
     }
   },
   "roles": {
@@ -1779,7 +2055,46 @@ export default {
     "noRolesFound": "No roles found in system",
     "deleteRole": "Delete Role",
     "confirmDeleteRole": "Confirm Role Deletion",
-    "deleteRolePrompt": "Are you sure you want to delete role \"{{name}}\"? This action cannot be undone."
+    "deleteRolePrompt": "Are you sure you want to delete role \"{{name}}\"? This action cannot be undone.",
+    "rbacServiceUnavailableTitle": "Role catalog is not initialized",
+    "rbacServiceUnavailableDesc": "Unable to load roles from the RBAC service. Please refresh or contact a system administrator.",
+    "form": {
+      "codeAndNameRequired": "Please enter Role Code and Role Name",
+      "addTitle": "Add Custom Role",
+      "addDesc": "Create a new role in the system to configure RBAC permissions for users",
+      "roleCode": "Role Code",
+      "roleCodePlaceholder": "e.g. WAREHOUSE_MANAGER, SITE_ENGINEER",
+      "roleCodeHint": "Must contain uppercase letters, numbers, and underscores (_) only (no spaces)",
+      "roleNamePlaceholder": "e.g. Warehouse Manager, Site Engineer",
+      "roleDescPlaceholder": "Describe the scope of work and responsibilities for this role",
+      "badgeTheme": "Badge Theme",
+      "livePreview": "Live Preview",
+      "createBtn": "Create Role",
+      "nameRequired": "Please enter role name",
+      "editDesc": "Edit name, description, and badge color theme for this role (Role code cannot be modified)",
+      "systemRoleNotice": "System Role — Cannot be deleted or have its role code changed for system stability"
+    },
+    "permissionsModal": {
+      "title": "Permissions Configuration",
+      "superLockedDesc": "System Administrator (SUPER) automatically holds all system permissions.",
+      "subtitle": "Configure permissions for this role. Required dependencies are resolved automatically.",
+      "selectedCount": "Selected permissions",
+      "superAutoLocked": "Locked for System Administrator (SUPER)",
+      "selectAll": "Select All",
+      "clearAll": "Clear All",
+      "searchPlaceholder": "Search permissions by name, code, or category...",
+      "deselectCategory": "Deselect Category",
+      "selectCategory": "Select Category",
+      "lockedPermanentSuper": "Permanently locked for SUPER",
+      "superGovernedOnly": "Restricted to SUPER assignment only",
+      "superDelegated": "SUPER Delegated",
+      "syncAll": "Synchronize All",
+      "saveBtn": "Save Permissions",
+      "unsavedTitle": "Discard unsaved permission changes?",
+      "unsavedDesc": "You have unsaved permission edits for this role. Closing now will discard those changes.",
+      "keepEditing": "Keep Editing",
+      "discardChanges": "Discard Changes"
+    }
   },
   "settings": {
     "title": "System Settings",
@@ -1834,7 +2149,10 @@ export default {
       "saveButton": "Save Maintenance Settings",
       "superOnlyError": "Only System Administrator (SUPER) can modify Maintenance Mode",
       "enabledToast": "Maintenance Mode enabled — regular users are now blocked",
-      "disabledToast": "Maintenance Mode disabled — system is back online"
+      "disabledToast": "Maintenance Mode disabled — system is back online",
+      "confirmEnableTitle": "Enable Maintenance Mode?",
+      "confirmEnableDesc": "All non-SUPER users will be immediately blocked from accessing StockFlow until Maintenance Mode is disabled.",
+      "confirmEnableBtn": "Enable Maintenance Mode"
     },
     "app": {
       "appName": "Application Name",
@@ -1882,7 +2200,9 @@ export default {
       "savedSuccess": "Stock-in approver saved successfully",
       "saveFailed": "Failed to save stock-in approver",
       "deletedSuccess": "Warehouse override removed (now uses global default)",
-      "deleteFailed": "Failed to remove warehouse approver"
+      "deleteFailed": "Failed to remove warehouse approver",
+      "deleteConfirmTitle": "Delete Warehouse Approver Override?",
+      "deleteConfirmDesc": "This warehouse will fall back to the Global Default Approver."
     },
     "securityPolicy": {
       "passwordPolicyTitle": "Password Policy",
@@ -1944,7 +2264,10 @@ export default {
       "providerValue": "Object Storage (S3 API)",
       "bucketName": "Bucket Name",
       "maxFileSize": "Max File Size",
-      "maxFileSizeValue": "5 MB (JPG / PNG / WebP)"
+      "maxFileSizeValue": "5 MB (JPG / PNG / WebP)",
+      "r2ProviderValue": "Cloudflare R2 (S3 Presigned URLs)",
+      "emailDeliveryLabel": "Email Delivery (SMTP)",
+      "emailDecommissioned": "Decommissioned (In-App Notifications Active)"
     },
     "system": {
       "projects": "{{count}} Projects",
@@ -1959,7 +2282,8 @@ export default {
       "users_one": "{{count}} User",
       "users_other": "{{count}} Users",
       "roles_one": "{{count}} Role",
-      "roles_other": "{{count}} Roles"
+      "roles_other": "{{count}} Roles",
+      "disconnected": "Unavailable"
     },
     "toasts": {
       "saved": "Settings saved successfully",
@@ -1974,7 +2298,8 @@ export default {
       "geminiSaved": "Google Gemini API Key saved successfully",
       "geminiCleared": "Gemini API Key removed from browser storage",
       "fetchError": "Failed to load system settings"
-    }
+    },
+    "subtitleNoSmtp": "Manage system preferences, inventory rules, AI Copilot, and security configurations"
   },
   "profile": {
     "title": "Personal Profile",
@@ -2011,7 +2336,7 @@ export default {
     "changePasswordTab": "Change Password",
     "changePasswordTitle": "Change Login Password",
     "newPassword": "New Password",
-    "passwordMinHint": "At least 6 characters",
+    "passwordMinHint": "At least 12 characters (A-Z, a-z, 0-9, symbol)",
     "confirmPassword": "Confirm New Password",
     "confirmPasswordPlaceholder": "Re-enter new password",
     "updatingPassword": "Updating password...",
@@ -2046,7 +2371,7 @@ export default {
       "profileUpdated": "Profile updated successfully",
       "profileUpdateFailed": "Failed to update profile",
       "passwordRequired": "Please enter a new password",
-      "passwordTooShort": "New password must be at least 6 characters",
+      "passwordTooShort": "New password must be at least 12 characters and meet security policy",
       "passwordsDoNotMatch": "New password and confirmation do not match",
       "passwordChanged": "Password changed successfully",
       "passwordChangeFailed": "Failed to change password",
@@ -2054,8 +2379,14 @@ export default {
       "signatureSaveFailed": "Failed to save signature",
       "signatureRemoved": "Signature removed successfully",
       "signatureRemoveFailed": "Failed to remove signature",
-      "signatureEmptyError": "Please draw a signature before saving"
-    }
+      "signatureEmptyError": "Please draw a signature before saving",
+      "signatureUploadFailed": "Failed to upload signature to Cloudflare R2"
+    },
+    "confirmRemoveSignatureTitle": "Remove Saved Signature?",
+    "confirmRemoveSignatureDesc": "Your digital signature will be removed from your profile. You will need to create a new signature before submitting or approving transactions.",
+    "digitalSignatureLabel": "Digital Signature",
+    "signatureLineHint": "Sign above this line",
+    "undoStrokeBtn": "Undo"
   },
   "manual": {
     "title": "StockFlow User Manual",
@@ -2293,7 +2624,8 @@ export default {
         "proTips": "Ensure the default low stock threshold aligns with your operational reorder cycles",
         "warnings": "Requires settings.update permission to save changes (read-only for unprivileged accounts)"
       }
-    }
+    },
+    "tableOfContents": "Table of Contents"
   },
   "notifications": {
     "title": "Notifications",
@@ -2376,7 +2708,8 @@ export default {
       "testFailed": "Failed to send test notification",
       "testNotifTitle": "Stock Flow — Test Notification",
       "testNotifBody": "This device is ready to receive withdrawal, checkout, and stock alerts."
-    }
+    },
+    "failedToLoad": "Unable to connect to database. Please check your internet connection and try again."
   },
   "siteKits": {
     "title": "Site Installation Kits Availability",
@@ -2417,7 +2750,42 @@ export default {
     "saveFailed": "Failed to save BOM specification",
     "resetConfirm": "Are you sure you want to reset the BOM specification for \"{{name}}\" to factory default?",
     "resetSuccess": "Reset default BOM specification for {{name}} successfully",
-    "resetFailed": "Failed to reset default BOM specification"
+    "resetFailed": "Failed to reset default BOM specification",
+    "bom": {
+      "selectedAsSpareToast": "Selected \"{{name}}\" as Spare Equipment (auto-removed from Complete Set)",
+      "selectedAsCompleteToast": "Selected \"{{name}}\" as Complete Set (auto-removed from Spare Equipment)",
+      "adminOnlyError": "Only administrators (Admin) can edit BOM specifications",
+      "missingNameError": "Please specify equipment name for all rows or remove empty rows",
+      "negativeQtyError": "Quantity per site cannot be negative (>= 0)",
+      "inventoryViewsAria": "BOM inventory views",
+      "dragToReorder": "Drag to reorder",
+      "itemNameAria": "Equipment item name",
+      "itemNamePlaceholder": "Enter item name or select from catalog...",
+      "selectFromCatalog": "Select from Master Catalog",
+      "fromCatalog": "From Catalog",
+      "partNumberSku": "Part Number / SKU",
+      "qtyPerSiteAria": "Quantity per site",
+      "moveToSpareTooltip": "Click to move to Spare Equipment (removes from Complete Set)",
+      "moveToCompleteTooltip": "Click to move to Complete Set",
+      "completeSetBadge": "Complete Set",
+      "spareEquipmentBadge": "Spare Equipment",
+      "removeItem": "Remove item",
+      "noCompleteItems": "No items in Complete Set yet",
+      "addCompleteItem": "Add Item to Complete Set",
+      "completeItemsSummary": "Complete Set has {{count}} item(s) in total",
+      "stockLabel": "Stock",
+      "spareLabel": "Spare",
+      "noSpareItems": "No items in Spare Equipment yet",
+      "addSpareItem": "Add Spare Equipment Item",
+      "spareItemsSummary": "Spare Equipment has {{count}} item(s) in total",
+      "partPrefix": "Part",
+      "noSpareInCategory": "No items in Spare Equipment for this category",
+      "catalogPickerTitle": "Select Material from Master Catalog for BOM",
+      "catalogPickerDesc": "Search by item name, SKU, or warehouse specifications",
+      "catalogSearchPlaceholder": "Search item name or SKU...",
+      "noMatchingItems": "No matching items found",
+      "inStockLabel": "In Stock"
+    }
   },
   "status": {
     "pending": "Pending Approval",
@@ -2476,7 +2844,36 @@ export default {
       "created": "Project created successfully",
       "updated": "Project updated successfully",
       "deleted": "Project removed successfully",
-      "error": "Failed to save project"
+      "error": "Failed to save project",
+      "loadFailed": "Failed to load projects",
+      "createFailed": "Failed to create project",
+      "locationAdded": "Location added for \"{{name}}\"",
+      "addLocationFailed": "Failed to add location",
+      "updateFailed": "Failed to update project"
+    },
+    "addLocation": "Add Location",
+    "addLocationModalTitle": "Add Storage Location under Project",
+    "addLocationUnder": "Add storage location under project",
+    "confirmAddLocation": "Confirm Add Location",
+    "deleteEntireProject": "Delete Project & Transfer Stock",
+    "editTitle": "Edit Project / Storage Location",
+    "locationLabel": "Default Storage Location",
+    "locationNameLabel": "Location / Sub-warehouse Name",
+    "notesPlaceholder": "Additional notes or installation site details",
+    "projectCodes": "Project Codes",
+    "deleteModal": {
+      "transferTitle": "Transfer Stock Before Deleting Project",
+      "confirmTitle": "Confirm Project Deletion",
+      "deletingProject": "Deleting project:",
+      "deletingLocation": "Deleting location:",
+      "foundStockSummary": "Found {{items}} remaining item(s) (Total: {{units}} units)",
+      "transferRequiredDesc": "To maintain inventory integrity, please select a destination location to receive all transferred items before deleting.",
+      "selectDestinationLabel": "Select Destination Location for Stock Transfer",
+      "selectDestinationPlaceholder": "-- Select an active destination location --",
+      "noRemainingStock": "This project has no remaining stock (0 balance).",
+      "confirmNoStockDesc": "Are you sure you want to delete this from the system? The record will be safely removed or deactivated.",
+      "transferAndDeleteBtn": "Transfer Stock & Delete",
+      "confirmDeleteBtn": "Confirm Delete"
     }
   },
   "superRevert": {
@@ -2607,7 +3004,9 @@ export default {
     "sendToInternalRepairAction": "Internal Repair",
     "sendToInternalRepairTitle": "Send to in-house repair queue",
     "sentToInternalRepairSuccess": "Item moved to internal repair queue successfully",
-    "sentToInternalRepairFailed": "Failed to move item to internal repair queue"
+    "sentToInternalRepairFailed": "Failed to move item to internal repair queue",
+    "confirmInternalRepairTitle": "Confirm Transfer to Internal Repair",
+    "confirmInternalRepairDesc": "Move this returned item into the in-house repair queue? This updates its repair workflow status immediately."
   },
   "maintenance": {
     "title": "System Under Maintenance",
@@ -2619,7 +3018,8 @@ export default {
     "adminLogin": "Admin Sign In",
     "superOnlyNote": "Only System Administrator (SUPER) can access the system during maintenance.",
     "superBanner": "Maintenance Mode is ACTIVE — Regular users are blocked from accessing the system.",
-    "manageInSettings": "Manage"
+    "manageInSettings": "Manage",
+    "lastChecked": "Last checked: {{time}}"
   },
   "pendingApprovalOverdue": {
     "badge": "Overdue",
@@ -2643,5 +3043,50 @@ export default {
     "phoneCopied": "Phone number copied",
     "emailCopied": "Email copied",
     "copyFailed": "Copy failed"
+  },
+  "pwa": {
+    "installTitle": "Install App",
+    "installDesc": "Install the app for faster access and a smoother mobile experience.",
+    "iosTitle": "iOS Installation:",
+    "iosInstructions": "Tap the Share button below and select",
+    "iosAddToHome": "Add to Home Screen",
+    "installNow": "Install Now"
+  },
+  "copilot": {
+    "fabAria": "StockFlow Copilot (Ctrl+K)",
+    "title": "StockFlow Copilot",
+    "subtitle": "Intelligent warehouse inventory analysis & search assistant",
+    "welcomeMessage": "Hello! I am **StockFlow Copilot** powered by **Google Gemini 3.5 Flash Lite**.\n\nAsk me about warehouse inventory status, low-stock alerts, or restocking and stock-rebalancing recommendations.",
+    "clearedMessage": "Conversation history cleared. How can I help you inspect your inventory today?",
+    "apiErrorToast": "Failed to fetch response from Gemini API: {{message}}",
+    "processingError": "Processing error: {{message}}",
+    "tryAgainHint": "Please try again",
+    "copiedToast": "Response copied",
+    "clearHistory": "Clear conversation",
+    "copyMessage": "Copy response",
+    "thinking": "Analyzing warehouse inventory with Gemini Flash Lite...",
+    "inputAria": "Ask StockFlow Copilot",
+    "inputPlaceholder": "Ask about stock, e.g. \"Which warehouses have LAN cables left?\"...",
+    "send": "Send",
+    "quickLowStock": "Low Stock",
+    "quickLowStockQuery": "Check items with low or zero stock across each warehouse and summarize urgent restock priorities.",
+    "quickWarehouseOverview": "Warehouse Overview",
+    "quickWarehouseOverviewQuery": "Summarize total stock balances grouped by warehouse and project.",
+    "quickRecentWithdrawals": "Recent Withdrawals",
+    "quickRecentWithdrawalsQuery": "Summarize the latest material withdrawal orders, projects involved, and their current statuses.",
+    "quickProcurementTips": "Procurement Tips",
+    "quickProcurementTipsQuery": "Analyze stock trends and recommend items to reorder or rebalance between warehouses."
+  },
+  "errorBoundary": {
+    "unexpectedError": "An unexpected rendering error occurred.",
+    "chunkTitle": "Application Updated",
+    "genericTitle": "Something Went Wrong",
+    "chunkDesc": "A newer version of the application is available or cached assets changed. Reload below to get the latest version.",
+    "genericDesc": "An unexpected error occurred while rendering this screen. Try again or return to the home page.",
+    "chunkErrorPrefix": "Chunk/Module Error: ",
+    "genericErrorPrefix": "Error: ",
+    "refreshPage": "Refresh to Latest Version",
+    "retry": "Try Again",
+    "goHome": "Back to Home"
   }
 };

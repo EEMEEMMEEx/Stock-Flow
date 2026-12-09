@@ -17,18 +17,34 @@ import { BarChart3, PieChart as PieChartIcon, TrendingUp } from 'lucide-react';
 import { useTheme } from '@/components/theme-provider';
 import { useTranslation } from '@/i18n';
 
-const COLORS = ['#0284c7', '#0d9488', '#f59e0b', '#64748b', '#0369a1', '#10b981', '#334155'];
+const LIGHT_COLORS = ['#0284c7', '#0d9488', '#d97706', '#4f46e5', '#0369a1', '#059669', '#475569'];
+const DARK_COLORS = ['#38bdf8', '#2dd4bf', '#fbbf24', '#818cf8', '#60a5fa', '#34d399', '#94a3b8'];
+
+const formatCompactAxis = (val) => {
+  const num = Number(val) || 0;
+  if (Math.abs(num) >= 1_000_000) {
+    return `${(num / 1_000_000).toFixed(num % 1_000_000 === 0 ? 0 : 1)}M`;
+  }
+  if (Math.abs(num) >= 1_000) {
+    return `${(num / 1_000).toFixed(num % 1_000 === 0 ? 0 : 1)}k`;
+  }
+  return num.toLocaleString();
+};
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
+    const displayLabel = payload[0]?.payload?.fullName || payload[0]?.name || label;
     return (
-      <div className="bg-popover border border-border p-2.5 rounded-lg shadow-sm text-xs space-y-1">
-        <p className="font-semibold text-popover-foreground">{label}</p>
+      <div className="bg-popover border border-border p-2.5 rounded-lg shadow-sm text-xs space-y-1 max-w-xs">
+        <p className="font-semibold text-popover-foreground break-words">{displayLabel}</p>
         {payload.map((entry, index) => (
-          <p key={`item-${index}`} className="flex items-center gap-2" style={{ color: entry.color }}>
-            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }} />
-            <span>{entry.name}:</span>
-            <span className="font-bold">{Number(entry.value).toLocaleString()}</span>
+          <p key={`item-${index}`} className="flex items-center gap-2 text-popover-foreground">
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: entry.color || entry.payload?.color }}
+            />
+            <span className="text-muted-foreground">{entry.name}:</span>
+            <span className="font-bold tabular-nums">{Number(entry.value).toLocaleString()}</span>
           </p>
         ))}
       </div>
@@ -42,8 +58,9 @@ const ReportCharts = ({ activeTab, reportData = [] }) => {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === 'dark';
 
-  const chartTextColor = isDark ? '#94a3b8' : '#64748b';
-  const gridColor = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)';
+  const palette = isDark ? DARK_COLORS : LIGHT_COLORS;
+  const chartTextColor = isDark ? '#cbd5e1' : '#475569';
+  const gridColor = isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.06)';
 
   // Process data for Project Breakdown Chart
   const projectChartData = useMemo(() => {
@@ -90,19 +107,25 @@ const ReportCharts = ({ activeTab, reportData = [] }) => {
       let shortageCount = 0;
 
       reportData.forEach((row) => {
-        if (row.has_shortage) shortageCount++;
-        if (row.status === 'approved') approvedCount++;
-        else if (row.status === 'completed') completedCount++;
-        else if (row.status === 'pending') pendingCount++;
-        else if (row.status === 'rejected') rejectedCount++;
+        if (row.has_shortage) {
+          shortageCount++;
+        } else if (row.status === 'approved') {
+          approvedCount++;
+        } else if (row.status === 'completed') {
+          completedCount++;
+        } else if (row.status === 'pending') {
+          pendingCount++;
+        } else if (row.status === 'rejected') {
+          rejectedCount++;
+        }
       });
 
       return [
-        { name: t('reports.charts.approved'), value: approvedCount, color: '#10b981' },
-        { name: t('reports.charts.completed'), value: completedCount, color: '#3b82f6' },
-        { name: t('reports.charts.pending'), value: pendingCount, color: '#f59e0b' },
-        { name: t('reports.charts.shortage'), value: shortageCount, color: '#f97316' },
-        { name: t('reports.charts.rejected'), value: rejectedCount, color: '#ef4444' }
+        { name: t('reports.charts.approved'), value: approvedCount, color: isDark ? '#34d399' : '#059669' },
+        { name: t('reports.charts.completed'), value: completedCount, color: isDark ? '#60a5fa' : '#2563eb' },
+        { name: t('reports.charts.pending'), value: pendingCount, color: isDark ? '#fbbf24' : '#d97706' },
+        { name: t('reports.charts.shortage'), value: shortageCount, color: isDark ? '#fb923c' : '#ea580c' },
+        { name: t('reports.charts.rejected'), value: rejectedCount, color: isDark ? '#f87171' : '#dc2626' }
       ].filter((d) => d.value > 0);
     } else if (activeTab === 'balance') {
       let normalCount = 0;
@@ -114,25 +137,36 @@ const ReportCharts = ({ activeTab, reportData = [] }) => {
       });
 
       return [
-        { name: t('reports.charts.inStock'), value: normalCount, color: '#10b981' },
-        { name: t('reports.charts.lowOrZeroStock'), value: lowCount, color: '#ef4444' }
+        { name: t('reports.charts.inStock'), value: normalCount, color: isDark ? '#34d399' : '#059669' },
+        { name: t('reports.charts.lowOrZeroStock'), value: lowCount, color: isDark ? '#f87171' : '#dc2626' }
       ].filter((d) => d.value > 0);
     } else {
-      // Stock In supplier breakdown
+      // Stock In supplier breakdown: sort descending and group tail beyond top 5 into "Other"
       const supplierMap = {};
       reportData.forEach((row) => {
         const sup = row.supplier || t('reports.charts.unspecifiedSupplier');
         supplierMap[sup] = (supplierMap[sup] || 0) + (Number(row.quantity) || 0);
       });
-      return Object.keys(supplierMap)
-        .map((key, idx) => ({
-          name: key,
-          value: supplierMap[key],
-          color: COLORS[idx % COLORS.length]
-        }))
-        .slice(0, 5);
+      const sortedSuppliers = Object.entries(supplierMap)
+        .map(([name, value]) => ({ name, value }))
+        .sort((a, b) => b.value - a.value);
+
+      const topSuppliers = sortedSuppliers.slice(0, 5);
+      const tailTotal = sortedSuppliers.slice(5).reduce((sum, item) => sum + item.value, 0);
+      if (tailTotal > 0) {
+        topSuppliers.push({
+          name: t('reports.charts.otherSuppliers', 'Other'),
+          value: tailTotal,
+        });
+      }
+
+      return topSuppliers.map((item, idx) => ({
+        ...item,
+        fullName: item.name,
+        color: palette[idx % palette.length],
+      }));
     }
-  }, [reportData, activeTab, t]);
+  }, [reportData, activeTab, t, isDark, palette]);
 
   if (reportData.length === 0) {
     return null;
@@ -186,7 +220,7 @@ const ReportCharts = ({ activeTab, reportData = [] }) => {
           </div>
           <div className="h-[220px] w-full mt-2">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={projectChartData} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
+              <BarChart data={projectChartData} margin={{ top: 10, right: 12, left: 4, bottom: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
                 <XAxis
                   dataKey="name"
@@ -197,12 +231,24 @@ const ReportCharts = ({ activeTab, reportData = [] }) => {
                   angle={-15}
                   textAnchor="end"
                 />
-                <YAxis stroke={chartTextColor} fontSize={11} tickLine={false} />
+                <YAxis
+                  stroke={chartTextColor}
+                  fontSize={11}
+                  tickLine={false}
+                  width={48}
+                  tickFormatter={formatCompactAxis}
+                />
                 <Tooltip content={<CustomTooltip />} />
                 <Bar
                   dataKey="value"
                   name={activeTab === 'stock_in' ? t('reports.charts.stockIn') : activeTab === 'withdrawals' ? t('reports.charts.withdrawals') : t('reports.charts.balance')}
-                  fill={activeTab === 'stock_in' ? '#10b981' : activeTab === 'withdrawals' ? '#f59e0b' : '#3b82f6'}
+                  fill={
+                    activeTab === 'stock_in'
+                      ? (isDark ? '#34d399' : '#059669')
+                      : activeTab === 'withdrawals'
+                      ? (isDark ? '#fbbf24' : '#d97706')
+                      : (isDark ? '#60a5fa' : '#2563eb')
+                  }
                   radius={[6, 6, 0, 0]}
                   maxBarSize={45}
                 />
@@ -267,7 +313,7 @@ const ReportCharts = ({ activeTab, reportData = [] }) => {
                     dataKey="value"
                   >
                     {statusPieData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color || COLORS[index % COLORS.length]} />
+                      <Cell key={`cell-${index}`} fill={entry.color || palette[index % palette.length]} />
                     ))}
                   </Pie>
                   <Tooltip content={<CustomTooltip />} />
@@ -275,7 +321,7 @@ const ReportCharts = ({ activeTab, reportData = [] }) => {
                     layout="horizontal"
                     verticalAlign="bottom"
                     align="center"
-                    wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }}
+                    wrapperStyle={{ fontSize: '11px', paddingTop: '10px', color: chartTextColor }}
                   />
                 </PieChart>
               </ResponsiveContainer>

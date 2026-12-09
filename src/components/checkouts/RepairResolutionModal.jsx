@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -263,7 +263,11 @@ const RepairResolutionModal = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && !submitting && onClose?.()}>
-      <DialogContent className="sm:max-w-2xl rounded-xl bg-card p-6 border border-border shadow-xl">
+      <DialogContent
+        className="sm:max-w-2xl rounded-xl bg-card p-6 border border-border shadow-xl"
+        onEscapeKeyDown={(e) => { if (submitting) e.preventDefault(); }}
+        onPointerDownOutside={(e) => { if (submitting) e.preventDefault(); }}
+      >
         <form onSubmit={handleSubmit} className="space-y-4">
           <DialogHeader className="space-y-2 border-b border-border/40 pb-3">
             <div className="flex items-center gap-3">
@@ -274,9 +278,9 @@ const RepairResolutionModal = ({
                 <DialogTitle className="text-base font-bold text-foreground">
                   {t('checkouts.repairModalTitle')}
                 </DialogTitle>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
+                <DialogDescription className="text-[11px] text-muted-foreground mt-0.5">
                   {itemName} • S/N: {serial} • {t('checkouts.returnQty')} {returnedQuantity} {unit}
-                </p>
+                </DialogDescription>
               </div>
             </div>
           </DialogHeader>
@@ -365,7 +369,7 @@ const RepairResolutionModal = ({
                   value={quantity}
                   onChange={(event) => setQuantity(event.target.value)}
                   disabled={submitting}
-                  className="h-9 text-xs rounded-lg"
+                  className="h-9 text-base sm:text-xs rounded-lg"
                 />
                 <p className="text-[10px] text-muted-foreground">
                   {t('checkouts.repairQuantityHint', { max: returnedQuantity, unit })}
@@ -387,7 +391,7 @@ const RepairResolutionModal = ({
                 onChange={(event) => setRepairNotes(event.target.value)}
                 disabled={submitting}
                 placeholder={isRestore ? t('checkouts.repairNotesPlaceholder') : t('checkouts.repairReasonPlaceholder')}
-                className="w-full text-xs rounded-lg border border-input bg-background px-3 py-2 text-foreground focus:ring-2 focus:ring-emerald-500 focus:outline-none resize-none disabled:opacity-50"
+                className="w-full text-base sm:text-xs rounded-lg border border-input bg-background px-3 py-2 text-foreground focus:ring-2 focus:ring-emerald-500 focus:outline-none resize-none disabled:opacity-50"
               />
             </div>
 
@@ -403,7 +407,7 @@ const RepairResolutionModal = ({
                   onChange={(event) => setSerialNumber(event.target.value)}
                   disabled={submitting}
                   placeholder={t('checkouts.repairSerialPlaceholder')}
-                  className="h-9 text-xs rounded-lg font-mono"
+                  className="h-9 text-base sm:text-xs rounded-lg font-mono"
                 />
               </div>
               <div className="space-y-1.5">
@@ -416,7 +420,7 @@ const RepairResolutionModal = ({
                   onChange={(event) => setReferenceNumber(event.target.value)}
                   disabled={submitting}
                   placeholder={t('checkouts.repairReferencePlaceholder')}
-                  className="h-9 text-xs rounded-lg"
+                  className="h-9 text-base sm:text-xs rounded-lg"
                 />
               </div>
             </div>
@@ -452,7 +456,7 @@ const RepairResolutionModal = ({
                         value={spareItemId}
                         onChange={(event) => setSpareItemId(event.target.value)}
                         disabled={submitting || loadingSpare}
-                        className="w-full h-9 rounded-lg border border-input bg-background px-3 text-xs font-medium text-foreground focus:ring-2 focus:ring-primary shadow-xs cursor-pointer disabled:opacity-50"
+                        className="w-full h-9 rounded-lg border border-input bg-background px-3 text-base sm:text-xs font-medium text-foreground focus:ring-2 focus:ring-primary shadow-xs cursor-pointer disabled:opacity-50"
                       >
                         <option value="" disabled>
                           {loadingSpare
@@ -480,7 +484,7 @@ const RepairResolutionModal = ({
                         value={spareQty}
                         onChange={(event) => setSpareQty(event.target.value)}
                         disabled={submitting}
-                        className="h-9 text-xs rounded-lg"
+                        className="h-9 text-base sm:text-xs rounded-lg"
                       />
                       {selectedSpare && (
                         <p className="text-[10px] text-muted-foreground">
@@ -510,7 +514,7 @@ const RepairResolutionModal = ({
                     value={disposalMethod}
                     onChange={(event) => setDisposalMethod(event.target.value)}
                     disabled={submitting}
-                    className="w-full h-9 rounded-lg border border-input bg-background px-3 text-xs font-medium text-foreground focus:ring-2 focus:ring-primary shadow-xs cursor-pointer disabled:opacity-50"
+                    className="w-full h-9 rounded-lg border border-input bg-background px-3 text-base sm:text-xs font-medium text-foreground focus:ring-2 focus:ring-primary shadow-xs cursor-pointer disabled:opacity-50"
                   >
                     {DISPOSAL_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>{t(option.labelKey)}</option>
@@ -545,7 +549,7 @@ const RepairResolutionModal = ({
                             value={harvestItemId}
                             onChange={(event) => setHarvestItemId(event.target.value)}
                             disabled={submitting}
-                            className="w-full h-9 rounded-lg border border-input bg-background px-3 text-xs font-medium text-foreground focus:ring-2 focus:ring-primary shadow-xs cursor-pointer disabled:opacity-50"
+                            className="w-full h-9 rounded-lg border border-input bg-background px-3 text-base sm:text-xs font-medium text-foreground focus:ring-2 focus:ring-primary shadow-xs cursor-pointer disabled:opacity-50"
                           >
                             <option value="" disabled>-- {t('common.select')} --</option>
                             {items.map((item) => (
@@ -567,7 +571,7 @@ const RepairResolutionModal = ({
                             value={harvestQty}
                             onChange={(event) => setHarvestQty(event.target.value)}
                             disabled={submitting}
-                            className="h-9 text-xs rounded-lg"
+                            className="h-9 text-base sm:text-xs rounded-lg"
                           />
                           {selectedHarvestItem && (
                             <p className="text-[10px] text-muted-foreground">{selectedHarvestItem.name}</p>

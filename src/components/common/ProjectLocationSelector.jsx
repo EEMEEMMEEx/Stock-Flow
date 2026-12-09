@@ -96,7 +96,7 @@ export const ProjectLocationSelector = ({
         disabled={disabled}
         value={value || ''}
         onChange={(e) => handleChange(e.target.value)}
-        className="w-full h-9 rounded-lg border border-input bg-background px-3 text-xs font-medium focus:ring-2 focus:ring-primary shadow-xs cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full h-10 sm:h-9 rounded-lg border border-input bg-background px-3 text-base sm:text-xs font-medium focus:ring-2 focus:ring-primary shadow-xs cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {allowAll && <option value="all">{displayAllLabel}</option>}
         {!allowAll && !value && (
@@ -146,7 +146,7 @@ export const ProjectLocationSelector = ({
           <div className="space-y-0.5 min-w-0 flex-1">
             <div className="font-semibold text-foreground truncate flex items-center gap-1.5 flex-wrap">
               {selectedRecord.project_code && (
-                <span className="px-1.5 py-0.2 rounded bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 font-mono font-bold text-[10px] border border-emerald-500/30">
+                <span className="px-1.5 py-0.5 rounded bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 font-mono font-bold text-[10px] border border-emerald-500/30">
                   [{selectedRecord.project_code}]
                 </span>
               )}

@@ -43,6 +43,14 @@ export default {
     "cancelled": "ยกเลิกแล้ว",
     "inStock": "มีในสต็อก",
     "outOfStock": "สินค้าหมด",
+    "showPassword": "แสดงรหัสผ่าน",
+    "hidePassword": "ซ่อนรหัสผ่าน",
+    "retry": "ลองใหม่อีกครั้ง",
+    "pagination": "การแบ่งหน้า",
+    "rowsPerPage": "จำนวนแถวต่อหน้า",
+    "previous": "หน้าก่อนหน้า",
+    "firstPage": "หน้าแรก",
+    "lastPage": "หน้าสุดท้าย",
     "lowStock": "ใกล้หมด",
     "yes": "ใช่",
     "no": "ไม่ใช่",
@@ -104,7 +112,14 @@ export default {
     "dataRefreshed": "อัปเดตข้อมูลล่าสุดเรียบร้อยแล้ว",
     "noDataToExport": "ไม่มีข้อมูลสำหรับส่งออก",
     "exportSuccess": "ส่งออกไฟล์สำเร็จ",
-    "viewOnly": "ดูได้อย่างเดียว"
+    "viewOnly": "ดูได้อย่างเดียว",
+    "admin": "ผู้ดูแลระบบ",
+    "collapse": "ย่อ",
+    "expandAll": "ขยายทั้งหมด",
+    "unauthorized": "ไม่มีสิทธิ์เข้าถึง",
+    "saveChanges": "บันทึกการเปลี่ยนแปลง",
+    "show": "แสดง",
+    "hide": "ซ่อน"
   },
   "nav": {
     "dashboard": "แดชบอร์ด",
@@ -137,7 +152,8 @@ export default {
     "collapseSidebar": "ย่อแถบเมนู",
     "openNavigation": "เปิดเมนูนำทาง",
     "closeNavigation": "ปิดเมนูนำทาง",
-    "switchLanguage": "เปลี่ยนภาษา"
+    "switchLanguage": "เปลี่ยนภาษา",
+    "headerControls": "แถบควบคุมด้านบน"
   },
   "auth": {
     "signIn": "เข้าสู่ระบบ",
@@ -162,7 +178,21 @@ export default {
     "accountInactive": "บัญชีของคุณถูกปิดใช้งานหรือระงับสิทธิ์ กรุณาติดต่อผู้ดูแลระบบ",
     "accessDenied": "ปฏิเสธการเข้าถึง",
     "noPermissionMessage": "คุณไม่มีสิทธิ์ในการเข้าถึงหรือดูหน้านี้",
-    "backToDashboard": "กลับสู่หน้าแดชบอร์ด"
+    "backToDashboard": "กลับสู่หน้าแดชบอร์ด",
+    "forceChange": {
+      "title": "ตั้งรหัสผ่านใหม่ (เข้าสู่ระบบครั้งแรก)",
+      "description": "บัญชีของคุณถูกสร้างด้วยรหัสผ่านเริ่มต้นชั่วคราว กรุณาตั้งรหัสผ่านใหม่ที่ปลอดภัยก่อนเข้าใช้งาน",
+      "newPasswordLabel": "รหัสผ่านใหม่",
+      "newPasswordPlaceholder": "อย่างน้อย 12 ตัวอักษร (ตัวพิมพ์ใหญ่ พิมพ์เล็ก ตัวเลข และอักขระพิเศษ)",
+      "confirmPasswordLabel": "ยืนยันรหัสผ่านใหม่",
+      "confirmPasswordPlaceholder": "กรอกรหัสผ่านใหม่อีกครั้ง",
+      "enterBoth": "กรุณากรอกและยืนยันรหัสผ่านใหม่",
+      "mismatch": "รหัสผ่านใหม่และการยืนยันไม่ตรงกัน",
+      "saving": "กำลังบันทึกรหัสผ่าน...",
+      "submit": "บันทึกรหัสผ่านและเริ่มใช้งาน",
+      "success": "เปลี่ยนรหัสผ่านสำเร็จ ยินดีต้อนรับสู่ StockFlow!",
+      "failed": "เปลี่ยนรหัสผ่านไม่สำเร็จ"
+    }
   },
   "dashboard": {
     "title": "แดชบอร์ด",
@@ -225,7 +255,11 @@ export default {
     "stockBalanceByProject": "ยอดคงเหลือแยกตามโครงการ",
     "top10Items": "10 อันดับพัสดุยอดเบิกสูงสุด",
     "showingProjectDesc": "แสดงยอดรับเข้า-เบิกจ่ายสุทธิตามโครงการ",
-    "showingItemDesc": "แสดงรายการพัสดุที่มีการเคลื่อนไหวสูงสุด"
+    "showingItemDesc": "แสดงรายการพัสดุที่มีการเคลื่อนไหวสูงสุด",
+    "items": "รายการ",
+    "unit": "ชิ้น",
+    "viewMode": "โหมดการแสดงผลกราฟ",
+    "statusDisconnected": "ขาดการเชื่อมต่อ"
   },
   "stockIn": {
     "title": "รับเข้าพัสดุโดยตรง",
@@ -364,7 +398,11 @@ export default {
       "uploadingItemImage": "กำลังอัปโหลด...",
       "editDraftTitle": "แก้ไขแบบร่างใบรับเข้าพัสดุ",
       "editDraftSubtitle": "แก้ไขรายการพัสดุ หมายเลขเครื่อง (S/N) หรือส่งขออนุมัติ / เสร็จสิ้นการรับเข้า",
-      "editingDraftBadge": "กำลังแก้ไขแบบร่าง"
+      "editingDraftBadge": "กำลังแก้ไขแบบร่าง",
+      "unsavedTitle": "ละทิ้งรายการรับเข้าที่ยังไม่ได้บันทึก?",
+      "unsavedDesc": "คุณได้กรอกรายการพัสดุ หมายเลข Serial Number หรือหมายเหตุไว้และยังไม่ได้บันทึก หากปิดตอนนี้ข้อมูลที่กรอกจะหายไป",
+      "keepEditing": "แก้ไขต่อ",
+      "discardChanges": "ละทิ้งและปิด"
     },
     "toasts": {
       "submitting": "กำลังสร้างใบรับเข้าพัสดุ...",
@@ -650,7 +688,11 @@ export default {
       "searchSerialPlaceholder": "ค้นหา S/N, เลข PO หรือผู้จัดจำหน่าย...",
       "noStockInHistory": "ไม่มีประวัติการรับเข้าพัสดุสำหรับรายการนี้",
       "noSerialMatch": "ไม่พบรายการหรือ S/N ที่ตรงกับคำค้นหา",
-      "serialCountBadge": "S/N ({{count}})"
+      "serialCountBadge": "S/N ({{count}})",
+      "editItemDesc": "แก้ไขรายละเอียดพัสดุ รูปภาพ และปรับยอดสต็อกคงเหลือ (หากเปิดใช้งาน)",
+      "invalidStockQty": "จำนวนสต็อกต้องเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป",
+      "forceDeleteConfirmLabel": "พิมพ์ {{target}} เพื่อยืนยันการลบถาวร",
+      "forceDeleteConfirmMismatch": "ข้อความที่พิมพ์ไม่ตรงกับ {{target}}"
     },
     "toasts": {
       "loadCatalogFailed": "ไม่สามารถโหลดแคตตาล็อกพัสดุได้",
@@ -698,7 +740,8 @@ export default {
         "selectDifferent": "คลังต้นทางและปลายทางต้องไม่เป็นที่เดียวกัน",
         "invalidQty": "จำนวนที่โอนย้ายต้องถูกต้องและไม่เกินยอดคงเหลือ"
       }
-    }
+    },
+    "noSku": "ไม่มีรหัส SKU"
   },
   "withdrawals": {
     "title": "คำขอเบิกและจ่ายพัสดุ",
@@ -737,6 +780,10 @@ export default {
     "confirmReject": "ยืนยันการปฏิเสธ",
     "rejectSuccess": "ปฏิเสธคำขอเบิกเรียบร้อย",
     "approveOrder": "อนุมัติคำขอ",
+    "confirmApproveTitle": "ยืนยันการอนุมัติใบเบิกพัสดุ",
+    "confirmApproveDesc": "การอนุมัติจะตัดยอดสต็อกจากคลังต้นทางทันที คุณต้องการดำเนินการต่อหรือไม่?",
+    "confirmCompleteTitle": "ยืนยันการรับพัสดุเสร็จสิ้น",
+    "confirmCompleteDesc": "ยืนยันว่าได้รับพัสดุครบถ้วนและปิดสถานะใบเบิกนี้เป็นเสร็จสิ้นหรือไม่?",
     "approveSuccess": "อนุมัติคำขอเบิกสำเร็จ",
     "completeOrder": "จ่ายพัสดุเสร็จสิ้น",
     "completeSuccess": "จ่ายพัสดุและตัดยอดสต็อกเรียบร้อย",
@@ -865,7 +912,74 @@ export default {
     "workflowNav": "ขั้นตอนการขอเบิกพัสดุ",
     "insufficientInventory": "พัสดุในคลังมีไม่เพียงพอสำหรับการอนุมัติ",
     "stockCount": "สต็อก: {{count}} {{unit}}",
-    "otherCount": "คลังอื่น ({{count}})"
+    "otherCount": "คลังอื่น ({{count}})",
+    "actualDeducted": "หักสต็อกจริง",
+    "addToRequest": "เพิ่มลงใบเบิก",
+    "approveRequest": "อนุมัติคำขอ",
+    "approveWithShortage": "อนุมัติแบบจ่ายตามสต็อกคงเหลือ (Shortage Override)",
+    "available": "คงเหลือ",
+    "cancellationNotice": "คำขอนี้ถูกยกเลิกแล้ว (Cancelled)",
+    "cancelledAt": "ยกเลิกเมื่อ",
+    "cartEmptyHint": "คลิก \"+ เพิ่มลงใบเบิก\" ที่รายการพัสดุเพื่อเริ่มเพิ่มสินค้าเข้าตะกร้า",
+    "clearAll": "ล้างทั้งหมด",
+    "completedShortage": "เสร็จสิ้น (ขาดสต็อก)",
+    "confirmShortageOverride": "ยืนยันอนุมัติแบบขาดสต็อก",
+    "createdAt": "สร้างเมื่อ",
+    "deliveryDestination": "ปลายทางจัดส่ง",
+    "deliveryDestinationRecipient": "ปลายทางจัดส่ง / ผู้รับพัสดุ",
+    "deliveryPlaceholder": "เลือกจากแท็กด้านล่าง หรือระบุปลายทางจัดส่ง / ผู้รับ...",
+    "deliveryTag1": "Forth (EMS)",
+    "deliveryTag2": "Forth (สำนักงาน)",
+    "deliveryTag3": "หน้างาน / โครงการ",
+    "deliveryTag4": "ขนส่งเอกชน (Kerry/Flash)",
+    "destinationSN": "ปลายทาง / S/N",
+    "editSnPartNo": "แก้ไข S/N / Part No. (ระบุแล้ว)",
+    "inCart": "ในตะกร้า",
+    "inThisLocation": "คงเหลือในคลังนี้",
+    "multiWarehouseAuto": "เบิกตามคลังพัสดุ",
+    "notSpecified": "ไม่ระบุ",
+    "orderId": "เลขที่คำขอ",
+    "overrideReason": "เหตุผลการอนุมัติแบบขาดสต็อก",
+    "overrideReasonDefault": "อนุมัติแบบจ่ายตามสต็อกคงเหลือตามดุลยพินิจผู้ดูแลระบบ",
+    "overrideReasonPlaceholder": "เช่น จ่ายตามสต็อกที่มีก่อน ส่วนที่เหลือจะจัดส่งเพิ่มเติมภายหลัง",
+    "partNumber": "หมายเลขอะไหล่ (Part Number)",
+    "purposeTag1": "บำรุงรักษา / PM",
+    "purposeTag2": "ติดตั้งโครงการใหม่",
+    "purposeTag3": "สำรองฉุกเฉิน",
+    "purposeTag4": "ทดสอบระบบ / QC",
+    "purposeTag5": "เปลี่ยนทดแทนอุปกรณ์ชำรุด",
+    "quickTagsBelow": "เลือกแท็กด่วนด้านล่าง",
+    "rejectPreset1": "สต็อกคงเหลือในคลังโครงการไม่เพียงพอ",
+    "rejectPreset2": "ข้อมูลใบขอเบิกไม่ถูกต้อง",
+    "rejectPreset3": "ผู้ขอเบิกแจ้งขอยกเลิกรายการ",
+    "rejectPreset4": "โครงการสิ้นสุดหรือปิดการเบิกจ่ายแล้ว",
+    "rejectReason": "เหตุผลที่ปฏิเสธ",
+    "rejectReasonPlaceholder": "เช่น สต็อกในคลังไม่เพียงพอ หรือรายละเอียดไม่ถูกต้อง...",
+    "rejectRequest": "ปฏิเสธคำขอ",
+    "removeItem": "ลบรายการ",
+    "requested": "ขอเบิก",
+    "requestedItems": "รายการพัสดุที่ขอเบิก",
+    "requester": "ผู้ขอเบิก",
+    "requisitionCart": "ตะกร้าเบิกพัสดุ",
+    "requisitionPurpose": "วัตถุประสงค์การเบิก",
+    "requisitionRequest": "คำขอเบิกพัสดุ",
+    "selectItemsFirst": "กรุณาเลือกรายการพัสดุก่อนส่งคำขอ",
+    "selectLocation": "กรุณาเลือกคลังจัดเก็บปลายทาง",
+    "selectLocationNotice": "กรุณาเลือกสถานที่จัดเก็บด้านบนเพื่อให้ระบบตัดสต็อกได้อย่างถูกต้อง",
+    "selectTagOrCustom": "เลือกแท็กหรือระบุเอง",
+    "serialNumber": "หมายเลข Serial Number",
+    "shortage": "ขาดสต็อก",
+    "shortageOverrideNotes": "หมายเหตุการอนุมัติแบบขาดสต็อก",
+    "specifySnPartNo": "+ ระบุ S/N / Part Number (ไม่บังคับ)",
+    "stepApprovedDeducted": "อนุมัติและตัดสต็อกแล้ว",
+    "stepDeliveredCompleted": "ส่งมอบและเสร็จสิ้น",
+    "stepRequestSubmitted": "ส่งคำขอเบิกแล้ว",
+    "stockDeductedActual": "ตัดสต็อกตามจำนวนคงเหลือที่มีอยู่จริงในคลัง",
+    "stockWillNotGoNegative": "ยอดสต็อกคงเหลือจะถูกลดลงเหลือ 0 และจะไม่ติดลบ",
+    "toDeduct": "จะหักสต็อก",
+    "viewOtherLocations": "ดูคลังอื่น",
+    "decreaseQty": "ลดจำนวน",
+    "increaseQty": "เพิ่มจำนวน"
   },
   "checkouts": {
     "title": "ระบบยืม-คืนอุปกรณ์",
@@ -940,7 +1054,7 @@ export default {
     "step1Location": "1. โครงการต้นทางและสถานที่จัดเก็บ",
     "step2SelectItems": "2. เลือกอุปกรณ์ที่ต้องการยืม",
     "step3Borrower": "3. ข้อมูลผู้ยืมและกำหนดส่งคืน",
-    "step4Cart": "4. รายการอุปกรณ์ที่ขอยืม ({{itemCount}} รายการ / {{unitCount}} {{unitLabel}})",
+    "step4Cart": "4. รายการอุปกรณ์ที่ขอยืม ({{itemCount}} {{itemLabel}} / {{unitCount}} {{unitLabel}})",
     "availableInWarehouse": "อุปกรณ์ที่มีพร้อมให้ยืมในคลังนี้:",
     "selectLocationFirst": "กรุณาเลือกโครงการและสถานที่จัดเก็บก่อน",
     "selectLocationFirstDesc": "เพื่อแสดงรายการอุปกรณ์ที่มีสต็อกคงเหลือพร้อมให้ยืม",
@@ -1336,7 +1450,55 @@ export default {
     "pendingCancelReasonPlaceholder": "ระบุเหตุผลเพิ่มเติม เช่น ยื่นคำขอซ้ำ, เปลี่ยนแผนการใช้งาน...",
     "keepRequisitionBtn": "เก็บคำขอไว้",
     "cancellingRequisition": "กำลังยกเลิกคำขอ...",
-    "confirmPendingCancelBtn": "ยืนยันยกเลิกคำขอ"
+    "confirmPendingCancelBtn": "ยืนยันยกเลิกคำขอ",
+    "availableInAllWarehouses": "อุปกรณ์ที่มีพร้อมให้ยืม (รวมทุกคลัง):",
+    "caimClaim": {
+      "defaultDamageNote": "อุปกรณ์ชำรุดจากการใช้งานหน้างาน",
+      "serialRequired": "จำเป็นต้องระบุหมายเลขเครื่อง (S/N) ก่อนส่งเคลม CAIM",
+      "problemRequired": "กรุณาระบุอาการชำรุดหรือเหตุผลในการส่งเคลม",
+      "defaultItemName": "อุปกรณ์",
+      "defaultReporter": "เจ้าหน้าที่คลัง",
+      "submitFailed": "ส่งข้อมูลเปิดเคลมไปยัง CAIM ไม่สำเร็จ",
+      "title": "ยืนยันการเปิดใบแจ้งเคลมในระบบ CAIM",
+      "description": "ตรวจสอบข้อมูลอุปกรณ์และส่งข้อมูลเปิด Ticket เคลม/ส่งซ่อมไปยังระบบ CAIM",
+      "orderNoLabel": "คำสั่งยืม",
+      "borrowerLabel": "ผู้ยืม",
+      "projectLabel": "โครงการ",
+      "vendorLabel": "ผู้ผลิต / ยี่ห้อ (Vendor)",
+      "vendorPlaceholder": "เช่น Hikvision, Cisco, Bosch หรือ Other",
+      "problemDescLabel": "อาการชำรุด / รายละเอียดปัญหา",
+      "problemDescPlaceholder": "ระบุอาการชำรุด เช่น เปิดไม่ติด พอร์ตแลนช็อต หรือภาพลาย...",
+      "submitting": "กำลังส่งข้อมูล...",
+      "confirmSubmit": "ยืนยันเปิดใบเคลม"
+    },
+    "caimInbound": {
+      "saveSuccess": "บันทึกการดำเนินการเรียบร้อย",
+      "actionFailed": "ดำเนินการไม่สำเร็จ",
+      "titleRestore": "ยืนยันรับอุปกรณ์คืนเข้าคลัง (สต็อก +1 หน่วย)",
+      "titleRejected": "ผลการเคลม: CAIM ปฏิเสธการเคลม (Rejected)",
+      "titleScrap": "ยืนยันแทงจำหน่ายของเสีย (สต็อกไม่เปลี่ยนแปลง)",
+      "descRestore": "CAIM แจ้งว่าอุปกรณ์ซ่อมเสร็จหรือได้เปลี่ยนเครื่องใหม่ เมื่อยืนยันระบบจะสร้างใบรับเข้าคลังทันที",
+      "descRejected": "CAIM ปฏิเสธการเคลมเนื่องจากไม่อยู่ในเงื่อนไขการรับประกัน คุณสามารถเลือกแทงจำหน่ายหรือส่งกลับเข้าคิวซ่อมภายใน",
+      "descScrap": "CAIM สรุปผลว่าอุปกรณ์ชำรุดเสียหายถาวรไม่สามารถซ่อมได้ เมื่อยืนยันระบบจะบันทึกลงทะเบียนของเสีย",
+      "openTicketAria": "เปิดใบเคลม CAIM {{ticket}}",
+      "statusRepaired": "ซ่อมสำเร็จ",
+      "statusReplacedNew": "เปลี่ยนเครื่องใหม่",
+      "statusRejected": "ปฏิเสธเคลม (Rejected)",
+      "statusScrap": "ซ่อมไม่ได้ (Scrap)",
+      "itemLabel": "พัสดุ",
+      "orderNoLabel": "คำสั่งยืม",
+      "projectLabel": "โครงการ",
+      "caimNotesLabel": "บันทึกจาก CAIM",
+      "rejectedActionLabel": "เลือกแนวทางการจัดการพัสดุ:",
+      "actionScrap": "แทงจำหน่ายเป็นของเสีย (Scrap Disposal) — สต็อกไม่เปลี่ยนแปลง",
+      "actionRetryInternal": "ส่งกลับเข้าคิวรอซ่อม/จัดการภายใน (แท็บรอตรวจสอบ/ซ่อม)",
+      "notesLabel": "หมายเหตุการรับเข้า / แทงจำหน่าย (ทางเลือก)",
+      "notesPlaceholder": "ระบุหมายเหตุเพิ่มเติม (ถ้ามี)...",
+      "saving": "กำลังบันทึก...",
+      "confirmRestore": "ยืนยันรับเข้าสต็อก (+1)",
+      "confirmRetryInternal": "ยืนยันส่งซ่อมภายใน",
+      "confirmScrap": "ยืนยันแทงจำหน่าย"
+    }
   },
   "history": {
     "title": "ประวัติรายการย้อนหลัง",
@@ -1370,7 +1532,8 @@ export default {
       "itemsCount": "รายการพัสดุ",
       "purpose": "วัตถุประสงค์ / สถานที่",
       "status": "สถานะ",
-      "actions": "การจัดการ"
+      "actions": "การจัดการ",
+      "totalQty": "จำนวนรวม"
     },
     "viewVoucher": "ดูใบสำคัญ / PDF",
     "detailsModalTitle": "บันทึกตรวจสอบรายการ (Audit Log)",
@@ -1390,7 +1553,52 @@ export default {
     "requester": "ผู้ขอเบิก",
     "items": "รายการพัสดุ",
     "totalQty": "จำนวนรวม",
-    "orderDetails": "รายละเอียดคำขอเบิก #{{id}}"
+    "orderDetails": "รายละเอียดคำขอเบิก #{{id}}",
+    "allProjects": "ทุกโครงการ",
+    "allRequesters": "ผู้ขอเบิกทั้งหมด",
+    "allStatuses": "ทุกสถานะ",
+    "clearFilters": "ล้างตัวกรอง",
+    "deliveryLocation": "สถานที่จัดส่ง",
+    "details": "รายละเอียด",
+    "endDate": "วันที่สิ้นสุด",
+    "historyFilters": "ตัวกรองประวัติ",
+    "itemsInOrder": "รายการพัสดุในใบเบิก ({{count}} {{itemWord}})",
+    "itemWord_one": "รายการ",
+    "itemWord_other": "รายการ",
+    "kpiAllRecords": "รายการประวัติทั้งหมดในระบบ",
+    "kpiApprovedSubtext": "คำขอที่อนุมัติแล้ว รอส่งมอบพัสดุ",
+    "kpiCompletedSubtext": "พัสดุตรวจสอบและรับมอบเรียบร้อยแล้ว",
+    "kpiRejectedSubtext": "คำขอที่ถูกปฏิเสธโดยผู้ดูแลระบบ",
+    "kpiShortageActive": "รายการที่จ่ายไม่ครบหรือรอส่งมอบเพิ่มเติม",
+    "kpiShortageNone": "ไม่มีรายการขาดสต็อกค้างจ่าย",
+    "last30Days": "30 วันล่าสุด",
+    "last7Days": "7 วันล่าสุด",
+    "lastUpdated": "อัปเดตล่าสุด",
+    "moreItems": "+{{count}} รายการเพิ่มเติม",
+    "noHistoryFound": "ไม่พบข้อมูลประวัติการเบิกจ่าย",
+    "noHistoryFoundDesc": "ไม่พบรายการที่ตรงกับโครงการ สถานะ ผู้ขอเบิก หรือช่วงวันที่ที่เลือก กรุณาลองปรับตัวกรองใหม่",
+    "of": "จาก",
+    "orderWord_one": "รายการ",
+    "orderWord_other": "รายการ",
+    "pdf": "PDF",
+    "pendingLabel": "- (รอดำเนินการ)",
+    "purpose": "วัตถุประสงค์",
+    "quickRanges": "ช่วงเวลาด่วน:",
+    "record": "รายการ",
+    "records": "รายการ",
+    "resetFilters": "รีเซ็ตตัวกรอง",
+    "results": "รายการ",
+    "rowsPerPage": "ต่อหน้า",
+    "searchLabel": "ค้นหา (เลขใบเบิก / โครงการ / พัสดุ / ผู้ขอเบิก)",
+    "searchPlaceholder": "ค้นหาเลขใบเบิก, โครงการ, ชื่อพัสดุ...",
+    "shortage": "ขาดสต็อก",
+    "shortages": "มีรายการขาดสต็อก",
+    "showing": "แสดง",
+    "startDate": "วันที่เริ่มต้น",
+    "stockDeducted": "ตัดสต็อกจริง",
+    "thisMonth": "เดือนนี้",
+    "to": "ถึง",
+    "today": "วันนี้"
   },
   "reports": {
     "title": "รายงานและสถิติคลังพัสดุ",
@@ -1474,7 +1682,9 @@ export default {
       "today": "วันนี้",
       "last7Days": "7 วันล่าสุด",
       "last30Days": "30 วันล่าสุด",
-      "thisMonth": "เดือนนี้"
+      "thisMonth": "เดือนนี้",
+      "searchWithdrawals": "ค้นหารายการเบิก",
+      "searchWithdrawalsPlaceholder": "ชื่อพัสดุ, ผู้เบิก, โครงการ, เลขอ้างอิง..."
     },
     "charts": {
       "stockInByProject": "สัดส่วนรับเข้าแยกตามโครงการ",
@@ -1496,7 +1706,8 @@ export default {
       "rejected": "ปฏิเสธ",
       "inStock": "มีในคลัง",
       "lowOrZeroStock": "สต็อกต่ำ / หมดคลัง",
-      "noData": "ไม่มีข้อมูลสำหรับแสดงกราฟ"
+      "noData": "ไม่มีข้อมูลสำหรับแสดงกราฟ",
+      "otherSuppliers": "อื่นๆ"
     },
     "table": {
       "receivedDate": "วันที่รับเข้า",
@@ -1522,7 +1733,8 @@ export default {
       "sourceWithdrawal": "ใบเบิก",
       "sourceCheckoutConsumed": "ยืม → ใช้ทดแทน",
       "reference": "เลขอ้างอิง",
-      "consumedDateTooltip": "วันที่บันทึกนำไปใช้งานทดแทน (ไม่ใช่วันที่ยื่นขอเบิก)"
+      "consumedDateTooltip": "วันที่บันทึกนำไปใช้งานทดแทน (ไม่ใช่วันที่ยื่นขอเบิก)",
+      "moreSerials": "+{{count}} รายการ"
     },
     "pagination": {
       "page": "หน้า {{current}} จาก {{total}}",
@@ -1621,7 +1833,11 @@ export default {
       "colQtyPerSite": "จำนวนต่อชุด",
       "colCurrentStock": "สต็อกปัจจุบัน",
       "colKitsPossible": "ประกอบได้ (ชุด)",
-      "colMissingForNextSet": "ขาด (ขั้นต่ำ 1 ชุด)"
+      "colMissingForNextSet": "ขาด (ขั้นต่ำ 1 ชุด)",
+      "generatingExcel": "กำลังส่งออก Excel...",
+      "pdfScopeHint": "PDF ส่งออกข้อมูลทั้งหมดจากทุกคลัง",
+      "excelScopeHint": "Excel ส่งออกข้อมูลตามตัวกรองปัจจุบัน ({{count}} รายการ)",
+      "scopeSummary": "PDF: ข้อมูลทั้งหมด (ทุกคลัง) · Excel: ตามตัวกรองปัจจุบัน ({{count}} รายการ)"
     },
     "generatingPdf": "กำลังสร้างเอกสาร PDF..."
   },
@@ -1634,7 +1850,22 @@ export default {
     "fullName": "ชื่อ - นามสกุล",
     "role": "บทบาทหน้าที่",
     "department": "แผนก / ฝ่าย",
-    "resetPassword": "รีเซ็ตรหัสผ่าน",
+    "resetPassword": {
+      "title": "รีเซ็ตรหัสผ่าน",
+      "description": "ตั้งรหัสผ่านใหม่สำหรับผู้ใช้:",
+      "newPasswordLabel": "รหัสผ่านใหม่",
+      "useDefaultBtn": "ใช้รหัสผ่านเริ่มต้น",
+      "generateBtn": "สุ่มรหัสผ่าน",
+      "placeholder": "อย่างน้อย 12 ตัวอักษร (A-Z, a-z, 0-9, อักขระพิเศษ)",
+      "copyBtn": "คัดลอกรหัสผ่าน",
+      "copiedToast": "คัดลอกรหัสผ่านแล้ว",
+      "copyFailed": "ไม่สามารถคัดลอกรหัสผ่านได้",
+      "generatedToast": "สร้างรหัสผ่านที่ปลอดภัยเรียบร้อยแล้ว",
+      "defaultLoadedToast": "โหลดรหัสผ่านเริ่มต้นเรียบร้อยแล้ว",
+      "defaultNotConfigured": "ยังไม่ได้ตั้งค่ารหัสผ่านเริ่มต้น กรุณาสุ่มรหัสผ่านหรือตั้งค่าในหน้าตั้งค่า",
+      "defaultLoadFailed": "โหลดรหัสผ่านเริ่มต้นไม่สำเร็จ",
+      "saveBtn": "บันทึกรหัสผ่านใหม่"
+    },
     "lastLogin": "เข้าใช้งานล่าสุด",
     "phone": "เบอร์โทรศัพท์",
     "position": "ตำแหน่ง",
@@ -1762,6 +1993,51 @@ export default {
           "desc": "สิทธิ์ระดับสูงสุดของระบบ: จัดการทุกส่วนรวมถึงแอดมิน, สิทธิ์การใช้งาน, การตั้งค่าระบบ, ความปลอดภัย และการเชื่อมต่อภายนอก"
         }
       }
+    },
+    "noProjectsAssigned": "ยังไม่ได้มอบหมายโครงการ",
+    "fallbackModeTitle": "โหมดบริการผู้ดูแลระบบแบบจำกัด",
+    "fallbackModeDesc": "บริการจัดการผู้ใช้บางส่วนยังไม่พร้อมใช้งาน ระบบกำลังแสดงรายชื่อในโหมดสำรอง กรุณาติดต่อผู้ดูแลระบบ (SUPER)",
+    "form": {
+      "tabAccountInfo": "ข้อมูลบัญชี",
+      "tabRolesAccess": "บทบาทและสิทธิ์เข้าถึง",
+      "requiredFields": "กรุณากรอกอีเมลและชื่อ-นามสกุล",
+      "selectAtLeastOneProject": "กรุณาเลือกอย่างน้อย 1 โครงการสำหรับการจำกัดสิทธิ์รายโครงการ",
+      "defaultPasswordNoticeTitle": "รหัสผ่านเริ่มต้นชั่วคราว",
+      "defaultPasswordNoticeBody": "ระบบจะกำหนดรหัสผ่านเริ่มต้นชั่วคราวที่ตั้งค่าไว้ในหน้าตั้งค่า -> รหัสผ่านเริ่มต้น โดยอัตโนมัติ ผู้ใช้จะต้องเปลี่ยนรหัสผ่านเมื่อเข้าสู่ระบบครั้งแรก",
+      "profileAvatar": "รูปโปรไฟล์",
+      "assignedRole": "บทบาทที่กำหนด",
+      "accountStatus": "สถานะบัญชี",
+      "projectAccess": "สิทธิ์เข้าถึงโครงการ",
+      "allProjects": "ทุกโครงการ",
+      "allProjectsDesc": "ผู้ใช้สามารถดูและจัดการสต็อกในทุกโครงการของระบบได้",
+      "selectedProjectsOnly": "เฉพาะโครงการที่เลือก",
+      "selectedProjectsDesc": "จำกัดสิทธิ์การเข้าถึงเฉพาะโครงการที่เลือกด้านล่าง",
+      "selectedProjectsCount": "เลือกแล้ว: {{count}} โครงการ"
+    },
+    "actionModal": {
+      "title": "การจัดการความปลอดภัยบัญชีผู้ใช้",
+      "descStep1": "เลือกการดำเนินการสำหรับบัญชีผู้ใช้นี้",
+      "descStep2": "กรุณายืนยันการลบบัญชีผู้ใช้นี้อย่างถาวร",
+      "suspendTitle": "ระงับบัญชีผู้ใช้",
+      "suspendDesc": "ระงับสิทธิ์การเข้าสู่ระบบชั่วคราว ประวัติรายการทั้งหมดจะถูกเก็บรักษาไว้และสามารถเปิดใช้งานใหม่ได้ตลอดเวลา",
+      "reactivateTitle": "เปิดใช้งานบัญชีอีกครั้ง",
+      "reactivateDesc": "อนุญาตให้บัญชีผู้ใช้นี้เข้าสู่ระบบและทำรายการสต็อกได้ตามปกติ",
+      "dangerZoneTitle": "โซนอันตราย (ลบถาวร)",
+      "dangerZoneDesc": "การลบถาวรไม่สามารถย้อนกลับได้ บัญชีผู้ใช้และโปรไฟล์จะถูกลบออกจากฐานข้อมูล",
+      "checkingIntegrity": "กำลังตรวจสอบประวัติธุรกรรมและความสมบูรณ์ของข้อมูล...",
+      "deleteBlockedTitle": "ไม่สามารถลบถาวรได้",
+      "useSuspendInstead": "เพื่อรักษาบันทึกการตรวจสอบและประวัติสต็อก กรุณาใช้การระงับบัญชีแทน",
+      "proceedDeleteBtn": "ดำเนินการลบต่อ...",
+      "warningIrreversible": "คำเตือน: การดำเนินการนี้ไม่สามารถย้อนกลับได้",
+      "aboutToDelete": "คุณกำลังจะลบบัญชีผู้ใช้ {{name}} ออกจากระบบอย่างถาวร",
+      "typeToConfirm": "กรุณาพิมพ์ {{target}} หรือ DELETE เพื่อยืนยัน:",
+      "confirmPlaceholder": "พิมพ์ {{target}} หรือ DELETE",
+      "deletingAccount": "กำลังลบบัญชี...",
+      "confirmDeleteBtn": "ยืนยันการลบถาวร",
+      "blockLastAdmin": "ไม่สามารถลบหรือระงับบัญชีผู้ดูแลระบบคนสุดท้ายในระบบได้",
+      "blockTransactions": "พบประวัติธุรกรรมสต็อก {{count}} รายการที่เชื่อมโยงกับผู้ใช้นี้",
+      "blockWithdrawals": "พบใบขอเบิกพัสดุ {{count}} รายการที่เชื่อมโยงกับผู้ใช้นี้",
+      "blockStockIn": "พบใบรับเข้าพัสดุ {{count}} รายการที่เชื่อมโยงกับผู้ใช้นี้"
     }
   },
   "roles": {
@@ -1779,7 +2055,46 @@ export default {
     "noRolesFound": "ไม่พบบทบาทในระบบ",
     "deleteRole": "ลบบทบาท",
     "confirmDeleteRole": "ยืนยันการลบบทบาท",
-    "deleteRolePrompt": "คุณแน่ใจหรือไม่ว่าต้องการลบบทบาท \"{{name}}\"? การกระทำนี้ไม่สามารถเรียกคืนได้"
+    "deleteRolePrompt": "คุณแน่ใจหรือไม่ว่าต้องการลบบทบาท \"{{name}}\"? การกระทำนี้ไม่สามารถเรียกคืนได้",
+    "rbacServiceUnavailableTitle": "ยังไม่สามารถโหลดข้อมูลบทบาทจากระบบ RBAC ได้",
+    "rbacServiceUnavailableDesc": "ไม่สามารถโหลดรายการบทบาทจากบริการ RBAC ได้ กรุณารีเฟรชหรือติดต่อผู้ดูแลระบบ",
+    "form": {
+      "codeAndNameRequired": "กรุณาระบุรหัสบทบาทและชื่อบทบาท",
+      "addTitle": "เพิ่มบทบาทใหม่",
+      "addDesc": "สร้างบทบาทใหม่ในระบบเพื่อกำหนดสิทธิ์การใช้งาน (RBAC) ให้กับผู้ใช้",
+      "roleCode": "รหัสบทบาท",
+      "roleCodePlaceholder": "เช่น WAREHOUSE_MANAGER, SITE_ENGINEER",
+      "roleCodeHint": "ต้องใช้อักษรภาษาอังกฤษตัวพิมพ์ใหญ่ ตัวเลข และขีดล่าง (_) เท่านั้น (ห้ามเว้นวรรค)",
+      "roleNamePlaceholder": "เช่น ผู้จัดการคลังสินค้า, วิศวกรหน้างาน",
+      "roleDescPlaceholder": "ระบุขอบเขตงานและความรับผิดชอบของบทบาทนี้",
+      "badgeTheme": "ธีมสีป้ายบทบาท",
+      "livePreview": "ตัวอย่าง",
+      "createBtn": "สร้างบทบาท",
+      "nameRequired": "กรุณาระบุชื่อบทบาท",
+      "editDesc": "แก้ไขชื่อ คำอธิบาย และธีมสีป้ายของบทบาทนี้ (ไม่สามารถแก้ไขรหัสบทบาทได้)",
+      "systemRoleNotice": "บทบาทหลักของระบบ — ไม่สามารถลบหรือเปลี่ยนรหัสบทบาทเพื่อรักษาเสถียรภาพของระบบ"
+    },
+    "permissionsModal": {
+      "title": "ตั้งค่าสิทธิ์การใช้งาน",
+      "superLockedDesc": "บทบาทผู้ดูแลระบบสูงสุด (SUPER) ได้รับและล็อกสิทธิ์ทั้งหมดในระบบโดยอัตโนมัติ",
+      "subtitle": "กำหนดสิทธิ์การใช้งานสำหรับบทบาทนี้ ระบบจะจัดการสิทธิ์ที่พึ่งพากันให้อัตโนมัติ",
+      "selectedCount": "สิทธิ์ที่เลือก",
+      "superAutoLocked": "ล็อกอัตโนมัติสำหรับผู้ดูแลระบบสูงสุด (SUPER)",
+      "selectAll": "เลือกทั้งหมด",
+      "clearAll": "ล้างทั้งหมด",
+      "searchPlaceholder": "ค้นหาสิทธิ์จากชื่อ รหัส หรือหมวดหมู่...",
+      "deselectCategory": "ยกเลิกทั้งหมวด",
+      "selectCategory": "เลือกทั้งหมวด",
+      "lockedPermanentSuper": "ล็อกสิทธิ์ถาวรสำหรับ SUPER",
+      "superGovernedOnly": "สงวนสิทธิ์ให้ SUPER เป็นผู้กำหนดเท่านั้น",
+      "superDelegated": "มอบหมายโดย SUPER",
+      "syncAll": "ซิงค์สิทธิ์ทั้งหมด",
+      "saveBtn": "บันทึกสิทธิ์",
+      "unsavedTitle": "ยกเลิกการแก้ไขสิทธิ์ที่ยังไม่บันทึก?",
+      "unsavedDesc": "คุณมีการแก้ไขสิทธิ์ที่ยังไม่ได้บันทึก หากปิดตอนนี้การเปลี่ยนแปลงทั้งหมดจะถูกยกเลิก",
+      "keepEditing": "แก้ไขต่อ",
+      "discardChanges": "ละทิ้งการแก้ไข"
+    }
   },
   "settings": {
     "title": "ตั้งค่าระบบ",
@@ -1834,7 +2149,10 @@ export default {
       "saveButton": "บันทึกการตั้งค่าปิดปรับปรุงระบบ",
       "superOnlyError": "เฉพาะ System Administrator (SUPER) เท่านั้นที่แก้ไข Maintenance Mode ได้",
       "enabledToast": "เปิดใช้งาน Maintenance Mode แล้ว — ผู้ใช้ทั่วไปจะไม่สามารถเข้าใช้งานระบบได้",
-      "disabledToast": "ปิด Maintenance Mode แล้ว — ระบบกลับมาเปิดให้บริการตามปกติ"
+      "disabledToast": "ปิด Maintenance Mode แล้ว — ระบบกลับมาเปิดให้บริการตามปกติ",
+      "confirmEnableTitle": "ยืนยันการเปิดโหมดปิดปรับปรุงระบบ?",
+      "confirmEnableDesc": "ผู้ใช้ทั่วไปที่ไม่ใช่ผู้ดูแลระบบสูงสุด (SUPER) จะถูกบล็อกการเข้าใช้งานทันทีจนกว่าจะปิดโหมดปิดปรับปรุง",
+      "confirmEnableBtn": "เปิดโหมดปิดปรับปรุง"
     },
     "app": {
       "appName": "ชื่อแอปพลิเคชัน",
@@ -1882,7 +2200,9 @@ export default {
       "savedSuccess": "บันทึกการตั้งค่าผู้อนุมัติเรียบร้อยแล้ว",
       "saveFailed": "ไม่สามารถบันทึกการตั้งค่าผู้อนุมัติได้",
       "deletedSuccess": "ลบการตั้งค่าเฉพาะคลังเรียบร้อยแล้ว (กลับไปใช้ค่าเริ่มต้นระดับระบบ)",
-      "deleteFailed": "ไม่สามารถลบการตั้งค่าผู้อนุมัติได้"
+      "deleteFailed": "ไม่สามารถลบการตั้งค่าผู้อนุมัติได้",
+      "deleteConfirmTitle": "ยืนยันการลบผู้อนุมัติเฉพาะคลัง?",
+      "deleteConfirmDesc": "คลังนี้จะกลับไปใช้ผู้อนุมัติเริ่มต้นของระบบ (Global Default)"
     },
     "securityPolicy": {
       "passwordPolicyTitle": "นโยบายรหัสผ่าน",
@@ -1944,7 +2264,10 @@ export default {
       "providerValue": "Object Storage (S3 API)",
       "bucketName": "ชื่อ Bucket",
       "maxFileSize": "ขนาดไฟล์สูงสุด",
-      "maxFileSizeValue": "5 MB (JPG / PNG / WebP)"
+      "maxFileSizeValue": "5 MB (JPG / PNG / WebP)",
+      "r2ProviderValue": "Cloudflare R2 (S3 Presigned URLs)",
+      "emailDeliveryLabel": "ระบบส่งอีเมล (SMTP)",
+      "emailDecommissioned": "ปิดใช้งานถาวร (ใช้การแจ้งเตือนในแอปแทน)"
     },
     "system": {
       "projects": "{{count}} โครงการ",
@@ -1959,7 +2282,8 @@ export default {
       "users_one": "{{count}} ผู้ใช้",
       "users_other": "{{count}} ผู้ใช้",
       "roles_one": "{{count}} บทบาท",
-      "roles_other": "{{count}} บทบาท"
+      "roles_other": "{{count}} บทบาท",
+      "disconnected": "ไม่สามารถเชื่อมต่อได้"
     },
     "toasts": {
       "saved": "บันทึกการตั้งค่าเรียบร้อยแล้ว",
@@ -1974,7 +2298,8 @@ export default {
       "geminiSaved": "บันทึก Google Gemini API Key เรียบร้อยแล้ว",
       "geminiCleared": "ลบการตั้งค่า Gemini API Key ในเบราว์เซอร์แล้ว",
       "fetchError": "โหลดข้อมูลการตั้งค่าระบบล้มเหลว"
-    }
+    },
+    "subtitleNoSmtp": "จัดการการตั้งค่าระบบ กฎการจัดการสต็อก AI Copilot และนโยบายความปลอดภัย"
   },
   "profile": {
     "title": "โปรไฟล์ส่วนตัว",
@@ -2011,7 +2336,7 @@ export default {
     "changePasswordTab": "เปลี่ยนรหัสผ่าน",
     "changePasswordTitle": "เปลี่ยนรหัสผ่านเข้าสู่ระบบ",
     "newPassword": "รหัสผ่านใหม่",
-    "passwordMinHint": "ความยาวอย่างน้อย 6 ตัวอักษร",
+    "passwordMinHint": "อย่างน้อย 12 ตัวอักษร (ตัวใหญ่, ตัวเล็ก, ตัวเลข, อักขระพิเศษ)",
     "confirmPassword": "ยืนยันรหัสผ่านใหม่",
     "confirmPasswordPlaceholder": "กรอกรหัสผ่านใหม่อีกครั้ง",
     "updatingPassword": "กำลังเปลี่ยนรหัสผ่าน...",
@@ -2046,7 +2371,7 @@ export default {
       "profileUpdated": "อัปเดตข้อมูลโปรไฟล์เรียบร้อยแล้ว",
       "profileUpdateFailed": "ไม่สามารถอัปเดตข้อมูลโปรไฟล์ได้",
       "passwordRequired": "กรุณากรอกรหัสผ่านใหม่",
-      "passwordTooShort": "รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 6 ตัวอักษร",
+      "passwordTooShort": "รหัสผ่านใหม่ต้องมีอย่างน้อย 12 ตัวอักษรและตรงตามนโยบายความปลอดภัย",
       "passwordsDoNotMatch": "รหัสผ่านใหม่และการยืนยันไม่ตรงกัน",
       "passwordChanged": "เปลี่ยนรหัสผ่านเรียบร้อยแล้ว",
       "passwordChangeFailed": "ไม่สามารถเปลี่ยนรหัสผ่านได้",
@@ -2054,8 +2379,14 @@ export default {
       "signatureSaveFailed": "ไม่สามารถบันทึกลายเซ็นได้",
       "signatureRemoved": "ลบลายเซ็นเรียบร้อยแล้ว",
       "signatureRemoveFailed": "ไม่สามารถลบลายเซ็นได้",
-      "signatureEmptyError": "กรุณาวาดลายเซ็นก่อนบันทึก"
-    }
+      "signatureEmptyError": "กรุณาวาดลายเซ็นก่อนบันทึก",
+      "signatureUploadFailed": "อัปโหลดลายเซ็นไปยัง Cloudflare R2 ไม่สำเร็จ"
+    },
+    "confirmRemoveSignatureTitle": "ยืนยันลบลายเซ็นที่บันทึกไว้?",
+    "confirmRemoveSignatureDesc": "ลายเซ็นดิจิทัลจะถูกลบออกจากโปรไฟล์ คุณจะต้องสร้างลายเซ็นใหม่ก่อนส่งหรืออนุมัติรายการ",
+    "digitalSignatureLabel": "ลายเซ็นดิจิทัล",
+    "signatureLineHint": "เซ็นชื่อเหนือเส้นนี้",
+    "undoStrokeBtn": "ย้อนกลับ"
   },
   "manual": {
     "title": "คู่มือการใช้งานระบบ StockFlow",
@@ -2293,7 +2624,8 @@ export default {
         "proTips": "ควรตรวจสอบเกณฑ์สต็อกขั้นต่ำ (Low Stock Threshold) ให้เหมาะสมกับปริมาณการใช้งานของแต่ละโครงการ",
         "warnings": "ต้องมีสิทธิ์ settings.update จึงจะบันทึกการเปลี่ยนแปลงได้ (บัญชีที่ไม่มีสิทธิ์จะเห็นแบบอ่านอย่างเดียว)"
       }
-    }
+    },
+    "tableOfContents": "สารบัญ"
   },
   "notifications": {
     "title": "การแจ้งเตือน",
@@ -2376,7 +2708,8 @@ export default {
       "testFailed": "ไม่สามารถส่งการแจ้งเตือนทดสอบได้",
       "testNotifTitle": "Stock Flow — ทดสอบการแจ้งเตือน",
       "testNotifBody": "อุปกรณ์นี้พร้อมรับแจ้งเตือนเมื่อมีคำขอเบิก ยืม หรือแจ้งเตือนสต็อกแล้ว"
-    }
+    },
+    "failedToLoad": "ไม่สามารถเชื่อมต่อฐานข้อมูลได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่อีกครั้ง"
   },
   "siteKits": {
     "title": "ความพร้อมชุดอุปกรณ์หน้างาน (Site Installation Kits)",
@@ -2417,7 +2750,42 @@ export default {
     "saveFailed": "ไม่สามารถบันทึกสเปก BOM ได้",
     "resetConfirm": "คุณแน่ใจหรือไม่ว่าต้องการคืนค่าสเปก BOM สำหรับ \"{{name}}\" เป็นค่าเริ่มต้นจากโรงงาน?",
     "resetSuccess": "คืนค่าเริ่มต้นสเปก BOM สำหรับ {{name}} เรียบร้อยแล้ว",
-    "resetFailed": "ไม่สามารถคืนค่าเริ่มต้นสเปก BOM ได้"
+    "resetFailed": "ไม่สามารถคืนค่าเริ่มต้นสเปก BOM ได้",
+    "bom": {
+      "selectedAsSpareToast": "เลือก \"{{name}}\" เป็นอุปกรณ์สำรองแล้ว (นำออกจากชุดติดตั้งหลักอัตโนมัติ)",
+      "selectedAsCompleteToast": "เลือก \"{{name}}\" เป็นชุดติดตั้งหลักแล้ว (นำออกจากอุปกรณ์สำรองอัตโนมัติ)",
+      "adminOnlyError": "เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถแก้ไขข้อมูล BOM ได้",
+      "missingNameError": "กรุณาระบุชื่ออุปกรณ์ให้ครบทุกแถว หรือลบแถวว่างออก",
+      "negativeQtyError": "จำนวนต่อไซต์งานต้องไม่ติดลบ (>= 0)",
+      "inventoryViewsAria": "มุมมองรายการ BOM",
+      "dragToReorder": "ลากเพื่อจัดลำดับ",
+      "itemNameAria": "ชื่ออุปกรณ์",
+      "itemNamePlaceholder": "กรอกชื่ออุปกรณ์หรือเลือกจากคลังพัสดุ...",
+      "selectFromCatalog": "เลือกจากคลังพัสดุหลัก",
+      "fromCatalog": "จากคลังพัสดุ",
+      "partNumberSku": "รหัสอะไหล่ / SKU",
+      "qtyPerSiteAria": "จำนวนต่อไซต์งาน",
+      "moveToSpareTooltip": "คลิกเพื่อย้ายไปอุปกรณ์สำรอง (นำออกจากชุดติดตั้งหลัก)",
+      "moveToCompleteTooltip": "คลิกเพื่อย้ายไปชุดติดตั้งหลัก",
+      "completeSetBadge": "ชุดติดตั้งหลัก",
+      "spareEquipmentBadge": "อุปกรณ์สำรอง",
+      "removeItem": "ลบรายการ",
+      "noCompleteItems": "ยังไม่มีรายการในชุดติดตั้งหลัก",
+      "addCompleteItem": "เพิ่มรายการในชุดติดตั้งหลัก",
+      "completeItemsSummary": "ชุดติดตั้งหลักมีทั้งหมด {{count}} รายการ",
+      "stockLabel": "คงเหลือ",
+      "spareLabel": "สำรอง",
+      "noSpareItems": "ยังไม่มีรายการอุปกรณ์สำรอง",
+      "addSpareItem": "เพิ่มรายการอุปกรณ์สำรอง",
+      "spareItemsSummary": "อุปกรณ์สำรองมีทั้งหมด {{count}} รายการ",
+      "partPrefix": "พาร์ท",
+      "noSpareInCategory": "ไม่มีรายการอุปกรณ์สำรองในหมวดหมู่นี้",
+      "catalogPickerTitle": "เลือกพัสดุจากคลังหลักสำหรับ BOM",
+      "catalogPickerDesc": "ค้นหาด้วยชื่อพัสดุ รหัส SKU หรือรายละเอียดสินค้า",
+      "catalogSearchPlaceholder": "ค้นหาชื่อพัสดุ หรือ SKU...",
+      "noMatchingItems": "ไม่พบรายการพัสดุที่ตรงกัน",
+      "inStockLabel": "พร้อมใช้งาน"
+    }
   },
   "status": {
     "pending": "รอตรวจสอบ",
@@ -2476,7 +2844,36 @@ export default {
       "created": "สร้างโครงการเรียบร้อยแล้ว",
       "updated": "อัปเดตโครงการเรียบร้อยแล้ว",
       "deleted": "ลบโครงการเรียบร้อยแล้ว",
-      "error": "ไม่สามารถบันทึกโครงการได้"
+      "error": "ไม่สามารถบันทึกโครงการได้",
+      "loadFailed": "โหลดข้อมูลโครงการไม่สำเร็จ",
+      "createFailed": "สร้างโครงการไม่สำเร็จ",
+      "locationAdded": "เพิ่มสถานที่จัดเก็บสำหรับ \"{{name}}\" เรียบร้อยแล้ว",
+      "addLocationFailed": "เพิ่มสถานที่จัดเก็บไม่สำเร็จ",
+      "updateFailed": "อัปเดตข้อมูลโครงการไม่สำเร็จ"
+    },
+    "addLocation": "เพิ่มสถานที่",
+    "addLocationModalTitle": "เพิ่มสถานที่จัดเก็บภายใต้โครงการ",
+    "addLocationUnder": "เพิ่มจุดจัดเก็บภายใต้โครงการ",
+    "confirmAddLocation": "ยืนยันเพิ่มสถานที่",
+    "deleteEntireProject": "ลบโครงการและโอนย้ายสต็อก",
+    "editTitle": "แก้ไขโครงการ / สถานที่จัดเก็บ",
+    "locationLabel": "สถานที่จัดเก็บเริ่มต้น",
+    "locationNameLabel": "ชื่อสถานที่ / คลังย่อย",
+    "notesPlaceholder": "บันทึกเพิ่มเติมหรือรายละเอียดจุดติดตั้ง",
+    "projectCodes": "รหัสโครงการ",
+    "deleteModal": {
+      "transferTitle": "โอนย้ายสต็อกก่อนลบโครงการ",
+      "confirmTitle": "ยืนยันการลบโครงการ",
+      "deletingProject": "กำลังลบโครงการ:",
+      "deletingLocation": "กำลังลบสถานที่จัดเก็บ:",
+      "foundStockSummary": "พบพัสดุคงเหลือ {{items}} รายการ (รวม {{units}} หน่วย)",
+      "transferRequiredDesc": "เพื่อรักษาความถูกต้องของสต็อก กรุณาเลือกคลังปลายทางเพื่อรับโอนพัสดุทั้งหมดก่อนลบ",
+      "selectDestinationLabel": "เลือกสถานที่ปลายทางสำหรับโอนย้ายสต็อก",
+      "selectDestinationPlaceholder": "-- เลือกคลังปลายทางที่เปิดใช้งานอยู่ --",
+      "noRemainingStock": "โครงการนี้ไม่มีสต็อกคงเหลือ (ยอดคงเหลือ 0)",
+      "confirmNoStockDesc": "คุณแน่ใจหรือไม่ว่าต้องการลบรายการนี้ออกจากระบบ ข้อมูลจะถูกลบหรือปิดใช้งานอย่างปลอดภัย",
+      "transferAndDeleteBtn": "โอนย้ายสต็อกและลบ",
+      "confirmDeleteBtn": "ยืนยันการลบ"
     }
   },
   "superRevert": {
@@ -2607,7 +3004,9 @@ export default {
     "sendToInternalRepairAction": "ส่งซ่อมภายใน",
     "sendToInternalRepairTitle": "ส่งเข้าคิวซ่อมภายในคลัง",
     "sentToInternalRepairSuccess": "ย้ายอุปกรณ์เข้าคิวซ่อมภายในเรียบร้อยแล้ว",
-    "sentToInternalRepairFailed": "เกิดข้อผิดพลาดในการย้ายเข้าคิวซ่อมภายใน"
+    "sentToInternalRepairFailed": "เกิดข้อผิดพลาดในการย้ายเข้าคิวซ่อมภายใน",
+    "confirmInternalRepairTitle": "ยืนยันส่งเข้าคิวซ่อมภายใน",
+    "confirmInternalRepairDesc": "คุณต้องการย้ายอุปกรณ์รายการนี้เข้าสู่คิวซ่อมภายในคลังใช่หรือไม่? สถานะการซ่อมจะถูกเปลี่ยนทันที"
   },
   "maintenance": {
     "title": "ระบบกำลังปิดปรับปรุงชั่วคราว",
@@ -2619,7 +3018,8 @@ export default {
     "adminLogin": "เข้าสู่ระบบผู้ดูแล",
     "superOnlyNote": "เฉพาะผู้ดูแลระบบสูงสุด เท่านั้นที่สามารถเข้าใช้งานได้ระหว่างปิดปรับปรุง",
     "superBanner": "กำลังเปิด Maintenance Mode — ผู้ใช้ทั่วไปไม่สามารถเข้าใช้งานระบบได้",
-    "manageInSettings": "จัดการ"
+    "manageInSettings": "จัดการ",
+    "lastChecked": "ตรวจสอบล่าสุด: {{time}}"
   },
   "pendingApprovalOverdue": {
     "badge": "รออนุมัติเกินกำหนด",
@@ -2643,5 +3043,50 @@ export default {
     "phoneCopied": "คัดลอกเบอร์โทรศัพท์แล้ว",
     "emailCopied": "คัดลอกอีเมลแล้ว",
     "copyFailed": "คัดลอกไม่สำเร็จ"
+  },
+  "pwa": {
+    "installTitle": "ติดตั้งแอปพลิเคชัน",
+    "installDesc": "ติดตั้งแอปลงบนหน้าจอหลักเพื่อเข้าใช้งานได้รวดเร็วและลื่นไหลยิ่งขึ้นบนมือถือ",
+    "iosTitle": "วิธีติดตั้งบน iOS:",
+    "iosInstructions": "แตะปุ่มแชร์ (Share) ด้านล่างแล้วเลือก",
+    "iosAddToHome": "เพิ่มไปยังหน้าจอโฮม",
+    "installNow": "ติดตั้งเลย"
+  },
+  "copilot": {
+    "fabAria": "StockFlow Copilot (Ctrl+K)",
+    "title": "StockFlow Copilot",
+    "subtitle": "ผู้ช่วยวิเคราะห์และค้นหาข้อมูลคลังสินค้าอัจฉริยะ",
+    "welcomeMessage": "สวัสดีครับ! ผมคือ **StockFlow Copilot** ขับเคลื่อนด้วย **Google Gemini 3.5 Flash Lite**\n\nคุณสามารถสอบถามสถานะคลังสินค้า ตรวจสอบสต็อกพัสดุใกล้หมด หรือขอคำแนะนำการสั่งซื้อและกระจายสต็อกได้ทันทีครับ",
+    "clearedMessage": "ล้างประวัติการสนทนาแล้วครับ มีอะไรเกี่ยวกับคลังสินค้าให้ช่วยตรวจสอบไหมครับ?",
+    "apiErrorToast": "ไม่สามารถดึงข้อมูลจาก Gemini API ได้: {{message}}",
+    "processingError": "เกิดข้อผิดพลาดในการประมวลผล: {{message}}",
+    "tryAgainHint": "กรุณาลองใหม่อีกครั้ง",
+    "copiedToast": "คัดลอกคำตอบแล้ว",
+    "clearHistory": "ล้างการสนทนา",
+    "copyMessage": "คัดลอกข้อความ",
+    "thinking": "กำลังวิเคราะห์ข้อมูลคลังสินค้าด้วย Gemini Flash Lite...",
+    "inputAria": "ถามคำถาม StockFlow Copilot",
+    "inputPlaceholder": "ถามคำถามเกี่ยวกับสต็อก เช่น \"มีสายแลนเหลือที่คลังไหนบ้าง?\"...",
+    "send": "ส่ง",
+    "quickLowStock": "สต็อกใกล้หมด",
+    "quickLowStockQuery": "ตรวจสอบรายการพัสดุที่มีสต็อกต่ำกว่าเกณฑ์หรือใกล้หมดในแต่ละคลัง พร้อมสรุปรายการด่วน",
+    "quickWarehouseOverview": "ภาพรวมรายคลัง",
+    "quickWarehouseOverviewQuery": "สรุปภาพรวมยอดคงเหลือพัสดุแยกตามคลังสินค้าและโครงการทั้งหมด",
+    "quickRecentWithdrawals": "รายการเบิกล่าสุด",
+    "quickRecentWithdrawalsQuery": "สรุปรายการเบิกจ่ายพัสดุล่าสุด มีโครงการใดเบิกอะไรไปบ้างและสถานะเป็นอย่างไร",
+    "quickProcurementTips": "แนะนำการจัดซื้อ",
+    "quickProcurementTipsQuery": "วิเคราะห์แนวโน้มสต็อกและให้คำแนะนำการสั่งซื้อเพิ่มเติมหรือการเกลี่ยพัสดุระหว่างคลัง"
+  },
+  "errorBoundary": {
+    "unexpectedError": "เกิดข้อผิดพลาดที่ไม่คาดคิดในการแสดงผลหน้าจอ",
+    "chunkTitle": "ระบบมีการอัปเดตเวอร์ชันใหม่",
+    "genericTitle": "เกิดข้อผิดพลาดในการแสดงผลหน้าจอ",
+    "chunkDesc": "ตรวจพบว่ามีการอัปเดตระบบหรือทรัพยากรหน้าเว็บมีการเปลี่ยนแปลง กรุณากดปุ่มด้านล่างเพื่อโหลดเวอร์ชันล่าสุด",
+    "genericDesc": "ระบบพบข้อผิดพลาดที่ไม่คาดคิดในการประมวลผลข้อมูล กรุณากดลองใหม่อีกครั้ง หรือกลับสู่หน้าหลัก",
+    "chunkErrorPrefix": "ข้อผิดพลาดในการโหลดโมดูล: ",
+    "genericErrorPrefix": "ข้อผิดพลาด: ",
+    "refreshPage": "อัปเดตเป็นเวอร์ชันล่าสุด",
+    "retry": "ลองใหม่อีกครั้ง",
+    "goHome": "กลับหน้าหลัก"
   }
 };

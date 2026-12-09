@@ -136,7 +136,7 @@ const CheckoutPendingCancelModal = ({
                 'checkouts.pendingCancelReasonPlaceholder',
                 'ระบุเหตุผลเพิ่มเติม เช่น ยื่นคำขอซ้ำ, เปลี่ยนแผนการใช้งาน...'
               )}
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-destructive/30 focus:border-destructive transition-colors resize-none disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-base sm:text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-destructive/30 focus:border-destructive transition-colors resize-none disabled:opacity-50 disabled:cursor-not-allowed"
             />
           </div>
 

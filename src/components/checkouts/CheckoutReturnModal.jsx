@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -361,10 +361,25 @@ const CheckoutReturnModal = ({
     }
   };
 
+  const hasSubModalOpen = showSigModal || Boolean(previewPhotoItem);
+
   return (
     <>
-      <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="sm:max-w-165 rounded-xl bg-card p-6 border border-border shadow-xl">
+      <Dialog
+        open={isOpen && !hasSubModalOpen}
+        onOpenChange={(open) => {
+          if (!open && !submitting && !hasSubModalOpen) onClose();
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-165 rounded-xl bg-card p-6 border border-border shadow-xl"
+          onEscapeKeyDown={(e) => {
+            if (submitting) e.preventDefault();
+          }}
+          onPointerDownOutside={(e) => {
+            if (submitting) e.preventDefault();
+          }}
+        >
           <form onSubmit={handleReturnSubmit} className="space-y-4">
             <DialogHeader className="space-y-2 border-b border-border/40 pb-3">
               <div className="flex items-center gap-3">
@@ -378,6 +393,9 @@ const CheckoutReturnModal = ({
                       {order.order_number}
                     </span>
                   </DialogTitle>
+                  <DialogDescription className="sr-only">
+                    {t('checkouts.returnEquipment')} — {order.order_number}
+                  </DialogDescription>
                   <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground mt-1">
                     <span>
                       {t('checkouts.borrower')}: <strong className="text-foreground">{order.borrower_name}</strong>
@@ -419,12 +437,13 @@ const CheckoutReturnModal = ({
             {/* Search & Quick Action Toolbar */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 bg-muted/20 p-2.5 rounded-xl border border-border/40">
               <div className="relative w-full sm:w-60">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                 <Input
+                  aria-label={t('common.search')}
                   placeholder={t('common.search')}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-8 h-8 text-xs rounded-lg"
+                  className="pl-8 h-10 sm:h-8 text-base sm:text-xs rounded-lg"
                 />
               </div>
 
@@ -434,9 +453,9 @@ const CheckoutReturnModal = ({
                   variant="outline"
                   size="sm"
                   onClick={handleSelectAll}
-                  className="h-8 px-2.5 text-xs font-semibold gap-1 rounded-lg"
+                  className="min-h-[44px] sm:min-h-8 sm:h-8 px-2.5 text-xs font-semibold gap-1 rounded-lg"
                 >
-                  <CheckSquare className="w-3.5 h-3.5 text-emerald-600" />
+                  <CheckSquare className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
                   <span>
                     {t('checkouts.returnAll')} ({totalRemainingInOrder})
                   </span>
@@ -446,7 +465,7 @@ const CheckoutReturnModal = ({
                   variant="ghost"
                   size="sm"
                   onClick={handleClearAll}
-                  className="h-8 px-2.5 text-xs text-muted-foreground hover:text-destructive rounded-lg"
+                  className="min-h-[44px] sm:min-h-8 sm:h-8 px-2.5 text-xs text-muted-foreground hover:text-destructive rounded-lg"
                 >
                   {t('common.reset')}
                 </Button>
@@ -527,7 +546,7 @@ const CheckoutReturnModal = ({
                                 isReturning ? 0 : item.remaining_to_return
                               )
                             }
-                            className={`h-7 px-2 text-[10px] font-bold rounded-lg flex items-center gap-1 ${
+                            className={`min-h-[44px] sm:min-h-7 sm:h-7 px-2 text-[10px] font-bold rounded-lg flex items-center gap-1 ${
                               isReturning
                                 ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                                 : 'bg-muted text-muted-foreground hover:bg-emerald-500 hover:text-white'
@@ -552,10 +571,11 @@ const CheckoutReturnModal = ({
                         <div className="grid grid-cols-12 gap-2 pt-2 border-t border-border/40 items-center">
                           {/* Return Quantity */}
                           <div className="col-span-4 space-y-0.5">
-                            <Label className="text-[10px] font-bold text-foreground">
+                            <Label htmlFor={`return-qty-${item.checkout_item_id}`} className="text-[10px] font-bold text-foreground">
                               {t('checkouts.chooseReturnQty')}
                             </Label>
                             <Input
+                              id={`return-qty-${item.checkout_item_id}`}
                               type="number"
                               min={0}
                               max={item.remaining_to_return}
@@ -563,21 +583,22 @@ const CheckoutReturnModal = ({
                               onChange={(e) =>
                                 handleUpdateItem(item.checkout_item_id, 'returned_quantity', e.target.value)
                               }
-                              className="h-8 text-xs font-bold font-mono rounded-lg"
+                              className="h-10 sm:h-8 text-base sm:text-xs font-bold font-mono rounded-lg"
                             />
                           </div>
 
                           {/* Condition Selector */}
                           <div className="col-span-4 space-y-0.5">
-                            <Label className="text-[10px] font-bold text-foreground">
+                            <Label htmlFor={`return-cond-${item.checkout_item_id}`} className="text-[10px] font-bold text-foreground">
                               {t('checkouts.condition')}
                             </Label>
                             <select
+                              id={`return-cond-${item.checkout_item_id}`}
                               value={item.condition}
                               onChange={(e) =>
                                 handleUpdateItem(item.checkout_item_id, 'condition', e.target.value)
                               }
-                              className="w-full h-8 rounded-lg border border-input bg-background px-2 text-xs font-semibold focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                              className="w-full h-10 sm:h-8 rounded-lg border border-input bg-background px-2 text-base sm:text-xs font-semibold focus:ring-2 focus:ring-emerald-500 cursor-pointer"
                             >
                               <option value="normal">{t('checkouts.normal')}</option>
                               <option value="needs_repair">{t('checkouts.needsRepair')}</option>
@@ -589,10 +610,11 @@ const CheckoutReturnModal = ({
 
                           {/* Destination Warehouse */}
                           <div className="col-span-4 space-y-0.5">
-                            <Label className="text-[10px] font-bold text-foreground">
+                            <Label htmlFor={`return-dest-${item.checkout_item_id}`} className="text-[10px] font-bold text-foreground">
                               {t('items.destLocation')}
                             </Label>
                             <select
+                              id={`return-dest-${item.checkout_item_id}`}
                               value={item.destination_project_id}
                               onChange={(e) =>
                                 handleUpdateItem(
@@ -601,7 +623,7 @@ const CheckoutReturnModal = ({
                                   e.target.value
                                 )
                               }
-                              className="w-full h-8 rounded-lg border border-input bg-background px-2 text-xs font-semibold focus:ring-2 focus:ring-emerald-500 cursor-pointer truncate"
+                              className="w-full h-10 sm:h-8 rounded-lg border border-input bg-background px-2 text-base sm:text-xs font-semibold focus:ring-2 focus:ring-emerald-500 cursor-pointer truncate"
                             >
                               {projects.map((p) => (
                                 <option key={p.id} value={p.id}>
@@ -615,8 +637,8 @@ const CheckoutReturnModal = ({
                           {item.condition !== 'consumed' && (
                             <div className="col-span-12 space-y-1 pt-1">
                               <div className="flex items-center justify-between gap-2">
-                                <Label className="text-[10px] text-foreground font-bold flex items-center gap-1.5">
-                                  <Barcode className="w-3.5 h-3.5 text-indigo-500" />
+                                <Label htmlFor={`return-sn-${item.checkout_item_id}`} className="text-[10px] text-foreground font-bold flex items-center gap-1.5">
+                                  <Barcode className="w-3.5 h-3.5 text-indigo-500" aria-hidden="true" />
                                   <span>{t('checkouts.returnedSerialNumber')}</span>
                                 </Label>
                                 <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-muted text-muted-foreground border border-border/50">
@@ -624,6 +646,7 @@ const CheckoutReturnModal = ({
                                 </span>
                               </div>
                               <Input
+                                id={`return-sn-${item.checkout_item_id}`}
                                 placeholder={t('checkouts.returnedSerialPlaceholder')}
                                 value={item.returned_serial_number ?? ''}
                                 onChange={(e) =>
@@ -634,7 +657,7 @@ const CheckoutReturnModal = ({
                                   )
                                 }
                                 maxLength={100}
-                                className="h-8 text-xs rounded-lg font-mono"
+                                className="h-10 sm:h-8 text-base sm:text-xs rounded-lg font-mono"
                               />
                               {Number(item.returned_quantity) > 1 && (
                                 <p className="text-[10px] text-muted-foreground leading-tight">
@@ -647,10 +670,11 @@ const CheckoutReturnModal = ({
                           {/* Replaced serial number (consumed = used as replacement) */}
                           {item.condition === 'consumed' && (
                             <div className="col-span-12 space-y-0.5 pt-1">
-                              <Label className="text-[10px] text-amber-600 dark:text-amber-400 font-bold">
+                              <Label htmlFor={`return-replaced-sn-${item.checkout_item_id}`} className="text-[10px] text-amber-600 dark:text-amber-400 font-bold">
                                 {t('checkouts.replacedSerial')}
                               </Label>
                               <Input
+                                id={`return-replaced-sn-${item.checkout_item_id}`}
                                 placeholder={t('checkouts.replacedSerialPlaceholder')}
                                 value={item.replaced_serial_number}
                                 onChange={(e) =>
@@ -661,7 +685,7 @@ const CheckoutReturnModal = ({
                                   )
                                 }
                                 maxLength={100}
-                                className="h-8 text-xs rounded-lg"
+                                className="h-10 sm:h-8 text-base sm:text-xs rounded-lg"
                               />
                             </div>
                           )}
@@ -669,12 +693,13 @@ const CheckoutReturnModal = ({
                           {/* Damage Note if not normal — mandatory reason when consumed */}
                           {item.condition !== 'normal' && (
                             <div className="col-span-12 space-y-0.5 pt-1">
-                              <Label className="text-[10px] text-amber-600 dark:text-amber-400 font-bold">
+                              <Label htmlFor={`return-notes-${item.checkout_item_id}`} className="text-[10px] text-amber-600 dark:text-amber-400 font-bold">
                                 {item.condition === 'consumed'
                                   ? t('checkouts.consumedReason')
                                   : t('checkouts.conditionNotes')}
                               </Label>
                               <Input
+                                id={`return-notes-${item.checkout_item_id}`}
                                 placeholder={
                                   item.condition === 'consumed'
                                     ? t('checkouts.consumedReasonPlaceholder')
@@ -684,7 +709,7 @@ const CheckoutReturnModal = ({
                                 onChange={(e) =>
                                   handleUpdateItem(item.checkout_item_id, 'damage_notes', e.target.value)
                                 }
-                                className={`h-8 text-xs rounded-lg ${
+                                className={`h-10 sm:h-8 text-base sm:text-xs rounded-lg ${
                                   item.condition === 'consumed' ? 'border-amber-500/50' : ''
                                 }`}
                               />
@@ -785,28 +810,30 @@ const CheckoutReturnModal = ({
                                       type="button"
                                       variant="outline"
                                       size="sm"
+                                      aria-label={t('checkouts.viewReturnPhotoBtn')}
                                       onClick={() => setPreviewPhotoItem(item)}
-                                      className="h-7 px-2 text-[10px] font-semibold rounded-md gap-1 cursor-pointer"
+                                      className="min-h-[44px] sm:min-h-7 sm:h-7 px-2 text-[10px] font-semibold rounded-md gap-1 cursor-pointer"
                                     >
-                                      <Eye className="w-3 h-3" />
+                                      <Eye className="w-3 h-3" aria-hidden="true" />
                                       <span className="hidden sm:inline">{t('checkouts.viewReturnPhotoBtn')}</span>
                                     </Button>
                                     <label
                                       htmlFor={fileInputId}
-                                      className="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input bg-background hover:bg-accent text-[10px] font-semibold cursor-pointer"
+                                      className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-7 sm:h-7 px-2 rounded-md border border-input bg-background hover:bg-accent text-[10px] font-semibold cursor-pointer"
                                     >
-                                      <Camera className="w-3 h-3" />
+                                      <Camera className="w-3 h-3" aria-hidden="true" />
                                       <span>{t('checkouts.changeReturnPhotoBtn')}</span>
                                     </label>
                                     <Button
                                       type="button"
                                       variant="ghost"
                                       size="sm"
+                                      aria-label={t('checkouts.removeReturnPhotoBtn')}
                                       onClick={() => handleRemovePhoto(item.checkout_item_id)}
-                                      className="h-7 px-2 text-[10px] text-destructive hover:bg-destructive/10 rounded-md cursor-pointer"
+                                      className="min-h-[44px] min-w-[44px] sm:min-h-7 sm:min-w-7 sm:h-7 px-2 text-[10px] text-destructive hover:bg-destructive/10 rounded-md cursor-pointer"
                                       title={t('checkouts.removeReturnPhotoBtn')}
                                     >
-                                      <Trash2 className="w-3 h-3" />
+                                      <Trash2 className="w-3 h-3" aria-hidden="true" />
                                     </Button>
                                   </div>
                                 </div>
@@ -815,9 +842,9 @@ const CheckoutReturnModal = ({
                                   <div className="flex items-center gap-2 flex-wrap">
                                     <label
                                       htmlFor={fileInputId}
-                                      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-dashed border-indigo-500/40 bg-indigo-500/5 hover:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-xs font-semibold cursor-pointer transition-colors"
+                                      className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-8 sm:h-8 px-3 rounded-lg border border-dashed border-indigo-500/40 bg-indigo-500/5 hover:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-xs font-semibold cursor-pointer transition-colors"
                                     >
-                                      <Camera className="w-3.5 h-3.5" />
+                                      <Camera className="w-3.5 h-3.5" aria-hidden="true" />
                                       <span>{t('checkouts.uploadReturnPhotoBtn')}</span>
                                     </label>
 
@@ -829,9 +856,9 @@ const CheckoutReturnModal = ({
                                         onClick={() =>
                                           handlePhotoUpload(item.checkout_item_id, item.photoRawFile)
                                         }
-                                        className="h-8 px-2.5 text-xs font-semibold gap-1 rounded-lg border-amber-500/40 text-amber-700 dark:text-amber-300 cursor-pointer"
+                                        className="min-h-[44px] sm:min-h-8 sm:h-8 px-2.5 text-xs font-semibold gap-1 rounded-lg border-amber-500/40 text-amber-700 dark:text-amber-300 cursor-pointer"
                                       >
-                                        <RefreshCw className="w-3 h-3" />
+                                        <RefreshCw className="w-3 h-3" aria-hidden="true" />
                                         <span>{t('checkouts.retryUploadPhotoBtn')}</span>
                                       </Button>
                                     )}
@@ -886,8 +913,9 @@ const CheckoutReturnModal = ({
               <Button
                 type="button"
                 variant="outline"
+                disabled={submitting}
                 onClick={onClose}
-                className="rounded-lg h-9 px-4 text-xs font-semibold cursor-pointer"
+                className="rounded-lg min-h-[44px] sm:min-h-9 sm:h-9 px-4 text-xs font-semibold cursor-pointer disabled:opacity-50"
               >
                 {t('common.cancel')}
               </Button>
@@ -900,7 +928,7 @@ const CheckoutReturnModal = ({
                   isOrderAlreadyCompleted ||
                   !photoValidation.isValid
                 }
-                className="rounded-lg h-9 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold gap-1.5 shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="rounded-lg min-h-[44px] sm:min-h-9 sm:h-9 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold gap-1.5 shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>
@@ -916,9 +944,9 @@ const CheckoutReturnModal = ({
             </DialogFooter>
           </form>
         </DialogContent>
-
-        <SignatureRequiredModal isOpen={showSigModal} onClose={() => setShowSigModal(false)} />
       </Dialog>
+
+      <SignatureRequiredModal isOpen={showSigModal} onClose={() => setShowSigModal(false)} />
 
       {/* Full-size Photo Preview Modal */}
       <Dialog
@@ -933,6 +961,9 @@ const CheckoutReturnModal = ({
                 {t('checkouts.returnPhotoPreviewTitle')} — {previewPhotoItem?.item_name}
               </span>
             </DialogTitle>
+            <DialogDescription className="sr-only">
+              {t('checkouts.returnPhotoPreviewTitle')}
+            </DialogDescription>
           </DialogHeader>
           {previewPhotoItem?.evidence_photo_url && (
             <div className="rounded-xl overflow-hidden border border-border bg-black/5 flex items-center justify-center max-h-[70vh]">

@@ -67,9 +67,9 @@ const RevertAuditLogModal = ({ isOpen = false, onClose }) => {
               size="sm"
               onClick={fetchLogs}
               disabled={loading}
-              className="h-9 px-3 rounded-lg text-xs font-semibold gap-1.5 shrink-0"
+              className="min-h-[44px] sm:min-h-9 sm:h-9 px-3 rounded-lg text-xs font-semibold gap-1.5 shrink-0"
             >
-              <RefreshCw className={'w-3.5 h-3.5 ' + (loading ? 'animate-spin' : '')} aria-hidden="true" />
+              <RefreshCw className={'w-3.5 h-3.5 ' + (loading ? 'motion-safe:animate-spin' : '')} aria-hidden="true" />
               <span>{t('common.refresh')}</span>
             </Button>
           </div>

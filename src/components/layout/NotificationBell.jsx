@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Bell, BellRing, BellOff, Smartphone, CheckCheck, CircleAlert,
   ClipboardCheck, ClipboardList, ClipboardPlus, FileClock, PackageCheck,
-  PackagePlus, RefreshCw, Check, ArrowRight, RotateCcw, AlertTriangle,
-  Package, Trash2, ShieldCheck, Clock
+  PackagePlus, RefreshCw, RotateCcw, AlertTriangle,
+  Clock, ShieldCheck
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
@@ -18,12 +17,14 @@ import {
 } from '@/lib/notificationClient';
 import { useNotifications } from '@/hooks/useNotifications';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import NotificationItem from './NotificationItem';
 import { cn } from '@/lib/utils';
 import toast from 'react-hot-toast';
 import { useTranslation } from '@/i18n';
 
-const controlClassName = 'h-10 w-10 shrink-0 rounded-lg border border-input bg-background text-foreground shadow-xs transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 cursor-pointer';
-const menuContentClassName = 'z-50 w-[min(26rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-xl outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0';
+const controlClassName = 'h-10 w-10 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 shrink-0 rounded-lg border border-input bg-background text-foreground shadow-xs transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 cursor-pointer';
+const menuContentClassName = 'w-[min(26rem,calc(100vw-1.5rem))] p-2';
 
 const formatRelativeTime = (timestamp, t) => {
   if (!timestamp) return '';
@@ -191,6 +192,9 @@ const NotificationBell = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('all'); // 'all' | 'unread' | 'action'
   const [approvingId, setApprovingId] = useState(null);
+  const containerRef = useRef(null);
+  const triggerRef = useRef(null);
+  const panelRef = useRef(null);
   const [pushStatus, setPushStatus] = useState(() => getPushSupportStatus());
   const [isPushSubscribed, setIsPushSubscribed] = useState(false);
   const [pushAction, setPushAction] = useState(null); // 'enable' | 'disable' | 'test' | null
@@ -275,9 +279,32 @@ const NotificationBell = () => {
     }).length;
   }, [notifications]);
 
-  const handleOpenChange = (open) => {
-    setIsOpen(open);
-  };
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    panelRef.current?.focus();
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+
+    const handlePointerDownOutside = (event) => {
+      if (containerRef.current && !containerRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', handlePointerDownOutside);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handlePointerDownOutside);
+    };
+  }, [isOpen]);
 
   const handleNotificationClick = async (notification) => {
     if (!notification.read_at) {
@@ -384,50 +411,57 @@ const NotificationBell = () => {
   };
 
   return (
-    <DropdownMenu.Root open={isOpen} onOpenChange={handleOpenChange}>
-      <DropdownMenu.Trigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          type="button"
-          title={t('notifications.title')}
-          aria-label={t('notifications.title')}
-          aria-haspopup="menu"
-          aria-expanded={isOpen}
-          className={cn(controlClassName, 'relative cursor-pointer')}
-        >
-          <Bell className="h-[18px] w-[18px]" />
-          {unreadCount > 0 && (
-            <span
-              className="absolute -right-1 -top-1 inline-flex min-w-5 h-5 items-center justify-center rounded-full border-2 border-background bg-rose-500 px-1 text-[10px] font-bold leading-4 text-white shadow-xs"
-              aria-hidden="true"
-            >
-              {unreadLabel}
-            </span>
-          )}
-          {unreadCount > 0 && (
-            <span className="sr-only">{t('notifications.srOnlyUnread', { count: unreadCount })}</span>
-          )}
-        </Button>
-      </DropdownMenu.Trigger>
+    <div ref={containerRef} className="relative">
+      <Button
+        ref={triggerRef}
+        variant="ghost"
+        size="icon"
+        type="button"
+        title={t('notifications.title')}
+        aria-label={t('notifications.title')}
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        aria-controls="stockflow-notifications-panel"
+        onClick={() => setIsOpen((prev) => !prev)}
+        className={cn(controlClassName, 'relative cursor-pointer')}
+      >
+        <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
+        {unreadCount > 0 && (
+          <span
+            className="absolute -right-1 -top-1 inline-flex min-w-5 h-5 items-center justify-center rounded-full border-2 border-background bg-rose-500 px-1 text-[10px] font-bold leading-4 text-white shadow-xs"
+            aria-hidden="true"
+          >
+            {unreadLabel}
+          </span>
+        )}
+        {unreadCount > 0 && (
+          <span className="sr-only">{t('notifications.srOnlyUnread', { count: unreadCount })}</span>
+        )}
+      </Button>
 
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          align="end"
-          sideOffset={10}
-          className={menuContentClassName}
+      {isOpen && (
+        <div
+          ref={panelRef}
+          id="stockflow-notifications-panel"
+          role="dialog"
+          aria-modal="false"
           aria-label={t('notifications.title')}
+          tabIndex={-1}
+          className={cn(
+            'fixed right-3 top-[calc(3.5rem+env(safe-area-inset-top)+0.5rem)] sm:absolute sm:right-0 sm:top-full sm:mt-2.5 z-50 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl outline-none focus-visible:ring-2 focus-visible:ring-ring animate-in fade-in-0 zoom-in-95 duration-150',
+            menuContentClassName
+          )}
         >
           {/* Header */}
           <div className="flex items-center justify-between gap-3 px-3 pt-2 pb-2">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">
-                <Bell className="w-4 h-4" />
+                <Bell className="w-4 h-4" aria-hidden="true" />
               </div>
               <div>
-                <DropdownMenu.Label className="p-0 text-sm font-bold text-foreground">
+                <h2 className="text-sm font-bold text-foreground leading-snug">
                   {t('notifications.title')}
-                </DropdownMenu.Label>
+                </h2>
                 <p className="text-[11px] text-muted-foreground">
                   {unreadCount > 0 
                     ? t('notifications.unreadCount', { count: unreadCount }) 
@@ -449,9 +483,9 @@ const NotificationBell = () => {
                   className="h-8 w-8 rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 hover:text-destructive cursor-pointer"
                 >
                   {pushAction === 'disable' ? (
-                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                   ) : (
-                    <BellRing className="h-3.5 w-3.5" />
+                    <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
                 </Button>
               )}
@@ -464,376 +498,181 @@ const NotificationBell = () => {
                   onClick={() => void markAllAsRead()}
                   className="h-8 rounded-lg px-2 text-xs text-primary hover:bg-primary/10 font-semibold flex items-center gap-1"
                 >
-                  <CheckCheck className="h-3.5 w-3.5" />
+                  <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t('notifications.markAllAsRead')}</span>
                 </Button>
               )}
             </div>
           </div>
 
-          {/* Filter Tabs Pills */}
-          <div className="grid grid-cols-3 gap-1 p-1 bg-black/5 dark:bg-white/5 rounded-xl text-xs font-semibold my-1">
-            <button
-              type="button"
-              onClick={() => setActiveTab('all')}
-              className={cn(
-                'py-1.5 px-2 rounded-lg transition-all text-center flex items-center justify-center gap-1 cursor-pointer',
-                activeTab === 'all'
-                  ? 'bg-background text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              <span>{t('notifications.tabAll')}</span>
-              <span className="text-[10px] bg-muted px-1.5 py-0.2 rounded-full font-mono">
-                {notifications.length}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('unread')}
-              className={cn(
-                'py-1.5 px-2 rounded-lg transition-all text-center flex items-center justify-center gap-1 cursor-pointer',
-                activeTab === 'unread'
-                  ? 'bg-background text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              <span>{t('notifications.tabUnread')}</span>
-              {unreadCount > 0 && (
-                <span className="text-[10px] bg-rose-500 text-white px-1.5 py-0.2 rounded-full font-mono">
-                  {unreadCount}
+          {/* Filter Tabs + Panel Content */}
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="my-1">
+            <TabsList className="grid w-full grid-cols-3 gap-1 p-1 rounded-xl border-0 bg-black/5 dark:bg-white/5 text-xs font-semibold">
+              <TabsTrigger
+                value="all"
+                className="min-h-0 py-1.5 px-2 text-xs font-semibold data-[state=active]:bg-background data-[state=active]:shadow-sm"
+              >
+                <span>{t('notifications.tabAll')}</span>
+                <span className="text-[10px] bg-muted px-1.5 py-0.5 rounded-full font-mono">
+                  {notifications.length}
                 </span>
-              )}
-            </button>
+              </TabsTrigger>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('action')}
-              className={cn(
-                'py-1.5 px-2 rounded-lg transition-all text-center flex items-center justify-center gap-1 cursor-pointer',
-                activeTab === 'action'
-                  ? 'bg-background text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              <span>{t('notifications.tabAction')}</span>
-              {pendingActionCount > 0 && (
-                <span className="text-[10px] bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-1.5 py-0.2 rounded-full font-mono font-semibold">
-                  {pendingActionCount}
-                </span>
-              )}
-            </button>
-          </div>
+              <TabsTrigger
+                value="unread"
+                className="min-h-0 py-1.5 px-2 text-xs font-semibold data-[state=active]:bg-background data-[state=active]:shadow-sm"
+              >
+                <span>{t('notifications.tabUnread')}</span>
+                {unreadCount > 0 && (
+                  <span className="text-[10px] bg-rose-500 text-white px-1.5 py-0.5 rounded-full font-mono">
+                    {unreadCount}
+                  </span>
+                )}
+              </TabsTrigger>
 
-          {/* Mobile / Web Push Setup Bar (hidden once subscribed on this device) */}
-          {!isPushSubscribed && (pushStatus.isIosRequiresInstall || pushStatus.permission === 'denied' || pushStatus.supported) && (
-            <div className="my-1.5 rounded-xl border border-border/60 bg-muted/40 dark:bg-white/5 px-2.5 py-2">
-              {pushStatus.isIosRequiresInstall ? (
-                <div className="flex items-start gap-2">
-                  <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-semibold text-foreground">
-                      {t('notifications.push.iosInstallTitle')}
-                    </p>
-                    <p className="text-[10px] leading-snug text-muted-foreground">
-                      {t('notifications.push.iosInstallHint')}
-                    </p>
-                  </div>
-                </div>
-              ) : !pushStatus.supported ? (
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <BellOff className="h-3.5 w-3.5 shrink-0" />
-                  <span className="text-[11px]">{t('notifications.push.unsupported')}</span>
-                </div>
-              ) : pushStatus.permission === 'denied' ? (
-                <div className="flex items-start gap-2">
-                  <BellOff className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-semibold text-foreground">
-                      {t('notifications.push.deniedTitle')}
-                    </p>
-                    <p className="text-[10px] leading-snug text-muted-foreground">
-                      {t('notifications.push.deniedHint')}
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    <Smartphone className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                    <span className="truncate text-[11px] text-muted-foreground">
-                      {t('notifications.push.disabledOnDevice')}
-                    </span>
-                  </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={Boolean(pushAction)}
-                    aria-label={t('notifications.push.enableAriaLabel')}
-                    onClick={() => void handleEnablePush()}
-                    className="h-7 px-2.5 text-[11px] cursor-pointer"
-                  >
-                    {pushAction === 'enable' ? (
-                      <RefreshCw className="h-3 w-3 animate-spin" />
-                    ) : (
-                      <BellRing className="h-3 w-3" />
-                    )}
-                    <span>
-                      {pushAction === 'enable'
-                        ? t('notifications.push.enabling')
-                        : t('notifications.push.enableButton')}
-                    </span>
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
+              <TabsTrigger
+                value="action"
+                className="min-h-0 py-1.5 px-2 text-xs font-semibold data-[state=active]:bg-background data-[state=active]:shadow-sm"
+              >
+                <span>{t('notifications.tabAction')}</span>
+                {pendingActionCount > 0 && (
+                  <span className="text-[10px] bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded-full font-mono font-semibold">
+                    {pendingActionCount}
+                  </span>
+                )}
+              </TabsTrigger>
+            </TabsList>
 
-          <DropdownMenu.Separator className="my-1.5 h-px bg-border/50" />
-
-          {/* Notifications Scrollable List */}
-          <div className="max-h-[min(26rem,calc(100vh-12rem))] overflow-y-auto overscroll-contain space-y-1.5 px-1 py-1 pr-1.5">
-            {loading && (
-              <div className="py-10 text-center text-xs text-muted-foreground flex flex-col items-center gap-2">
-                <RefreshCw className="w-5 h-5 animate-spin text-primary" />
-                <span>{t('notifications.loading')}</span>
-              </div>
-            )}
-
-            {!loading && error && (
-              <div className="py-8 text-center px-4 space-y-2">
-                <p className="text-xs text-destructive font-medium">{t('notifications.loadError')}</p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void reload()}
-                  className="h-8 text-xs"
-                >
-                  <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> {t('notifications.tryAgain')}
-                </Button>
-              </div>
-            )}
-
-            {!loading && !error && tableMissing && (
-              <div className="py-8 text-center px-4 space-y-2">
-                <div className="mx-auto w-10 h-10 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                  <AlertTriangle className="w-5 h-5" />
-                </div>
-                <p className="text-xs font-medium text-foreground">{t('notifications.tableMissing')}</p>
-              </div>
-            )}
-
-            {!loading && !error && !tableMissing && filteredNotifications.length === 0 && (
-              <div className="py-10 text-center text-xs text-muted-foreground flex flex-col items-center gap-2">
-                <div className="w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                  <ShieldCheck className="w-5 h-5" />
-                </div>
-                <div className="font-semibold text-foreground">{t('notifications.emptyTitle')}</div>
-                <p className="text-[11px] text-muted-foreground">{t('notifications.emptyDesc')}</p>
-              </div>
-            )}
-
-            {!loading && !error && filteredNotifications.map((notification) => {
-              const presentation = notificationPresentation(notification.event_type, t);
-              const Icon = presentation.icon;
-              const isUnread = !notification.read_at;
-              // Quick-approve is withdrawal-only: the inline RPC is approve_inventory_request.
-              const isWithdrawalSubmitted = notification.event_type === 'withdrawal.submitted'
-                || notification.event_type === 'withdrawal_submitted';
-              const isCheckoutSubmitted = notification.event_type === 'checkout.submitted'
-                || notification.event_type === 'checkout_submitted';
-              const isOverdue = notification.event_type?.includes('overdue');
-              const isWithdrawalApproved = notification.event_type?.startsWith('withdrawal') && notification.event_type?.includes('approved');
-              const isCheckoutApproved = notification.event_type?.startsWith('checkout') && notification.event_type?.includes('approved');
-              const isLowStock = notification.event_type?.includes('low_stock');
-              const isApproving = approvingId === notification.id;
-
-              const reference = [
-                notification.metadata?.request_no,
-                notification.metadata?.project_code || notification.metadata?.project_name
-              ].filter(Boolean).join(' · ');
-
-              return (
-                <div
-                  key={notification.id}
-                  onClick={() => handleNotificationClick(notification)}
-                  className={cn(
-                    'group relative rounded-xl border p-3 transition-all duration-200 cursor-pointer text-left',
-                    isUnread
-                      ? 'bg-primary/5 dark:bg-primary/10 border-primary/30 shadow-sm'
-                      : 'bg-background/40 hover:bg-black/5 dark:hover:bg-white/5 border-border/40'
-                  )}
-                >
-                  <div className="flex items-start gap-2.5">
-                    {/* Icon */}
-                    <div className={cn('mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border', presentation.className)}>
-                      <Icon className="h-4 w-4" />
-                    </div>
-
-                    {/* Content */}
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center justify-between gap-1">
-                        <span className={cn('inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold', presentation.badgeClass)}>
-                          {presentation.badge}
-                        </span>
-
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            {formatRelativeTime(notification.created_at, t)}
-                          </span>
-
-                          <button
-                            type="button"
-                            title={t('notifications.deleteNotification')}
-                            onClick={(e) => handleDelete(e, notification.id)}
-                            className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive p-0.5 rounded transition-opacity"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="font-semibold text-xs text-foreground line-clamp-1">
-                        {notification.title}
-                      </div>
-
-                      {reference && (
-                        <div className="text-[11px] font-mono font-medium text-primary line-clamp-1">
-                          {reference}
-                        </div>
-                      )}
-
-                      <p className="text-[11px] leading-relaxed text-muted-foreground line-clamp-2">
-                        {notification.message}
+            {/* Mobile / Web Push Setup Bar (hidden once subscribed on this device) */}
+            {!isPushSubscribed && (pushStatus.isIosRequiresInstall || pushStatus.permission === 'denied' || pushStatus.supported) && (
+              <div className="my-1.5 rounded-xl border border-border/60 bg-muted/40 dark:bg-white/5 px-2.5 py-2">
+                {pushStatus.isIosRequiresInstall ? (
+                  <div className="flex items-start gap-2">
+                    <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[11px] font-semibold text-foreground">
+                        {t('notifications.push.iosInstallTitle')}
                       </p>
-
-                      {/* Interactive Quick Actions Toolbar */}
-                      <div className="pt-1 flex flex-wrap items-center gap-1.5 mt-1.5 border-t border-border/20">
-                        {/* 1. Quick Instant Approve for Supervisor / Admin */}
-                        {isWithdrawalSubmitted && canApproveWithdrawals && (
-                          <>
-                            <Button
-                              type="button"
-                              size="sm"
-                              disabled={isApproving}
-                              onClick={(e) => handleQuickApprove(e, notification)}
-                              className="h-7 px-2.5 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg flex items-center gap-1 shadow-xs"
-                            >
-                              {isApproving ? (
-                                <RefreshCw className="w-3 h-3 animate-spin" />
-                              ) : (
-                                <Check className="w-3 h-3" />
-                              )}
-                              <span>{isApproving ? t('notifications.approving') : t('notifications.quickApprove')}</span>
-                            </Button>
-
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleNotificationClick(notification);
-                              }}
-                              className="h-7 px-2 text-[11px] font-medium rounded-lg text-muted-foreground hover:text-foreground"
-                            >
-                              {t('notifications.viewRequisition')}
-                            </Button>
-                          </>
-                        )}
-
-                        {/* 1.1 Checkout requisition awaiting approval: navigate to the approval modal */}
-                        {isCheckoutSubmitted && canApproveCheckouts && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleNotificationClick(notification);
-                            }}
-                            className="h-7 px-2.5 text-[11px] font-semibold bg-sky-600 hover:bg-sky-700 text-white rounded-lg flex items-center gap-1 shadow-xs"
-                          >
-                            <span>{t('notifications.goApprove')}</span>
-                            <ArrowRight className="w-3 h-3" />
-                          </Button>
-                        )}
-
-                        {/* 2. Staff view voucher button when approved */}
-                        {isWithdrawalApproved && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleNotificationClick(notification);
-                            }}
-                            className="h-7 px-2.5 text-[11px] font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg flex items-center gap-1 shadow-xs"
-                          >
-                            <span>{t('notifications.viewVoucher')}</span>
-                            <ArrowRight className="w-3 h-3" />
-                          </Button>
-                        )}
-
-                        {/* 2.1 Checkout approved / issued */}
-                        {isCheckoutApproved && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleNotificationClick(notification);
-                            }}
-                            className="h-7 px-2.5 text-[11px] font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg flex items-center gap-1 shadow-xs"
-                          >
-                            <span>{t('notifications.viewCheckout')}</span>
-                            <ArrowRight className="w-3 h-3" />
-                          </Button>
-                        )}
-
-                        {/* 3. Checkout Overdue action */}
-                        {isOverdue && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleNotificationClick(notification);
-                            }}
-                            className="h-7 px-2.5 text-[11px] font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-lg flex items-center gap-1 shadow-xs"
-                          >
-                            <RotateCcw className="w-3 h-3" />
-                            <span>{t('notifications.processReturn')}</span>
-                          </Button>
-                        )}
-
-                        {/* 4. Low stock check */}
-                        {isLowStock && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleNotificationClick(notification);
-                            }}
-                            className="h-7 px-2.5 text-[11px] font-medium flex items-center gap-1"
-                          >
-                            <Package className="w-3 h-3 text-orange-500" />
-                            <span>{t('notifications.checkStock')}</span>
-                          </Button>
-                        )}
-                      </div>
+                      <p className="text-[10px] leading-snug text-muted-foreground">
+                        {t('notifications.push.iosInstallHint')}
+                      </p>
                     </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+                ) : !pushStatus.supported ? (
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <BellOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="text-[11px]">{t('notifications.push.unsupported')}</span>
+                  </div>
+                ) : pushStatus.permission === 'denied' ? (
+                  <div className="flex items-start gap-2">
+                    <BellOff className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[11px] font-semibold text-foreground">
+                        {t('notifications.push.deniedTitle')}
+                      </p>
+                      <p className="text-[10px] leading-snug text-muted-foreground">
+                        {t('notifications.push.deniedHint')}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <Smartphone className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <span className="truncate text-[11px] text-muted-foreground">
+                        {t('notifications.push.disabledOnDevice')}
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={Boolean(pushAction)}
+                      aria-label={t('notifications.push.enableAriaLabel')}
+                      onClick={() => void handleEnablePush()}
+                      className="h-7 px-2.5 text-[11px] cursor-pointer"
+                    >
+                      {pushAction === 'enable' ? (
+                        <RefreshCw className="h-3 w-3 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <BellRing className="h-3 w-3" aria-hidden="true" />
+                      )}
+                      <span>
+                        {pushAction === 'enable'
+                          ? t('notifications.push.enabling')
+                          : t('notifications.push.enableButton')}
+                      </span>
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div role="separator" className="mx-1 my-1.5 h-px bg-border/70" />
+
+            {/* Notifications Scrollable List */}
+            <TabsContent value={activeTab} className="mt-0">
+              <div className="max-h-[min(26rem,calc(100dvh-12rem))] overflow-y-auto overscroll-contain space-y-1.5 px-1 py-1 pr-1.5">
+                {loading && (
+                  <div className="py-10 text-center text-xs text-muted-foreground flex flex-col items-center gap-2">
+                    <RefreshCw className="w-5 h-5 animate-spin text-primary" aria-hidden="true" />
+                    <span>{t('notifications.loading')}</span>
+                  </div>
+                )}
+
+                {!loading && error && (
+                  <div className="py-8 text-center px-4 space-y-2">
+                    <p className="text-xs text-destructive font-medium">{t('notifications.loadError')}</p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void reload()}
+                      className="h-8 text-xs"
+                    >
+                      <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> {t('notifications.tryAgain')}
+                    </Button>
+                  </div>
+                )}
+
+                {!loading && !error && tableMissing && (
+                  <div className="py-8 text-center px-4 space-y-2">
+                    <div className="mx-auto w-10 h-10 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                      <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+                    </div>
+                    <p className="text-xs font-medium text-foreground">{t('notifications.tableMissing')}</p>
+                  </div>
+                )}
+
+                {!loading && !error && !tableMissing && filteredNotifications.length === 0 && (
+                  <div className="py-10 text-center text-xs text-muted-foreground flex flex-col items-center gap-2">
+                    <div className="w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                      <ShieldCheck className="w-5 h-5" aria-hidden="true" />
+                    </div>
+                    <div className="font-semibold text-foreground">{t('notifications.emptyTitle')}</div>
+                    <p className="text-[11px] text-muted-foreground">{t('notifications.emptyDesc')}</p>
+                  </div>
+                )}
+
+                {!loading && !error && filteredNotifications.map((notification) => (
+                  <NotificationItem
+                    key={notification.id}
+                    notification={notification}
+                    presentation={notificationPresentation(notification.event_type, t)}
+                    relativeTime={formatRelativeTime(notification.created_at, t)}
+                    canApproveWithdrawals={canApproveWithdrawals}
+                    canApproveCheckouts={canApproveCheckouts}
+                    isApproving={approvingId === notification.id}
+                    onOpen={handleNotificationClick}
+                    onDelete={handleDelete}
+                    onQuickApprove={handleQuickApprove}
+                    t={t}
+                  />
+                ))}
+              </div>
+            </TabsContent>
+          </Tabs>
+        </div>
+      )}
+    </div>
   );
 };
 

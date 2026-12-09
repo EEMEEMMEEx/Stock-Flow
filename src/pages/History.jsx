@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { FileText, Building2, User, Calendar, MapPin, Target } from 'lucide-react';
@@ -26,7 +26,7 @@ const History = () => {
   // Data State
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [fetchError, setFetchError] = useState(null);
   
   // Selected Order for Dialog
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -42,7 +42,7 @@ const History = () => {
   });
 
   // Sorting State
-  const [sortField, setSortField] = useState('requested_at');
+  const [sortField, setSortField] = useState('last_updated');
   const [sortDirection, setSortDirection] = useState('desc');
 
   // Pagination State
@@ -66,7 +66,7 @@ const History = () => {
     if (!profile) return;
     try {
       setLoading(true);
-      setError(null);
+      setFetchError(null);
 
       const supportsLineSource = await detectLineSourceCapability();
       const lineSourceFields = supportsLineSource
@@ -97,6 +97,9 @@ const History = () => {
           approved_at,
           completed_at,
           completed_by,
+          has_shortage,
+          is_shortage_override,
+          override_reason,
           projects (
             id,
             name,
@@ -116,6 +119,8 @@ const History = () => {
           withdrawal_items (
             id,
             quantity,
+            deducted_quantity,
+            shortage_quantity,
             delivery_to,
             serial_number,
             part_number,
@@ -156,11 +161,11 @@ const History = () => {
       setHistory(scopedHistory);
     } catch (err) {
       console.error('Fetch History Error:', err);
-      setError(err.message || 'Failed to load withdrawal history');
+      setFetchError(err.message || t('history.errorTitle', 'Failed to load withdrawal history'));
     } finally {
       setLoading(false);
     }
-  }, [profile, user, isAdmin, isSuperAdmin, can, canAny, permissions, detectLineSourceCapability]);
+  }, [profile, user, isAdmin, isSuperAdmin, can, canAny, permissions, detectLineSourceCapability, t]);
 
   useEffect(() => {
     fetchHistory();
@@ -265,7 +270,7 @@ const History = () => {
     return [...filteredData].sort((a, b) => {
       let valA, valB;
 
-      if (sortField === 'requested_at') {
+      if (sortField === 'last_updated' || sortField === 'requested_at') {
         valA = new Date(a.completed_at || a.approved_at || a.requested_at || 0).getTime();
         valB = new Date(b.completed_at || b.approved_at || b.requested_at || 0).getTime();
       } else if (sortField === 'project') {
@@ -319,7 +324,7 @@ const History = () => {
       return;
     }
 
-    const toastId = toast.loading('Generating withdrawal PDF document...');
+    const toastId = toast.loading(t('reports.export.generatingPdf', 'Generating PDF...'));
     try {
       const [{ pdf }, { MaterialWithdrawalPDF }] = await Promise.all([
         import('@react-pdf/renderer'),
@@ -339,10 +344,10 @@ const History = () => {
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
 
-      toast.success('Withdrawal PDF downloaded successfully', { id: toastId });
+      toast.success(t('reports.export.pdfSuccess', 'PDF downloaded successfully'), { id: toastId });
     } catch (err) {
       console.error('PDF Download Error:', err);
-      toast.error('Failed to download withdrawal PDF', { id: toastId });
+      toast.error(t('reports.export.pdfFailed', 'Failed to download PDF'), { id: toastId });
     }
   };
 
@@ -352,13 +357,13 @@ const History = () => {
     <div className="space-y-5 pb-10">
       {/* 1. Header Section */}
       <HistoryHeader
-        totalCount={history.length}
+        totalCount={filteredData.length}
         loading={loading}
         onRefresh={fetchHistory}
       />
 
-      {/* 2. KPI Summary Grid */}
-      <HistoryKpiGrid historyData={history} />
+      {/* 2. KPI Summary Grid (synced with active filters) */}
+      <HistoryKpiGrid historyData={filteredData} />
 
       {/* 3. Filter Bar */}
       <HistoryFilterBar
@@ -370,11 +375,16 @@ const History = () => {
         canFilterRequester={isOrderHistoryAdmin({ user, profile, isAdmin, isSuperAdmin, can, canAny, permissions })}
       />
 
+      {/* Non-blocking error banner when refresh fails with cached rows */}
+      {fetchError && !loading && history.length > 0 && (
+        <HistoryErrorState error={fetchError} onRetry={fetchHistory} />
+      )}
+
       {/* 4. Main Data Table / States */}
       {loading ? (
         <HistoryLoadingSkeleton />
-      ) : error ? (
-        <HistoryErrorState error={error} onRetry={fetchHistory} />
+      ) : fetchError && history.length === 0 ? (
+        <HistoryErrorState error={fetchError} onRetry={fetchHistory} />
       ) : sortedData.length === 0 ? (
         <HistoryEmptyState onResetFilters={handleResetFilters} />
       ) : (
@@ -421,6 +431,9 @@ const History = () => {
                 />
               )}
             </DialogTitle>
+            <DialogDescription className="sr-only">
+              {t('history.detailsModalTitle', 'Withdrawal Request Details')}
+            </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-2">

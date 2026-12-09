@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { motion, useMotionValue, useSpring } from 'framer-motion';
+import { motion, useMotionValue, useReducedMotion, useSpring } from 'framer-motion';
 
 const MAGNET_SPRING = { damping: 15, stiffness: 150, mass: 0.1 };
 
@@ -10,6 +10,8 @@ export default function Magnet({
   disabled = false,
   magnetStrength = 2
 }) {
+  const prefersReducedMotion = useReducedMotion();
+  const isDisabled = disabled || Boolean(prefersReducedMotion);
   const magnetRef = useRef(null);
   const rectRef = useRef(null);
   const xRaw = useMotionValue(0);
@@ -32,17 +34,25 @@ export default function Magnet({
     window.addEventListener('resize', invalidateRect, { passive: true });
   }, [invalidateRect, unwatchViewport]);
 
-  useEffect(() => unwatchViewport, [unwatchViewport]);
+  useEffect(() => {
+    if (isDisabled) {
+      unwatchViewport();
+      rectRef.current = null;
+      xRaw.set(0);
+      yRaw.set(0);
+    }
+    return unwatchViewport;
+  }, [isDisabled, unwatchViewport, xRaw, yRaw]);
 
   const handleMouseEnter = () => {
-    if (!disabled && magnetRef.current) {
+    if (!isDisabled && magnetRef.current) {
       rectRef.current = magnetRef.current.getBoundingClientRect();
       watchViewport();
     }
   };
 
   const handleMouseMove = (e) => {
-    if (disabled || !magnetRef.current) return;
+    if (isDisabled || !magnetRef.current) return;
     const rect = rectRef.current || magnetRef.current.getBoundingClientRect();
     rectRef.current = rect;
     const { left, top, width, height } = rect;

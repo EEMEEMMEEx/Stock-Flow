@@ -6,7 +6,16 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { 
   ShieldCheck, Plus, RefreshCw, Edit, Trash2, Shield, Users, Lock, AlertCircle, History
 } from 'lucide-react';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import toast from 'react-hot-toast';
 
 import AddRoleModal from '@/components/roles/AddRoleModal';
@@ -27,8 +36,10 @@ const RoleManagement = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedRoleForEdit, setSelectedRoleForEdit] = useState(null);
   const [selectedRoleForPerms, setSelectedRoleForPerms] = useState(null);
+  const [loadingPermsRoleId, setLoadingPermsRoleId] = useState(null);
   const [currentRolePermissions, setCurrentRolePermissions] = useState([]);
   const [selectedRoleForDelete, setSelectedRoleForDelete] = useState(null);
+  const [deletingRole, setDeletingRole] = useState(false);
   const [isRevertAuditOpen, setIsRevertAuditOpen] = useState(false);
 
 const fetchRoles = useCallback(async () => {
@@ -155,22 +166,27 @@ const fetchRoles = useCallback(async () => {
 
 
   const handleOpenPermissionModal = async (roleObj) => {
+    if (!roleObj || loadingPermsRoleId) return;
     try {
-      setSelectedRoleForPerms(roleObj);
+      setLoadingPermsRoleId(roleObj.id);
       const { data, error } = await supabase.rpc('admin_get_role_permissions', { p_role_id: roleObj.id });
+      let resolvedPerms = [];
       if (!error && Array.isArray(data)) {
-        setCurrentRolePermissions(data);
+        resolvedPerms = data;
       } else {
-        // Fallback fetch role_permissions table directly
         const { data: rpData } = await supabase
           .from('role_permissions')
           .select('permission_id')
           .eq('role_id', roleObj.id);
-        setCurrentRolePermissions(rpData || []);
+        resolvedPerms = rpData || [];
       }
+      setCurrentRolePermissions(resolvedPerms);
+      setSelectedRoleForPerms(roleObj);
     } catch (e) {
       console.error('Error fetching role permissions:', e);
-      setCurrentRolePermissions([]);
+      toast.error(t('common.error', 'Error'));
+    } finally {
+      setLoadingPermsRoleId(null);
     }
   };
 
@@ -336,7 +352,7 @@ const fetchRoles = useCallback(async () => {
   };
 
   const confirmDeleteRole = async () => {
-    if (!selectedRoleForDelete) return;
+    if (!selectedRoleForDelete || deletingRole) return;
 
     if (selectedRoleForDelete.is_system) {
       toast.error('Cannot delete system role');
@@ -351,6 +367,7 @@ const fetchRoles = useCallback(async () => {
     }
 
     try {
+      setDeletingRole(true);
       let rpcSuccess = false;
       try {
         const { data, error } = await supabase.rpc('admin_delete_role', {
@@ -385,6 +402,7 @@ const fetchRoles = useCallback(async () => {
       console.error('Delete Role error:', error);
       toast.error(error.message || 'Failed to delete role');
     } finally {
+      setDeletingRole(false);
       setSelectedRoleForDelete(null);
     }
   };
@@ -409,46 +427,45 @@ const fetchRoles = useCallback(async () => {
               variant="outline"
               size="sm"
               onClick={() => setIsRevertAuditOpen(true)}
-              className="h-9 px-3 rounded-lg text-xs font-semibold text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 gap-1.5 cursor-pointer shrink-0"
+              className="h-11 sm:h-9 px-3 rounded-lg text-xs font-semibold text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 gap-1.5 cursor-pointer shrink-0"
             >
               <History className="w-4 h-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
               <span>{t('superRevert.openAuditLog')}</span>
             </Button>
           )}
 
-          <Button 
-            variant="outline" 
-            onClick={fetchInitialData} 
+          <Button
+            variant="outline"
+            onClick={fetchInitialData}
             disabled={loading}
-            className="h-9 px-3 text-xs rounded-lg flex items-center gap-2"
+            className="h-11 sm:h-9 px-3 text-xs rounded-lg flex items-center gap-2 cursor-pointer"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             {t('common.refresh', 'Refresh')}
           </Button>
 
           {can('roles.create') && (
-            <Button 
+            <Button
               onClick={() => setIsAddModalOpen(true)}
-              className="h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-xs flex items-center gap-2 transition-all duration-200 cursor-pointer shrink-0"
+              className="h-11 sm:h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-xs flex items-center gap-2 transition-all duration-200 cursor-pointer shrink-0"
             >
-              <Plus className="w-4 h-4 shrink-0" />
+              <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{t('roles.addRole', 'Add Role')}</span>
             </Button>
           )}
         </div>
       </div>
 
-      {/* Migration Notice Banner */}
+      {/* RBAC Service Notice Banner */}
       {rpcMissing && (
         <div className="p-3.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 flex items-start gap-3 text-xs">
-          <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="space-y-1">
             <div className="font-semibold text-amber-800 dark:text-amber-300">
-              Notice: Supabase Migration 09 is not applied on Cloud database
+              {t('roles.rbacServiceUnavailableTitle', 'Role catalog is not initialized')}
             </div>
             <p className="text-muted-foreground">
-              To enable full dynamic RBAC (create custom roles, toggle permissions, and link catalog), 
-              please run the SQL migration in <code className="bg-amber-200/50 dark:bg-amber-950/60 px-1 py-0.5 rounded font-mono">supabase/migrations/09_dynamic_rbac_roles_permissions.sql</code> in <strong>Supabase Dashboard → SQL Editor</strong>
+              {t('roles.rbacServiceUnavailableDesc', 'Unable to load roles from the RBAC service. Please refresh or contact a system administrator.')}
             </p>
           </div>
         </div>
@@ -521,19 +538,21 @@ const fetchRoles = useCallback(async () => {
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={roleObj.code === 'SUPER' && !isSuperAdmin}
+                      disabled={(roleObj.code === 'SUPER' && !isSuperAdmin) || loadingPermsRoleId === roleObj.id}
                       title={roleObj.code === 'SUPER' && !isSuperAdmin ? 'Only System Administrators can manage System Administrator permissions' : t('roles.managePermissions', 'Permissions')}
                       onClick={() => handleOpenPermissionModal(roleObj)}
-                      className={`h-9 sm:h-8 px-3 sm:px-2.5 text-xs font-semibold flex items-center gap-1.5 rounded-lg cursor-pointer ${
-                        roleObj.code === 'SUPER' && !isSuperAdmin 
-                          ? 'opacity-40 cursor-not-allowed text-muted-foreground' 
+                      className={`h-11 sm:h-8 px-3 sm:px-2.5 text-xs font-semibold flex items-center gap-1.5 rounded-lg cursor-pointer ${
+                        roleObj.code === 'SUPER' && !isSuperAdmin
+                          ? 'opacity-40 cursor-not-allowed text-muted-foreground'
                           : 'text-primary hover:bg-primary/10'
                       }`}
                     >
-                      {roleObj.code === 'SUPER' && !isSuperAdmin ? (
-                        <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                      {loadingPermsRoleId === roleObj.id ? (
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" />
+                      ) : roleObj.code === 'SUPER' && !isSuperAdmin ? (
+                        <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" aria-hidden="true" />
                       ) : (
-                        <ShieldCheck className="w-4 h-4" />
+                        <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
                       )}
                       {t('roles.managePermissions', 'Permissions')}
                     </Button>
@@ -548,22 +567,23 @@ const fetchRoles = useCallback(async () => {
                         variant="ghost"
                         size="icon"
                         disabled={roleObj.code === 'SUPER' && !isSuperAdmin}
+                        aria-label={`${t('roles.editRole', 'Edit Role')} ${roleObj.name || roleObj.code}`}
                         title={
-                          roleObj.code === 'SUPER' && !isSuperAdmin 
-                            ? 'Only System Administrators can edit System Administrator role' 
-                            : 'Edit Role'
+                          roleObj.code === 'SUPER' && !isSuperAdmin
+                            ? 'Only System Administrators can edit System Administrator role'
+                            : t('roles.editRole', 'Edit Role')
                         }
                         onClick={() => setSelectedRoleForEdit(roleObj)}
-                        className={`h-9 w-9 sm:h-8 sm:w-8 transition-colors cursor-pointer ${
+                        className={`h-11 w-11 sm:h-8 sm:w-8 transition-colors cursor-pointer ${
                           roleObj.code === 'SUPER' && !isSuperAdmin
                             ? 'opacity-40 cursor-not-allowed text-muted-foreground'
                             : 'text-slate-600 hover:text-primary hover:bg-primary/10'
                         }`}
                       >
                         {roleObj.code === 'SUPER' && !isSuperAdmin ? (
-                          <Lock className="w-3.5 h-3.5 text-amber-500" />
+                          <Lock className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
                         ) : (
-                          <Edit className="w-4 h-4" />
+                          <Edit className="w-4 h-4" aria-hidden="true" />
                         )}
                       </Button>
                     )}
@@ -574,6 +594,7 @@ const fetchRoles = useCallback(async () => {
                         variant="ghost"
                         size="icon"
                         disabled={roleObj.code === 'SUPER'}
+                        aria-label={`${t('roles.deleteRole', 'Delete Role')} ${roleObj.name || roleObj.code}`}
                         title={
                           roleObj.code === 'SUPER'
                             ? 'Cannot delete System Administrator role'
@@ -581,10 +602,10 @@ const fetchRoles = useCallback(async () => {
                             ? 'Cannot delete system role'
                             : roleObj.user_count > 0
                             ? `Assigned to ${roleObj.user_count} ${roleObj.user_count === 1 ? 'user' : 'users'} (Click to view details)`
-                            : 'Delete Role'
+                            : t('roles.deleteRole', 'Delete Role')
                         }
                         onClick={() => handleDeleteRole(roleObj)}
-                        className={`h-9 w-9 sm:h-8 sm:w-8 transition-colors cursor-pointer ${
+                        className={`h-11 w-11 sm:h-8 sm:w-8 transition-colors cursor-pointer ${
                           roleObj.code === 'SUPER'
                             ? 'opacity-30 cursor-not-allowed text-muted-foreground'
                             : roleObj.is_system || roleObj.user_count > 0
@@ -592,7 +613,7 @@ const fetchRoles = useCallback(async () => {
                             : 'text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950'
                         }`}
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
                       </Button>
                     )}
                   </div>
@@ -639,34 +660,47 @@ const fetchRoles = useCallback(async () => {
         onClose={() => setIsRevertAuditOpen(false)}
       />
 
-      {/* Confirm Delete Role Modal */}
-      {selectedRoleForDelete && (
-        <Dialog open={!!selectedRoleForDelete} onOpenChange={() => setSelectedRoleForDelete(null)}>
-          <DialogContent className="max-w-md rounded-xl bg-card text-card-foreground border border-border shadow-xl">
-            <DialogHeader>
-              <DialogTitle className="text-lg font-bold flex items-center gap-2 text-red-600">
-                <AlertCircle className="w-5 h-5" />
-                {t('roles.deleteRole', 'Delete Role')}
-              </DialogTitle>
-              <DialogDescription className="text-sm text-muted-foreground mt-2">
-                {t('roles.deleteRolePrompt', 'Are you sure you want to delete role "{{name}}"? This action cannot be undone.', { name: selectedRoleForDelete.name })}
-                <br />
-                <span className="text-xs text-red-500 font-medium mt-1 block">
-                  * {t('common.cannotUndo', 'This action cannot be undone.')}
-                </span>
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter className="mt-4">
-              <Button variant="ghost" onClick={() => setSelectedRoleForDelete(null)}>
-                {t('common.cancel', 'Cancel')}
-              </Button>
-              <Button variant="destructive" onClick={confirmDeleteRole}>
-                {t('common.delete', 'Confirm Delete')}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
+      {/* Confirm Delete Role AlertDialog */}
+      <AlertDialog
+        open={Boolean(selectedRoleForDelete)}
+        onOpenChange={(open) => {
+          if (!open && !deletingRole) setSelectedRoleForDelete(null);
+        }}
+      >
+        <AlertDialogContent
+          onEscapeKeyDown={(e) => {
+            if (deletingRole) e.preventDefault();
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-lg font-bold flex items-center gap-2 text-destructive">
+              <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
+              {t('roles.deleteRole', 'Delete Role')}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-sm text-muted-foreground mt-2">
+              {t('roles.deleteRolePrompt', 'Are you sure you want to delete role "{{name}}"? This action cannot be undone.', { name: selectedRoleForDelete?.name || '' })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="mt-4">
+            <AlertDialogCancel
+              type="button"
+              disabled={deletingRole}
+              onClick={() => setSelectedRoleForDelete(null)}
+              className="cursor-pointer"
+            >
+              {t('common.cancel', 'Cancel')}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              type="button"
+              disabled={deletingRole}
+              onClick={confirmDeleteRole}
+              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground cursor-pointer"
+            >
+              {deletingRole ? t('common.processing', 'Processing...') : t('common.delete', 'Confirm Delete')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

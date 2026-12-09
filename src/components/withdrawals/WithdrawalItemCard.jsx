@@ -50,20 +50,57 @@ const WithdrawalItemCard = React.memo(({
 
       <div className="space-y-2.5">
         {/* Product Image & Stock Badge Overlay */}
-        <div className="aspect-square bg-muted/30 dark:bg-muted/10 rounded-lg flex items-center justify-center p-3 relative overflow-hidden border border-border group-hover:border-border/80 transition-colors">
-          {item.image_url ? (
-            <img
-              src={resolveStorageUrl(item.image_url)}
-              alt={item.name}
-              className="object-contain w-full h-full"
-              loading="lazy"
-              onError={(e) => handleStorageImageError(e, item.image_url)}
-            />
-          ) : (
-            <Package className="w-10 h-10 text-muted-foreground/30 stroke-[1.5]" />
-          )}
+        <div className="relative">
+          <button
+            type="button"
+            disabled={completelyEmpty}
+            onClick={() => {
+              if (isOutOfStock && hasStockInOtherWarehouse) {
+                onOpenLocationBreakdown(item);
+              } else if (!completelyEmpty && !isOutOfStock) {
+                onAddToCart(item);
+              }
+            }}
+            aria-label={
+              isOutOfStock && hasStockInOtherWarehouse
+                ? `${item.name} — ${t('withdrawals.viewOtherLocations', 'View Other Locations')}`
+                : `${item.name} — ${t('withdrawals.addToRequest', 'Add to Request')}`
+            }
+            className={`w-full text-left space-y-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
+              completelyEmpty ? 'cursor-not-allowed' : 'cursor-pointer'
+            }`}
+          >
+            <div className="aspect-square bg-muted/30 dark:bg-muted/10 rounded-lg flex items-center justify-center p-3 relative overflow-hidden border border-border group-hover:border-border/80 transition-colors">
+              {item.image_url ? (
+                <img
+                  src={resolveStorageUrl(item.image_url)}
+                  alt={item.name}
+                  className="object-contain w-full h-full"
+                  loading="lazy"
+                  onError={(e) => handleStorageImageError(e, item.image_url)}
+                />
+              ) : (
+                <Package className="w-10 h-10 text-muted-foreground/30 stroke-[1.5]" aria-hidden="true" />
+              )}
+            </div>
 
-          {/* Stock Level Badge */}
+            {/* Item Information */}
+            <div>
+              <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground uppercase tracking-wider mb-1">
+                <span className="truncate max-w-[120px]">{item.sku && item.sku !== '-' ? item.sku : t('items.noSku', 'NO SKU')}</span>
+                {item.model && item.model !== '-' && (
+                  <span className="text-indigo-600 dark:text-indigo-400 font-semibold truncate max-w-[100px]">
+                    {item.model}
+                  </span>
+                )}
+              </div>
+              <h3 className="font-bold text-xs line-clamp-2 leading-snug text-foreground group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                {item.name}
+              </h3>
+            </div>
+          </button>
+
+          {/* Stock Level Badge (sibling button to avoid nested interactive elements) */}
           {item.balance !== undefined && (
             <button
               type="button"
@@ -93,21 +130,6 @@ const WithdrawalItemCard = React.memo(({
                     : t('common.outOfStock', 'Out of stock')}
             </button>
           )}
-        </div>
-
-        {/* Item Information */}
-        <div>
-          <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground uppercase tracking-wider mb-1">
-            <span className="truncate max-w-[120px]">{item.sku && item.sku !== '-' ? item.sku : t('items.noSku', 'NO SKU')}</span>
-            {item.model && item.model !== '-' && (
-              <span className="text-indigo-600 dark:text-indigo-400 font-semibold truncate max-w-[100px]">
-                {item.model}
-              </span>
-            )}
-          </div>
-          <h3 className="font-bold text-xs line-clamp-2 leading-snug text-foreground group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-            {item.name}
-          </h3>
         </div>
 
         {/* Per-warehouse availability chips (multi-warehouse requisition) */}
@@ -170,10 +192,11 @@ const WithdrawalItemCard = React.memo(({
               type="button"
               variant="ghost"
               size="icon"
+              aria-label={`- ${item.name}`}
               onClick={() => onUpdateQuantity(cartLineKey, -1)}
               className="h-9 w-9 min-h-[36px] min-w-[36px] sm:h-7 sm:w-7 sm:min-h-0 sm:min-w-0 rounded-md hover:bg-background text-foreground shrink-0 cursor-pointer flex items-center justify-center"
             >
-              <Minus className="w-3.5 h-3.5" />
+              <Minus className="w-3.5 h-3.5" aria-hidden="true" />
             </Button>
             
             <span className="font-mono text-xs font-bold text-foreground px-2">
@@ -184,17 +207,18 @@ const WithdrawalItemCard = React.memo(({
               type="button"
               variant="ghost"
               size="icon"
+              aria-label={`+ ${item.name}`}
               disabled={activeQuantity >= activeLineAvailable}
               onClick={() => onUpdateQuantity(cartLineKey, 1)}
               className="h-9 w-9 min-h-[36px] min-w-[36px] sm:h-7 sm:w-7 sm:min-h-0 sm:min-w-0 rounded-md hover:bg-background text-foreground shrink-0 disabled:opacity-30 cursor-pointer flex items-center justify-center"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             </Button>
           </div>
         ) : (
           <Button
             type="button"
-            disabled={completelyEmpty || isOutOfStock}
+            disabled={completelyEmpty || (isOutOfStock && !hasStockInOtherWarehouse)}
             onClick={() => {
               if (isOutOfStock && hasStockInOtherWarehouse) {
                 onOpenLocationBreakdown(item);

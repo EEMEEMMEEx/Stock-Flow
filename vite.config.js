@@ -112,6 +112,58 @@ export default defineConfig(({ mode }) => {
           importScripts: ['/sw-push.js'],
           maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,svg,ico,woff,woff2}'],
+          globIgnores: [
+            '**/vendor-pdf*',
+            '**/vendor-xlsx*',
+            '**/vendor-charts*',
+            '**/pdf-templates*',
+            '**/pdf-signatures*',
+            '**/LandingPage*'
+          ],
+          runtimeCaching: [
+            {
+              urlPattern: /\/assets\/(vendor-pdf|vendor-xlsx|vendor-charts|pdf-).*\.js$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'stockflow-lazy-vendors',
+                expiration: {
+                  maxEntries: 20,
+                  maxAgeSeconds: 60 * 60 * 24 * 30
+                },
+                cacheableResponse: {
+                  statuses: [0, 200]
+                }
+              }
+            },
+            {
+              urlPattern: /\/fonts\/.*\.ttf$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'stockflow-pdf-fonts',
+                expiration: {
+                  maxEntries: 10,
+                  maxAgeSeconds: 60 * 60 * 24 * 365
+                },
+                cacheableResponse: {
+                  statuses: [0, 200]
+                }
+              }
+            },
+            {
+              urlPattern: /\/images\/logo\.png$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'stockflow-pdf-assets',
+                expiration: {
+                  maxEntries: 10,
+                  maxAgeSeconds: 60 * 60 * 24 * 90
+                },
+                cacheableResponse: {
+                  statuses: [0, 200]
+                }
+              }
+            }
+          ],
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
@@ -141,7 +193,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
-      modulePreload: false,
+      modulePreload: { polyfill: true },
       chunkSizeWarningLimit: 1500,
       sourcemap: false,
       minify: 'esbuild',
@@ -151,7 +203,8 @@ export default defineConfig(({ mode }) => {
             'vendor-react': ['react', 'react-dom', 'react-router-dom'],
             'vendor-pdf': ['@react-pdf/renderer'],
             'vendor-charts': ['recharts'],
-            'vendor-ui': ['lucide-react', 'framer-motion'],
+            'vendor-icons': ['lucide-react'],
+            'vendor-motion': ['framer-motion'],
             'vendor-utils': ['date-fns'],
             'vendor-xlsx': ['xlsx'],
             'vendor-supabase': ['@supabase/supabase-js']

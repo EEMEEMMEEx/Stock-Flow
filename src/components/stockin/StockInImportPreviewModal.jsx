@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import {
   AlertTriangle,
   ArrowRight,
@@ -115,10 +115,26 @@ export const StockInImportPreviewModal = ({
 
   const encodingLabel = (importEncoding || '').toUpperCase();
 
+  const handleDialogOpenChange = (nextOpen) => {
+    if (!nextOpen && isSubmitting) return;
+    onOpenChange?.(nextOpen);
+  };
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-6xl max-h-[92vh] overflow-hidden flex flex-col p-6 rounded-xl bg-card border border-border shadow-xl">
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
+      <DialogContent
+        className="max-w-6xl max-h-[92vh] overflow-hidden flex flex-col p-6 rounded-xl bg-card border border-border shadow-xl"
+        onEscapeKeyDown={(e) => {
+          if (isSubmitting) e.preventDefault();
+        }}
+        onPointerDownOutside={(e) => {
+          if (isSubmitting) e.preventDefault();
+        }}
+      >
         <DialogHeader className="pb-3 border-b border-border/40 shrink-0">
+          <DialogDescription className="sr-only">
+            {t('stockIn.csvImport.modalTitle')}
+          </DialogDescription>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-3 min-w-0">
               <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
@@ -616,8 +632,9 @@ export const StockInImportPreviewModal = ({
           <Button
             type="button"
             variant="outline"
-            className="rounded-lg h-9 px-4 text-xs font-semibold cursor-pointer"
-            onClick={() => onOpenChange?.(false)}
+            disabled={isSubmitting}
+            className="rounded-lg h-9 px-4 text-xs font-semibold cursor-pointer disabled:opacity-50"
+            onClick={() => handleDialogOpenChange(false)}
           >
             {t('common.cancel')}
           </Button>
@@ -626,7 +643,7 @@ export const StockInImportPreviewModal = ({
             <Button
               type="button"
               variant="outline"
-              disabled={previewItems.length === 0}
+              disabled={isSubmitting || previewItems.length === 0}
               onClick={onApplyToForm}
               className="rounded-lg h-9 px-4 text-xs font-semibold gap-1.5 border-border text-foreground hover:bg-muted cursor-pointer disabled:opacity-50"
             >

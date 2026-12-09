@@ -1,9 +1,15 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import DataPagination from '@/components/data-display/DataPagination';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from '@/components/ui/dropdown-menu';
 import { 
   Search, History, CheckCircle2, Eye, User, 
   Building2, FileText, Infinity as InfinityIcon, Ban, RotateCcw, Clock,
@@ -13,7 +19,7 @@ import { subDays, startOfMonth } from 'date-fns';
 import { useTranslation } from '@/i18n';
 import { formatRevertDate, REVERT_KINDS } from '@/lib/superRevert';
 import { resolveCheckoutMeta } from '@/lib/checkoutDisplay';
-import { formatI18nDate } from '@/lib/i18n-format';
+import { formatDate, formatDateTime } from '@/lib/i18n-format';
 import { cn } from '@/lib/utils';
 
 const HISTORY_FILTERS = [
@@ -148,6 +154,25 @@ const CheckoutHistoryList = ({
     ));
   }, [historyOrders, searchQuery, statusFilter, dateRangeFilter]);
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
+
+  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter, dateRangeFilter, searchQuery, pageSize]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
+
+  const paginatedOrders = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredOrders.slice(start, start + pageSize);
+  }, [filteredOrders, safePage, pageSize]);
+
   const hasActiveFilters = Boolean(
     searchQuery.trim() || statusFilter !== 'all' || dateRangeFilter !== 'all'
   );
@@ -178,7 +203,7 @@ const CheckoutHistoryList = ({
               placeholder={t('checkouts.searchHistoryPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 pr-8 h-9 text-xs rounded-lg bg-background"
+              className="pl-8 pr-8 h-9 text-base sm:text-xs rounded-lg bg-background"
             />
             {searchQuery && (
               <button
@@ -219,7 +244,7 @@ const CheckoutHistoryList = ({
                   )}
                 >
                   <span>{t(filter.labelKey)}</span>
-                  <span className="font-mono text-[10px] opacity-80 bg-background/60 px-1 py-0.2 rounded">{count}</span>
+                  <span className="font-mono text-[10px] opacity-80 bg-background/60 px-1 py-0.5 rounded">{count}</span>
                 </button>
               );
             })}
@@ -314,7 +339,7 @@ const CheckoutHistoryList = ({
           </div>
         ) : (
           <div className="space-y-3 sm:space-y-4">
-            {filteredOrders.map(order => {
+            {paginatedOrders.map(order => {
               const { department, location } = resolveCheckoutMeta(order);
               const bucket = bucketOf(order);
               const totalBorrowed = (order.checkout_items || []).reduce((s, i) => s + Number(i.quantity_borrowed || 0), 0);
@@ -328,9 +353,7 @@ const CheckoutHistoryList = ({
 
               // Request date & time
               const requestDateStr = order.created_at || order.checkout_date;
-              const formattedRequestDate = requestDateStr 
-                ? formatI18nDate(requestDateStr, 'd MMM yyyy, HH:mm', { lang })
-                : '-';
+              const formattedRequestDate = formatDateTime(requestDateStr, { lang, formatStr: 'd MMM yyyy, HH:mm' });
 
               // Compact Neutral Reason & Revert Info Block
               const rejectionReason = (isRejected && order.rejection_reason) ? order.rejection_reason.trim() : null;
@@ -493,11 +516,11 @@ const CheckoutHistoryList = ({
                       <div className="text-[10px] font-medium">
                         {bucket === 'completed' && order.actual_returned_date ? (
                           <span className="text-emerald-600 dark:text-emerald-400">
-                            {t('checkouts.returned')}: {formatI18nDate(order.actual_returned_date, 'd MMM yyyy', { lang })}
+                            {t('checkouts.returned')}: {formatDate(order.actual_returned_date, { lang, formatStr: 'd MMM yyyy' })}
                           </span>
                         ) : order.expected_return_date ? (
                           <span>
-                            {t('checkouts.dueDateLabel')}: {formatI18nDate(order.expected_return_date, 'd MMM yyyy', { lang })}
+                            {t('checkouts.dueDateLabel')}: {formatDate(order.expected_return_date, { lang, formatStr: 'd MMM yyyy' })}
                           </span>
                         ) : null}
                       </div>
@@ -519,7 +542,7 @@ const CheckoutHistoryList = ({
                                 {itemName}
                               </span>
                               {serial && (
-                                <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-medium shrink-0 bg-indigo-50 dark:bg-indigo-950/40 px-1.5 py-0.2 rounded border border-indigo-200 dark:border-indigo-800">
+                                <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-medium shrink-0 bg-indigo-50 dark:bg-indigo-950/40 px-1.5 py-0.5 rounded border border-indigo-200 dark:border-indigo-800">
                                   S/N: {serial}
                                 </span>
                               )}
@@ -581,8 +604,8 @@ const CheckoutHistoryList = ({
 
                     {/* Secondary Actions in '⋯' Menu */}
                     {hasSecondaryActions && (
-                      <DropdownMenu.Root>
-                        <DropdownMenu.Trigger asChild>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
                           <Button
                             variant="outline"
                             size="sm"
@@ -592,43 +615,48 @@ const CheckoutHistoryList = ({
                           >
                             <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
                           </Button>
-                        </DropdownMenu.Trigger>
-                        <DropdownMenu.Portal>
-                          <DropdownMenu.Content
-                            align="end"
-                            sideOffset={6}
-                            className="z-50 min-w-[11rem] overflow-hidden rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl outline-none"
-                          >
-                            {/* If revert was primary, View Details is secondary in menu */}
-                            {isRevertPrimary && (
-                              <DropdownMenu.Item
-                                onSelect={() => onOpenDetailModal(order)}
-                                className="flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold rounded-lg hover:bg-muted cursor-pointer min-h-[44px] outline-none"
-                              >
-                                <Eye className="w-4 h-4 text-muted-foreground shrink-0" />
-                                <span>{t('checkouts.viewDetailsPrint')}</span>
-                              </DropdownMenu.Item>
-                            )}
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" sideOffset={6} className="min-w-[11rem]">
+                          {isRevertPrimary && (
+                            <DropdownMenuItem
+                              onSelect={() => onOpenDetailModal(order)}
+                              className="py-2.5 text-xs font-semibold min-h-[44px]"
+                            >
+                              <Eye className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                              <span>{t('checkouts.viewDetailsPrint')}</span>
+                            </DropdownMenuItem>
+                          )}
 
-                            {/* Cancel Order (SUPER) - ONLY on non-cancelled, non-rejected orders */}
-                            {canCancelThisOrder && (
-                              <DropdownMenu.Item
-                                onSelect={() => onOpenCancelModal && onOpenCancelModal(order)}
-                                className="flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold text-rose-600 dark:text-rose-400 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer min-h-[44px] outline-none"
-                              >
-                                <Ban className="w-4 h-4 shrink-0" />
-                                <span>{t('checkouts.cancelOrder', 'ยกเลิกรายการ (SUPER)')}</span>
-                              </DropdownMenu.Item>
-                            )}
-                          </DropdownMenu.Content>
-                        </DropdownMenu.Portal>
-                      </DropdownMenu.Root>
+                          {canCancelThisOrder && (
+                            <DropdownMenuItem
+                              onSelect={() => onOpenCancelModal && onOpenCancelModal(order)}
+                              className="py-2.5 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 focus:bg-rose-50 dark:focus:bg-rose-950/40 focus:text-rose-600 dark:focus:text-rose-400 min-h-[44px]"
+                            >
+                              <Ban className="w-4 h-4 shrink-0" aria-hidden="true" />
+                              <span>{t('checkouts.cancelOrder', 'ยกเลิกรายการ (SUPER)')}</span>
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     )}
                   </div>
                 </div>
               );
             })}
           </div>
+        )}
+
+        {filteredOrders.length > 0 && (
+          <DataPagination
+            currentPage={safePage}
+            totalPages={totalPages}
+            totalItems={filteredOrders.length}
+            pageSize={pageSize}
+            pageSizeOptions={[10, 15, 30, 50]}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+            className="px-4 py-3"
+          />
         )}
       </CardContent>
     </Card>

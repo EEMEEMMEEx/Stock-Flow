@@ -12,6 +12,17 @@ import {
   Dialog, DialogContent, DialogHeader, 
   DialogTitle, DialogDescription 
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from '@/components/ui/alert-dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/AuthContext';
 import toast from 'react-hot-toast';
 import { useTranslation } from '@/i18n';
@@ -40,6 +51,7 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
   const [loadingMaster, setLoadingMaster] = useState(false);
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [searchCatalogQuery, setSearchCatalogQuery] = useState('');
   const [catalogPickerTargetIndex, setCatalogPickerTargetIndex] = useState(null);
   const [bomView, setBomView] = useState('complete');
@@ -324,28 +336,34 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
     setSearchCatalogQuery('');
     toast.success(
       bomView === 'spare'
-        ? `Selected "${item.name}" as Spare Equipment (auto-removed from Complete Set)`
-        : `Selected "${item.name}" as Complete Set (auto-removed from Spare Equipment)`
+        ? t('siteKits.bom.selectedAsSpareToast', {
+            name: item.name,
+            defaultValue: `Selected "${item.name}" as Spare Equipment (auto-removed from Complete Set)`,
+          })
+        : t('siteKits.bom.selectedAsCompleteToast', {
+            name: item.name,
+            defaultValue: `Selected "${item.name}" as Complete Set (auto-removed from Spare Equipment)`,
+          })
     );
   };
 
   const handleSaveBom = async () => {
     if (!selectedCategory) return;
     if (!canEditBom) {
-      toast.error('Only administrators (Admin) can edit BOM specifications');
+      toast.error(t('siteKits.bom.adminOnlyError', 'Only administrators (Admin) can edit BOM specifications'));
       return;
     }
 
     // Validation
     const invalidItems = bomDraft.filter(i => !i.item_name || !i.item_name.trim());
     if (invalidItems.length > 0) {
-      toast.error('Please specify equipment name for all rows or remove empty rows');
+      toast.error(t('siteKits.bom.missingNameError', 'Please specify equipment name for all rows or remove empty rows'));
       return;
     }
 
     const invalidQty = bomDraft.filter(i => i.qty_per_site === undefined || i.qty_per_site === null || Number(i.qty_per_site) < 0);
     if (invalidQty.length > 0) {
-      toast.error('Quantity per site cannot be negative (>= 0)');
+      toast.error(t('siteKits.bom.negativeQtyError', 'Quantity per site cannot be negative (>= 0)'));
       return;
     }
 
@@ -428,16 +446,19 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
     }
   };
 
-  const handleResetDefault = async () => {
-    if (!selectedCategory) return;
-    if (!window.confirm(t('siteKits.resetConfirm', { name: selectedCategory.category_name }))) {
-      return;
-    }
+  const handleResetDefault = () => {
+    if (!selectedCategory || resetting || saving) return;
+    setResetConfirmOpen(true);
+  };
+
+  const executeResetDefault = async () => {
+    if (!selectedCategory || resetting) return;
 
     try {
       setResetting(true);
       await resetCategoryBomToDefault(selectedCategory.category_id);
       toast.success(t('siteKits.resetSuccess', { name: selectedCategory.category_name }));
+      setResetConfirmOpen(false);
       setIsEditing(false);
 
       if (onRefresh) {
@@ -454,14 +475,14 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
 
   if (loading) {
     return (
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="h-6 w-56 bg-muted animate-pulse rounded-lg" />
-          <div className="h-4 w-32 bg-muted animate-pulse rounded-lg" />
+      <div className="space-y-4" role="status" aria-live="polite" aria-label={t('common.loading', 'Loading...')}>
+        <div className="flex items-center justify-between gap-4">
+          <Skeleton className="h-6 w-56 max-w-[60%] rounded-lg" />
+          <Skeleton className="h-4 w-32 max-w-[30%] rounded-lg" />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map(i => (
-            <div key={i} className="h-48 rounded-xl bg-muted/50 border border-border/60 animate-pulse" />
+            <Skeleton key={i} className="h-48 rounded-xl border border-border/60" />
           ))}
         </div>
       </div>
@@ -501,16 +522,27 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
         ))}
       </div>
 
-      {/* Detailed BOM Breakdown & Admin Editor Dialog Modal */}
-      <Dialog open={!!selectedCategory} onOpenChange={(open) => {
-        if (!open) {
-          setSelectedCategory(null);
-          setIsEditing(false);
-          setCatalogPickerTargetIndex(null);
-          setBomView('complete');
-        }
-      }}>
-        <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-xl p-0 overflow-hidden border-border bg-card shadow-lg">
+      {/* Detailed BOM Breakdown & Admin Editor Dialog Modal (mutually exclusive with sibling modals) */}
+      <Dialog
+        open={Boolean(selectedCategory) && catalogPickerTargetIndex === null && !resetConfirmOpen}
+        onOpenChange={(open) => {
+          if (!open && !saving && !resetting) {
+            setSelectedCategory(null);
+            setIsEditing(false);
+            setCatalogPickerTargetIndex(null);
+            setBomView('complete');
+          }
+        }}
+      >
+        <DialogContent
+          className="max-w-4xl max-h-[90dvh] flex flex-col rounded-xl p-0 overflow-hidden border-border bg-card shadow-lg"
+          onEscapeKeyDown={(e) => {
+            if (saving || resetting) e.preventDefault();
+          }}
+          onPointerDownOutside={(e) => {
+            if (saving || resetting) e.preventDefault();
+          }}
+        >
           <DialogHeader className="p-4 sm:p-6 pb-3 sm:pb-4 border-b border-border/60 bg-muted/20">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3">
@@ -554,9 +586,9 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                     size="sm"
                     variant="outline"
                     onClick={() => setIsEditing(true)}
-                    className="rounded-lg h-9 px-3 gap-1.5 text-xs font-medium border-blue-500/30 text-blue-700 dark:text-blue-300 hover:bg-blue-500/10 cursor-pointer shadow-xs"
+                    className="rounded-lg min-h-[44px] sm:min-h-9 sm:h-9 px-3 gap-1.5 text-xs font-medium border-blue-500/30 text-blue-700 dark:text-blue-300 hover:bg-blue-500/10 cursor-pointer shadow-xs"
                   >
-                    <PenLine className="w-3.5 h-3.5" />
+                    <PenLine className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{bomView === 'spare' ? t('siteKits.editSpareBtn') : t('siteKits.editBomBtn')}</span>
                   </Button>
                 )}
@@ -568,9 +600,9 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                       variant="outline"
                       disabled={resetting || saving}
                       onClick={handleResetDefault}
-                      className="rounded-lg h-9 px-3 gap-1.5 text-xs font-medium text-muted-foreground hover:text-rose-600 border-border hover:bg-rose-500/10 cursor-pointer shadow-xs"
+                      className="rounded-lg min-h-[44px] sm:min-h-9 sm:h-9 px-3 gap-1.5 text-xs font-medium text-muted-foreground hover:text-rose-600 border-border hover:bg-rose-500/10 cursor-pointer shadow-xs"
                     >
-                      <RotateCcw className={`w-3.5 h-3.5 ${resetting ? 'animate-spin' : ''}`} />
+                      <RotateCcw className={`w-3.5 h-3.5 ${resetting ? 'animate-spin' : ''}`} aria-hidden="true" />
                       <span>{t('siteKits.resetDefault')}</span>
                     </Button>
 
@@ -579,7 +611,7 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                       variant="ghost"
                       disabled={saving}
                       onClick={() => setIsEditing(false)}
-                      className="rounded-lg h-9 px-3 text-xs font-medium text-muted-foreground hover:bg-muted cursor-pointer"
+                      className="rounded-lg min-h-[44px] sm:min-h-9 sm:h-9 px-3 text-xs font-medium text-muted-foreground hover:bg-muted cursor-pointer"
                     >
                       <span>{t('common.cancel')}</span>
                     </Button>
@@ -588,9 +620,9 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                       size="sm"
                       disabled={saving}
                       onClick={handleSaveBom}
-                      className="rounded-lg h-9 px-4 gap-1.5 text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-xs"
+                      className="rounded-lg min-h-[44px] sm:min-h-9 sm:h-9 px-4 gap-1.5 text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-xs"
                     >
-                      <Save className={`w-3.5 h-3.5 ${saving ? 'animate-spin' : ''}`} />
+                      <Save className={`w-3.5 h-3.5 ${saving ? 'animate-spin' : ''}`} aria-hidden="true" />
                       <span>{saving ? t('common.loading') : t('common.save')}</span>
                     </Button>
                   </div>
@@ -603,7 +635,7 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
           <div className="px-4 sm:px-6 pt-2.5 sm:pt-3">
             <div
               role="tablist"
-              aria-label="BOM inventory views"
+              aria-label={t('siteKits.bom.inventoryViewsAria', 'BOM inventory views')}
               className="flex w-full border-b border-border/60"
             >
               <button
@@ -696,9 +728,9 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                                 <div className="flex items-center justify-center gap-1">
                                   <span
                                     className="cursor-grab active:cursor-grabbing p-1 -ml-1 rounded hover:bg-muted text-muted-foreground/60 hover:text-foreground transition-colors inline-flex items-center justify-center"
-                                    title="Drag to reorder"
+                                    title={t('siteKits.bom.dragToReorder', 'Drag to reorder')}
                                   >
-                                    <GripVertical className="w-3.5 h-3.5" />
+                                    <GripVertical className="w-3.5 h-3.5" aria-hidden="true" />
                                   </span>
                                   <span className="w-4 text-center">{displayIdx + 1}</span>
                                 </div>
@@ -708,10 +740,11 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                               <td className="py-2 px-3 space-y-1">
                                 <div className="flex items-center gap-1.5">
                                   <Input
+                                    aria-label={t('siteKits.bom.itemNameAria', 'Equipment item name')}
                                     value={item.item_name}
                                     onChange={(e) => handleFieldChange(originalIndex, 'item_name', e.target.value)}
-                                    placeholder="Enter item name or select from catalog..."
-                                    className="h-8 text-xs font-semibold rounded-lg bg-background"
+                                    placeholder={t('siteKits.bom.itemNamePlaceholder', 'Enter item name or select from catalog...')}
+                                    className="h-10 sm:h-8 text-base sm:text-xs font-semibold rounded-lg bg-background"
                                     draggable={false}
                                     onDragStart={(e) => e.stopPropagation()}
                                   />
@@ -723,22 +756,25 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                                       setCatalogPickerTargetIndex(originalIndex);
                                       setSearchCatalogQuery(item.item_name || '');
                                     }}
-                                    title="Select from Master Catalog"
-                                    className="h-8 px-2.5 gap-1 text-[11px] font-bold rounded-lg border-blue-500/40 text-blue-700 dark:text-blue-300 hover:bg-blue-500/10 shrink-0 cursor-pointer"
+                                    title={t('siteKits.bom.selectFromCatalog', 'Select from Master Catalog')}
+                                    className="min-h-[44px] sm:min-h-8 sm:h-8 px-2.5 gap-1 text-[11px] font-bold rounded-lg border-blue-500/40 text-blue-700 dark:text-blue-300 hover:bg-blue-500/10 shrink-0 cursor-pointer"
                                     draggable={false}
                                     onDragStart={(e) => e.stopPropagation()}
                                   >
-                                    <Package className="w-3.5 h-3.5" />
-                                    <span>From Catalog</span>
+                                    <Package className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>{t('siteKits.bom.fromCatalog', 'From Catalog')}</span>
                                   </Button>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                  <span className="text-[10px] text-muted-foreground shrink-0 font-medium">Part Number / SKU:</span>
+                                  <span className="text-[10px] text-muted-foreground shrink-0 font-medium">
+                                    {t('siteKits.bom.partNumberSku', 'Part Number / SKU')}:
+                                  </span>
                                   <Input
+                                    aria-label={t('siteKits.bom.partNumberSku', 'Part Number / SKU')}
                                     value={item.part_number}
                                     onChange={(e) => handleFieldChange(originalIndex, 'part_number', e.target.value)}
                                     placeholder="e.g. 30207-0024-XXXXX"
-                                    className="h-6 text-[11px] font-mono rounded-md bg-muted/30"
+                                    className="h-9 sm:h-6 text-base sm:text-[11px] font-mono rounded-md bg-muted/30"
                                     draggable={false}
                                     onDragStart={(e) => e.stopPropagation()}
                                   />
@@ -748,12 +784,13 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                               {/* Quantity per site */}
                               <td className="py-2 px-3 text-center">
                                 <Input
+                                  aria-label={t('siteKits.bom.qtyPerSiteAria', 'Quantity per site')}
                                   type="number"
                                   min="0"
                                   step="any"
                                   value={item.qty_per_site}
                                   onChange={(e) => handleFieldChange(originalIndex, 'qty_per_site', e.target.value)}
-                                  className="h-8 text-xs text-center font-bold rounded-lg w-20 mx-auto bg-background"
+                                  className="h-10 sm:h-8 text-base sm:text-xs text-center font-bold rounded-lg w-20 mx-auto bg-background"
                                   draggable={false}
                                   onDragStart={(e) => e.stopPropagation()}
                                 />
@@ -762,11 +799,12 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                               {/* Unit */}
                               <td className="py-2 px-3 text-center">
                                 <Input
+                                  aria-label={t('common.unit', 'Unit')}
                                   value={item.unit}
                                   onChange={(e) => handleFieldChange(originalIndex, 'unit', e.target.value)}
-                                  placeholder="unit"
+                                  placeholder={t('common.unit', 'Unit')}
                                   list={`unit-list-${originalIndex}`}
-                                  className="h-8 text-xs text-center font-medium rounded-lg w-20 mx-auto bg-background"
+                                  className="h-10 sm:h-8 text-base sm:text-xs text-center font-medium rounded-lg w-20 mx-auto bg-background"
                                   draggable={false}
                                   onDragStart={(e) => e.stopPropagation()}
                                 />
@@ -782,12 +820,12 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                                 <button
                                   type="button"
                                   onClick={() => handleToggleSection(originalIndex)}
-                                  title="Click to move to Spare Equipment (removes from Complete Set)"
+                                  title={t('siteKits.bom.moveToSpareTooltip', 'Click to move to Spare Equipment (removes from Complete Set)')}
                                   className="px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40 hover:bg-sky-500/20 hover:text-sky-700"
                                   draggable={false}
                                   onDragStart={(e) => e.stopPropagation()}
                                 >
-                                  Complete Set
+                                  {t('siteKits.bom.completeSetBadge', 'Complete Set')}
                                 </button>
                               </td>
 
@@ -796,12 +834,13 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                                 <button
                                   type="button"
                                   onClick={() => handleRemoveRow(originalIndex)}
-                                  title="Remove item"
-                                  className="p-2 sm:p-1.5 min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                  aria-label={t('siteKits.bom.removeItem', 'Remove item')}
+                                  title={t('siteKits.bom.removeItem', 'Remove item')}
+                                  className="p-2 sm:p-1.5 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer"
                                   draggable={false}
                                   onDragStart={(e) => e.stopPropagation()}
                                 >
-                                  <Trash2 className="w-4 h-4" />
+                                  <Trash2 className="w-4 h-4" aria-hidden="true" />
                                 </button>
                               </td>
                             </tr>
@@ -811,7 +850,7 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                   </table>
                   {bomDraft.filter(isCompleteSetItem).length === 0 && (
                     <div className="p-8 text-center text-xs text-muted-foreground">
-                      No items in Complete Set yet
+                      {t('siteKits.bom.noCompleteItems', 'No items in Complete Set yet')}
                     </div>
                   )}
                 </div>
@@ -822,14 +861,17 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                     variant="outline"
                     size="sm"
                     onClick={() => handleAddRow(false)}
-                    className="rounded-xl h-9 sm:h-8 px-3 gap-1.5 text-xs font-bold border-dashed border-border/80 hover:border-emerald-500/60 text-muted-foreground hover:text-foreground cursor-pointer"
+                    className="rounded-xl min-h-[44px] sm:min-h-8 sm:h-8 px-3 gap-1.5 text-xs font-bold border-dashed border-border/80 hover:border-emerald-500/60 text-muted-foreground hover:text-foreground cursor-pointer"
                   >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Item to Complete Set</span>
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{t('siteKits.bom.addCompleteItem', 'Add Item to Complete Set')}</span>
                   </Button>
 
                   <span className="text-xs text-muted-foreground">
-                    Complete Set has {bomDraft.filter(isCompleteSetItem).length} {bomDraft.filter(isCompleteSetItem).length === 1 ? 'item' : 'items'} in total
+                    {t('siteKits.bom.completeItemsSummary', {
+                      count: bomDraft.filter(isCompleteSetItem).length,
+                      defaultValue: `Complete Set has ${bomDraft.filter(isCompleteSetItem).length} item(s) in total`,
+                    })}
                   </span>
                 </div>
               </div>
@@ -888,9 +930,9 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                                 <div className="flex items-center justify-center gap-1">
                                   <span
                                     className="cursor-grab active:cursor-grabbing p-1 -ml-1 rounded hover:bg-muted text-muted-foreground/60 hover:text-foreground transition-colors inline-flex items-center justify-center"
-                                    title="Drag to reorder"
+                                    title={t('siteKits.bom.dragToReorder', 'Drag to reorder')}
                                   >
-                                    <GripVertical className="w-3.5 h-3.5" />
+                                    <GripVertical className="w-3.5 h-3.5" aria-hidden="true" />
                                   </span>
                                   <span className="w-4 text-center">{displayIdx + 1}</span>
                                 </div>
@@ -900,10 +942,11 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                               <td className="py-2 px-3 space-y-1">
                                 <div className="flex items-center gap-1.5">
                                   <Input
+                                    aria-label={t('siteKits.bom.itemNameAria', 'Equipment item name')}
                                     value={item.item_name}
                                     onChange={(e) => handleFieldChange(originalIndex, 'item_name', e.target.value)}
-                                    placeholder="Enter item name or select from catalog..."
-                                    className="h-8 text-xs font-semibold rounded-lg bg-background"
+                                    placeholder={t('siteKits.bom.itemNamePlaceholder', 'Enter item name or select from catalog...')}
+                                    className="h-10 sm:h-8 text-base sm:text-xs font-semibold rounded-lg bg-background"
                                     draggable={false}
                                     onDragStart={(e) => e.stopPropagation()}
                                   />
@@ -915,22 +958,25 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                                       setCatalogPickerTargetIndex(originalIndex);
                                       setSearchCatalogQuery(item.item_name || '');
                                     }}
-                                    title="Select from Master Catalog"
-                                    className="h-8 px-2.5 gap-1 text-[11px] font-bold rounded-lg border-blue-500/40 text-blue-700 dark:text-blue-300 hover:bg-blue-500/10 shrink-0 cursor-pointer"
+                                    title={t('siteKits.bom.selectFromCatalog', 'Select from Master Catalog')}
+                                    className="min-h-[44px] sm:min-h-8 sm:h-8 px-2.5 gap-1 text-[11px] font-bold rounded-lg border-blue-500/40 text-blue-700 dark:text-blue-300 hover:bg-blue-500/10 shrink-0 cursor-pointer"
                                     draggable={false}
                                     onDragStart={(e) => e.stopPropagation()}
                                   >
-                                    <Package className="w-3.5 h-3.5" />
-                                    <span>From Catalog</span>
+                                    <Package className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>{t('siteKits.bom.fromCatalog', 'From Catalog')}</span>
                                   </Button>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                  <span className="text-[10px] text-muted-foreground shrink-0 font-medium">Part Number / SKU:</span>
+                                  <span className="text-[10px] text-muted-foreground shrink-0 font-medium">
+                                    {t('siteKits.bom.partNumberSku', 'Part Number / SKU')}:
+                                  </span>
                                   <Input
+                                    aria-label={t('siteKits.bom.partNumberSku', 'Part Number / SKU')}
                                     value={item.part_number}
                                     onChange={(e) => handleFieldChange(originalIndex, 'part_number', e.target.value)}
                                     placeholder="e.g. 30207-0024-XXXXX"
-                                    className="h-6 text-[11px] font-mono rounded-md bg-muted/30"
+                                    className="h-9 sm:h-6 text-base sm:text-[11px] font-mono rounded-md bg-muted/30"
                                     draggable={false}
                                     onDragStart={(e) => e.stopPropagation()}
                                   />
@@ -940,12 +986,13 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                               {/* Quantity per site */}
                               <td className="py-2 px-3 text-center">
                                 <Input
+                                  aria-label={t('siteKits.bom.qtyPerSiteAria', 'Quantity per site')}
                                   type="number"
                                   min="0"
                                   step="any"
                                   value={item.qty_per_site}
                                   onChange={(e) => handleFieldChange(originalIndex, 'qty_per_site', e.target.value)}
-                                  className="h-8 text-xs text-center font-bold rounded-lg w-20 mx-auto bg-background"
+                                  className="h-10 sm:h-8 text-base sm:text-xs text-center font-bold rounded-lg w-20 mx-auto bg-background"
                                   draggable={false}
                                   onDragStart={(e) => e.stopPropagation()}
                                 />
@@ -954,11 +1001,12 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                               {/* Unit */}
                               <td className="py-2 px-3 text-center">
                                 <Input
+                                  aria-label={t('common.unit', 'Unit')}
                                   value={item.unit}
                                   onChange={(e) => handleFieldChange(originalIndex, 'unit', e.target.value)}
-                                  placeholder="unit"
+                                  placeholder={t('common.unit', 'Unit')}
                                   list={`unit-list-spare-${originalIndex}`}
-                                  className="h-8 text-xs text-center font-medium rounded-lg w-20 mx-auto bg-background"
+                                  className="h-10 sm:h-8 text-base sm:text-xs text-center font-medium rounded-lg w-20 mx-auto bg-background"
                                   draggable={false}
                                   onDragStart={(e) => e.stopPropagation()}
                                 />
@@ -974,12 +1022,12 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                                 <button
                                   type="button"
                                   onClick={() => handleToggleSection(originalIndex)}
-                                  title="Click to move to Complete Set"
+                                  title={t('siteKits.bom.moveToCompleteTooltip', 'Click to move to Complete Set')}
                                   className="px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40 hover:bg-emerald-500/20 hover:text-emerald-700"
                                   draggable={false}
                                   onDragStart={(e) => e.stopPropagation()}
                                 >
-                                  Spare Equipment
+                                  {t('siteKits.bom.spareEquipmentBadge', 'Spare Equipment')}
                                 </button>
                               </td>
 
@@ -987,14 +1035,14 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                               <td className="py-2 px-3 text-center">
                                 <div className="space-y-0.5">
                                   <div className="text-[11px] font-semibold text-foreground">
-                                    Stock: {stock.toLocaleString()}
+                                    {t('siteKits.bom.stockLabel', 'Stock')}: {stock.toLocaleString()}
                                   </div>
                                   <span className={`inline-block text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
                                     spareStock > 0 
                                       ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300' 
                                       : 'bg-muted text-muted-foreground'
                                   }`}>
-                                    Spare: {spareStock.toLocaleString()}
+                                    {t('siteKits.bom.spareLabel', 'Spare')}: {spareStock.toLocaleString()}
                                   </span>
                                 </div>
                               </td>
@@ -1004,12 +1052,13 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                                 <button
                                   type="button"
                                   onClick={() => handleRemoveRow(originalIndex)}
-                                  title="Remove item"
-                                  className="p-2 sm:p-1.5 min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                  aria-label={t('siteKits.bom.removeItem', 'Remove item')}
+                                  title={t('siteKits.bom.removeItem', 'Remove item')}
+                                  className="p-2 sm:p-1.5 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer"
                                   draggable={false}
                                   onDragStart={(e) => e.stopPropagation()}
                                 >
-                                  <Trash2 className="w-4 h-4" />
+                                  <Trash2 className="w-4 h-4" aria-hidden="true" />
                                 </button>
                               </td>
                             </tr>
@@ -1019,7 +1068,7 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                   </table>
                   {bomDraft.filter(isSpareItem).length === 0 && (
                     <div className="p-8 text-center text-xs text-muted-foreground">
-                      No items in Spare Equipment yet
+                      {t('siteKits.bom.noSpareItems', 'No items in Spare Equipment yet')}
                     </div>
                   )}
                 </div>
@@ -1030,14 +1079,17 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                     variant="outline"
                     size="sm"
                     onClick={() => handleAddRow(true)}
-                    className="rounded-xl h-9 sm:h-8 px-3 gap-1.5 text-xs font-bold border-dashed border-border/80 hover:border-emerald-500/60 text-muted-foreground hover:text-foreground cursor-pointer"
+                    className="rounded-xl min-h-[44px] sm:min-h-8 sm:h-8 px-3 gap-1.5 text-xs font-bold border-dashed border-border/80 hover:border-emerald-500/60 text-muted-foreground hover:text-foreground cursor-pointer"
                   >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Spare Equipment Item</span>
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{t('siteKits.bom.addSpareItem', 'Add Spare Equipment Item')}</span>
                   </Button>
 
                   <span className="text-xs text-muted-foreground">
-                    Spare Equipment has {bomDraft.filter(isSpareItem).length} {bomDraft.filter(isSpareItem).length === 1 ? 'item' : 'items'} in total
+                    {t('siteKits.bom.spareItemsSummary', {
+                      count: bomDraft.filter(isSpareItem).length,
+                      defaultValue: `Spare Equipment has ${bomDraft.filter(isSpareItem).length} item(s) in total`,
+                    })}
                   </span>
                 </div>
               </div>
@@ -1153,11 +1205,13 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                           <td className="py-2.5 px-3">
                             <div className="font-semibold text-foreground">{item.bom_name}</div>
                             {item.part_number && (
-                              <div className="text-[10px] text-muted-foreground font-mono">Part: {item.part_number}</div>
+                              <div className="text-[10px] text-muted-foreground font-mono">
+                                {t('siteKits.bom.partPrefix', 'Part')}: {item.part_number}
+                              </div>
                             )}
                           </td>
                           <td className="py-2.5 px-3 text-center font-bold text-foreground">
-                            {item.qty_per_site} <span className="text-[10px] font-normal text-muted-foreground">{item.unit || 'unit'}</span>
+                            {item.qty_per_site} <span className="text-[10px] font-normal text-muted-foreground">{item.unit || t('common.unit', 'unit')}</span>
                           </td>
                           <td className="py-2.5 px-3 text-center font-bold text-foreground">{stock.toLocaleString()}</td>
                           <td className="py-2.5 px-3 text-center text-muted-foreground">{allocatedStock.toLocaleString()}</td>
@@ -1173,7 +1227,7 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
                 </table>
                 {(selectedCategory?.items || []).filter(isSpareItem).length === 0 && (
                   <div className="p-8 text-center text-xs text-muted-foreground">
-                    No items in Spare Equipment for this category
+                    {t('siteKits.bom.noSpareInCategory', 'No items in Spare Equipment for this category')}
                   </div>
                 )}
               </div>
@@ -1187,23 +1241,24 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
         open={catalogPickerTargetIndex !== null} 
         onOpenChange={(open) => !open && setCatalogPickerTargetIndex(null)}
       >
-        <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col rounded-xl p-0 overflow-hidden border-border bg-card shadow-lg">
+        <DialogContent className="max-w-2xl max-h-[80dvh] flex flex-col rounded-xl p-0 overflow-hidden border-border bg-card shadow-lg">
           <DialogHeader className="p-5 pb-3 border-b border-border/60 bg-muted/20">
             <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Package className="w-4 h-4 text-emerald-600" />
-              <span>Select Material from Master Catalog for BOM</span>
+              <Package className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+              <span>{t('siteKits.bom.catalogPickerTitle', 'Select Material from Master Catalog for BOM')}</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Search by item name, SKU, or warehouse specifications
+              {t('siteKits.bom.catalogPickerDesc', 'Search by item name, SKU, or warehouse specifications')}
             </DialogDescription>
 
             <div className="relative mt-2">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <Input
+                aria-label={t('siteKits.bom.catalogSearchPlaceholder', 'Search item name or SKU...')}
                 value={searchCatalogQuery}
                 onChange={(e) => setSearchCatalogQuery(e.target.value)}
-                placeholder="Search item name or SKU..."
-                className="pl-9 h-9 text-xs rounded-lg bg-background"
+                placeholder={t('siteKits.bom.catalogSearchPlaceholder', 'Search item name or SKU...')}
+                className="pl-9 h-10 sm:h-9 text-base sm:text-xs rounded-lg bg-background"
                 autoFocus
               />
             </div>
@@ -1211,47 +1266,88 @@ const SiteKitAvailabilityCards = ({ siteKits = [], loading = false, onRefresh })
 
           <div className="flex-1 overflow-y-auto p-4 divide-y divide-border/40">
             {loadingMaster ? (
-              <div className="p-8 text-center text-xs text-muted-foreground animate-pulse">
-                Loading items from database...
+              <div className="p-4 space-y-2.5" role="status" aria-live="polite">
+                {[1, 2, 3, 4].map((row) => (
+                  <Skeleton key={row} className="h-12 w-full rounded-lg" />
+                ))}
               </div>
             ) : filteredCatalogItems.length === 0 ? (
               <div className="p-8 text-center text-xs text-muted-foreground">
-                No matching items found
+                {t('siteKits.bom.noMatchingItems', 'No matching items found')}
               </div>
             ) : (
               filteredCatalogItems.map((item) => (
-                <div
+                <button
                   key={item.id}
+                  type="button"
                   onClick={() => handleSelectMasterItem(item)}
-                  className="p-3 flex items-center justify-between gap-3 hover:bg-muted/40 transition-colors rounded-lg cursor-pointer group"
+                  className="w-full text-left p-3 flex items-center justify-between gap-3 hover:bg-muted/40 transition-colors rounded-lg cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="font-bold text-xs text-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">
+                  <span className="min-w-0 space-y-0.5 block">
+                    <span className="block font-bold text-xs text-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">
                       {item.name}
-                    </div>
-                    <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                    </span>
+                    <span className="flex items-center gap-2 text-[10px] text-muted-foreground">
                       {item.sku && <span className="font-mono">SKU: {item.sku}</span>}
-                      <span>• Unit: {item.unit || 'ชิ้น'}</span>
-                    </div>
-                  </div>
+                      <span>• {t('common.unit', 'Unit')}: {item.unit || t('common.defaultUnit', 'pcs')}</span>
+                    </span>
+                  </span>
 
-                  <div className="shrink-0 flex items-center gap-3 text-right">
-                    <div className="text-xs">
-                      <div className="font-bold text-foreground">
+                  <span className="shrink-0 flex items-center gap-3 text-right">
+                    <span className="text-xs block">
+                      <span className="block font-bold text-foreground">
                         {item.total_stock?.toLocaleString() || 0}
-                      </div>
-                      <div className="text-[10px] text-muted-foreground">In Stock</div>
-                    </div>
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted group-hover:bg-emerald-500 group-hover:text-white transition-colors">
-                      <Check className="w-4 h-4" />
-                    </div>
-                  </div>
-                </div>
+                      </span>
+                      <span className="block text-[10px] text-muted-foreground">
+                        {t('siteKits.bom.inStockLabel', 'In Stock')}
+                      </span>
+                    </span>
+                    <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted group-hover:bg-emerald-500 group-hover:text-white transition-colors">
+                      <Check className="w-4 h-4" aria-hidden="true" />
+                    </span>
+                  </span>
+                </button>
               ))
             )}
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Reset BOM to Default Confirmation AlertDialog */}
+      <AlertDialog
+        open={resetConfirmOpen}
+        onOpenChange={(open) => {
+          if (!open && !resetting) {
+            setResetConfirmOpen(false);
+          }
+        }}
+      >
+        <AlertDialogContent
+          onEscapeKeyDown={(e) => {
+            if (resetting) e.preventDefault();
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('siteKits.resetDefault')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('siteKits.resetConfirm', { name: selectedCategory?.category_name || '' })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={resetting}>
+              {t('common.cancel')}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              loading={resetting}
+              disabled={resetting}
+              onClick={() => void executeResetDefault()}
+            >
+              {t('common.confirm')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

@@ -114,9 +114,18 @@ export const TransferItemDialog = ({
     }
   };
 
+  const handleDialogOpenChange = (nextOpen) => {
+    if (!nextOpen && isSubmitting) return;
+    onOpenChange(nextOpen);
+  };
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl p-0 overflow-hidden rounded-xl border border-border shadow-lg bg-card">
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
+      <DialogContent
+        className="max-w-xl p-0 overflow-hidden rounded-xl border border-border shadow-lg bg-card"
+        onEscapeKeyDown={(e) => { if (isSubmitting) e.preventDefault(); }}
+        onPointerDownOutside={(e) => { if (isSubmitting) e.preventDefault(); }}
+      >
         {/* Header with Visual Icon */}
         <div className="p-5 pb-4 bg-muted/20 border-b border-border/60">
           <div className="flex items-center gap-3">
@@ -234,7 +243,7 @@ export const TransferItemDialog = ({
                   max={maxBalance}
                   value={transferQuantity}
                   onChange={(e) => setTransferQuantity(e.target.value)}
-                  className="h-9 text-xs font-mono font-bold rounded-lg bg-background"
+                  className="h-11 sm:h-9 text-base sm:text-xs font-mono font-bold rounded-lg bg-background"
                   required
                 />
                 <span className="text-xs font-semibold text-muted-foreground shrink-0 px-2">
@@ -261,7 +270,7 @@ export const TransferItemDialog = ({
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="h-9 text-xs rounded-lg bg-background"
+                className="h-11 sm:h-9 text-base sm:text-xs rounded-lg bg-background"
               />
             </div>
           </div>
@@ -272,14 +281,14 @@ export const TransferItemDialog = ({
               variant="outline"
               onClick={() => onOpenChange(false)}
               disabled={isSubmitting}
-              className="rounded-lg text-xs h-9 font-medium"
+              className="rounded-lg text-xs h-11 sm:h-9 font-medium cursor-pointer"
             >
               {t('common.cancel')}
             </Button>
             <Button
               type="submit"
               disabled={isSubmitting || !destinationProjectId || !isValidQuantity}
-              className="rounded-lg text-xs h-9 font-medium bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 shadow-xs"
+              className="rounded-lg text-xs h-11 sm:h-9 font-medium bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 shadow-xs cursor-pointer"
             >
               <ArrowRightLeft className={`w-3.5 h-3.5 ${isSubmitting ? 'animate-spin' : ''}`} />
               <span>{isSubmitting ? t('common.pleaseWait') : t('items.transfer.transferBtn')}</span>

@@ -1,13 +1,14 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { 
   User, Shield, ShieldCheck, Check, FolderKanban, 
   Phone, Mail, Briefcase, Building2, Lock, AlertCircle, AlertTriangle, 
-  Search, RefreshCw, KeyRound, Camera, ExternalLink, ArrowRight
+  Search, RefreshCw, KeyRound, Camera, ExternalLink, ArrowLeft, ArrowRight
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import AvatarUpload from '@/components/users/AvatarUpload';
@@ -390,9 +391,14 @@ const EditUserModal = ({
   }, {});
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-w-3xl max-h-[92vh] overflow-y-auto bg-card text-card-foreground border border-border shadow-xl p-0 sm:rounded-xl">
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open && !loading) onClose(); }}>
+      <DialogContent
+        className="max-w-3xl max-h-[92vh] overflow-y-auto bg-card text-card-foreground border border-border shadow-xl p-0 sm:rounded-xl"
+        onEscapeKeyDown={(e) => { if (loading) e.preventDefault(); }}
+        onPointerDownOutside={(e) => { if (loading) e.preventDefault(); }}
+      >
         {/* Header Section with User Summary Badge */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <div className="p-4 sm:p-6 border-b border-border bg-muted/30">
           <DialogHeader>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -414,7 +420,7 @@ const EditUserModal = ({
                     {t('users.editModal.title', 'Edit User & RBAC Permissions')}
                   </DialogTitle>
                   <DialogDescription className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
-                    <Mail className="w-3.5 h-3.5" />
+                    <Mail className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{user?.email || formData.email}</span>
                   </DialogDescription>
                 </div>
@@ -436,53 +442,38 @@ const EditUserModal = ({
             </div>
           </DialogHeader>
 
-          {/* Tab Navigation Selector */}
-          <div className="flex border-b border-border mt-4 sm:mt-5 -mb-4 sm:-mb-6 overflow-x-auto scrollbar-none">
-            <button
-              type="button"
-              onClick={() => setActiveTab('profile')}
-              className={`shrink-0 flex items-center gap-2 px-3 sm:px-4 py-2.5 text-xs font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap min-h-[40px] ${
-                activeTab === 'profile'
-                  ? 'border-primary text-primary font-bold'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
-              }`}
+          {/* Canonical Radix Tab Navigation Selector */}
+          <TabsList className="w-full justify-start h-auto mt-4 sm:mt-5 bg-muted/60 p-1 rounded-xl border border-border overflow-x-auto scrollbar-none">
+            <TabsTrigger
+              value="profile"
+              className="shrink-0 gap-2 px-3 sm:px-4 py-2 text-xs font-semibold whitespace-nowrap min-h-[40px] sm:min-h-[36px]"
             >
-              <User className="w-4 h-4" />
-              {t('users.editModal.tabs.profile', 'TAB 1: User Profile')}
-            </button>
+              <User className="w-4 h-4" aria-hidden="true" />
+              <span>{t('users.editModal.tabs.profile', 'TAB 1: User Profile')}</span>
+            </TabsTrigger>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('rbac')}
-              className={`shrink-0 flex items-center gap-2 px-3 sm:px-4 py-2.5 text-xs font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap min-h-[40px] ${
-                activeTab === 'rbac'
-                  ? 'border-primary text-primary font-bold'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
-              }`}
+            <TabsTrigger
+              value="rbac"
+              className="shrink-0 gap-2 px-3 sm:px-4 py-2 text-xs font-semibold whitespace-nowrap min-h-[40px] sm:min-h-[36px]"
             >
-              <ShieldCheck className="w-4 h-4" />
-              {t('users.editModal.tabs.rbac', 'TAB 2: Roles & Permissions (RBAC)')}
-            </button>
+              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+              <span>{t('users.editModal.tabs.rbac', 'TAB 2: Roles & Permissions (RBAC)')}</span>
+            </TabsTrigger>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('projects')}
-              className={`shrink-0 flex items-center gap-2 px-3 sm:px-4 py-2.5 text-xs font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap min-h-[40px] ${
-                activeTab === 'projects'
-                  ? 'border-primary text-primary font-bold'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
-              }`}
+            <TabsTrigger
+              value="projects"
+              className="shrink-0 gap-2 px-3 sm:px-4 py-2 text-xs font-semibold whitespace-nowrap min-h-[40px] sm:min-h-[36px]"
             >
-              <FolderKanban className="w-4 h-4" />
-              {t('users.editModal.tabs.projects', 'TAB 3: Project Access')}
-            </button>
-          </div>
+              <FolderKanban className="w-4 h-4" aria-hidden="true" />
+              <span>{t('users.editModal.tabs.projects', 'TAB 3: Project Access')}</span>
+            </TabsTrigger>
+          </TabsList>
         </div>
 
         {/* Modal Form Body */}
         <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-6">
           {/* TAB 1: Profile Information */}
-          {activeTab === 'profile' && (
+          <TabsContent value="profile" className="mt-0">
             <div className="space-y-5">
               {/* System Administrator Security Protection Banner */}
               {isTargetSuper && !isSuperAdmin && (
@@ -521,7 +512,7 @@ const EditUserModal = ({
                     type="email"
                     disabled
                     value={user?.email || formData.email}
-                    className="h-9 text-xs rounded-lg bg-muted/40 text-muted-foreground cursor-not-allowed border-dashed border border-input"
+                    className="h-9 text-base sm:text-sm rounded-lg bg-muted/40 text-muted-foreground cursor-not-allowed border-dashed border border-input"
                   />
                   <p className="text-[11px] text-muted-foreground">
                     {t('users.editModal.loginEmailDesc', 'Login email is the primary identity in Supabase Auth')}
@@ -538,7 +529,7 @@ const EditUserModal = ({
                     placeholder={t('users.editModal.fullNamePlaceholder', 'e.g. John Doe')}
                     value={formData.full_name}
                     onChange={(e) => setFormData((prev) => ({ ...prev, full_name: e.target.value }))}
-                    className="h-9 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+                    className="h-9 text-base sm:text-sm rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
                   />
                 </div>
               </div>
@@ -555,7 +546,7 @@ const EditUserModal = ({
                     placeholder={t('users.editModal.phonePlaceholder', 'e.g. 0812345678')}
                     value={formData.phone}
                     onChange={(e) => setFormData((prev) => ({ ...prev, phone: e.target.value }))}
-                    className="h-9 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+                    className="h-9 text-base sm:text-sm rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
                   />
                 </div>
 
@@ -568,7 +559,7 @@ const EditUserModal = ({
                     placeholder={t('users.editModal.departmentPlaceholder', 'e.g. Engineering, Warehouse')}
                     value={formData.department}
                     onChange={(e) => setFormData((prev) => ({ ...prev, department: e.target.value }))}
-                    className="h-9 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+                    className="h-9 text-base sm:text-sm rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
                   />
                 </div>
 
@@ -581,7 +572,7 @@ const EditUserModal = ({
                     placeholder={t('users.editModal.positionPlaceholder', 'e.g. Site Engineer, Storekeeper')}
                     value={formData.position}
                     onChange={(e) => setFormData((prev) => ({ ...prev, position: e.target.value }))}
-                    className="h-9 text-xs rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
+                    className="h-9 text-base sm:text-sm rounded-lg bg-background border border-input focus-visible:ring-1 focus-visible:ring-primary"
                   />
                 </div>
               </div>
@@ -620,17 +611,17 @@ const EditUserModal = ({
                   variant="outline"
                   size="sm"
                   onClick={() => setActiveTab('rbac')}
-                  className="h-7 text-xs gap-1 border-primary/30 text-primary hover:bg-primary/10 cursor-pointer"
+                  className="min-h-[44px] sm:min-h-7 sm:h-7 text-xs gap-1 border-primary/30 text-primary hover:bg-primary/10 cursor-pointer"
                 >
                   <span>{t('users.editModal.hints.goToRbacTab', 'Go to Roles & RBAC Tab')}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </Button>
               </div>
             </div>
-          )}
+          </TabsContent>
 
           {/* TAB 2: Roles, RBAC Permissions Preview & Account Status */}
-          {activeTab === 'rbac' && (
+          <TabsContent value="rbac" className="mt-0">
             <div className="space-y-5">
               {/* System Administrator Security Protection Banner */}
               {isTargetSuper && !isSuperAdmin && (
@@ -880,10 +871,10 @@ const EditUserModal = ({
                 </div>
               </div>
             </div>
-          )}
+          </TabsContent>
 
           {/* TAB 3: Project Access Configuration */}
-          {activeTab === 'projects' && (
+          <TabsContent value="projects" className="mt-0">
             <div className="space-y-4">
               <div className="space-y-3">
                 <Label className="text-xs font-semibold text-foreground block">
@@ -953,10 +944,11 @@ const EditUserModal = ({
                     <div className="relative flex-1">
                       <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                       <Input
+                        aria-label={t('users.editModal.searchProjectsPlaceholder', 'Search project name or code...')}
                         placeholder={t('users.editModal.searchProjectsPlaceholder', 'Search project name or code...')}
                         value={projectSearch}
                         onChange={(e) => setProjectSearch(e.target.value)}
-                        className="pl-8 text-xs bg-background border border-input h-8 rounded-lg"
+                        className="pl-8 text-base sm:text-sm bg-background border border-input h-9 rounded-lg"
                       />
                     </div>
 
@@ -966,7 +958,7 @@ const EditUserModal = ({
                         variant="outline"
                         size="sm"
                         onClick={handleSelectAllProjects}
-                        className="text-[11px] h-7 px-2.5 rounded-lg"
+                        className="text-[11px] min-h-[44px] sm:min-h-7 sm:h-7 px-2.5 rounded-lg"
                       >
                         {t('users.editModal.selectAll', { count: projects.length, defaultValue: `Select All (${projects.length})` })}
                       </Button>
@@ -975,7 +967,7 @@ const EditUserModal = ({
                         variant="outline"
                         size="sm"
                         onClick={handleDeselectAllProjects}
-                        className="text-[11px] h-7 px-2.5 rounded-lg"
+                        className="text-[11px] min-h-[44px] sm:min-h-7 sm:h-7 px-2.5 rounded-lg"
                       >
                         {t('users.editModal.clearSelection', 'Clear Selection')}
                       </Button>
@@ -1033,7 +1025,7 @@ const EditUserModal = ({
                 </div>
               )}
             </div>
-          )}
+          </TabsContent>
 
           {/* Dialog Footer Navigation & Actions */}
           <DialogFooter className="pt-4 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-2">
@@ -1044,9 +1036,10 @@ const EditUserModal = ({
                   variant="outline"
                   size="sm"
                   onClick={() => setActiveTab('rbac')}
-                  className="text-xs h-9 px-3 rounded-lg"
+                  className="text-xs min-h-[44px] sm:min-h-9 sm:h-9 px-3 rounded-lg gap-1.5"
                 >
-                  {t('users.editModal.nav.nextRbac', 'Next (TAB 2: Roles & Permissions) →')}
+                  <span>{t('users.editModal.nav.nextRbac', 'Next (TAB 2: Roles & Permissions)').replace(/\s*[→←]\s*/g, '').trim()}</span>
+                  <ArrowRight className="h-3.5 w-3.5 inline shrink-0" aria-hidden="true" />
                 </Button>
               )}
 
@@ -1057,18 +1050,20 @@ const EditUserModal = ({
                     variant="outline"
                     size="sm"
                     onClick={() => setActiveTab('profile')}
-                    className="text-xs h-9 px-3 rounded-lg"
+                    className="text-xs min-h-[44px] sm:min-h-9 sm:h-9 px-3 rounded-lg gap-1.5"
                   >
-                    {t('users.editModal.nav.backProfile', '← Back (TAB 1)')}
+                    <ArrowLeft className="h-3.5 w-3.5 inline shrink-0" aria-hidden="true" />
+                    <span>{t('users.editModal.nav.backProfile', 'Back (TAB 1)').replace(/\s*[→←]\s*/g, '').trim()}</span>
                   </Button>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     onClick={() => setActiveTab('projects')}
-                    className="text-xs h-9 px-3 rounded-lg"
+                    className="text-xs min-h-[44px] sm:min-h-9 sm:h-9 px-3 rounded-lg gap-1.5"
                   >
-                    {t('users.editModal.nav.nextProjects', 'Next (TAB 3: Project Access) →')}
+                    <span>{t('users.editModal.nav.nextProjects', 'Next (TAB 3: Project Access)').replace(/\s*[→←]\s*/g, '').trim()}</span>
+                    <ArrowRight className="h-3.5 w-3.5 inline shrink-0" aria-hidden="true" />
                   </Button>
                 </>
               )}
@@ -1079,31 +1074,32 @@ const EditUserModal = ({
                   variant="outline"
                   size="sm"
                   onClick={() => setActiveTab('rbac')}
-                  className="text-xs h-9 px-3 rounded-lg"
+                  className="text-xs min-h-[44px] sm:min-h-9 sm:h-9 px-3 rounded-lg gap-1.5"
                 >
-                  {t('users.editModal.nav.backRbac', '← Back (TAB 2)')}
+                  <ArrowLeft className="h-3.5 w-3.5 inline shrink-0" aria-hidden="true" />
+                  <span>{t('users.editModal.nav.backRbac', 'Back (TAB 2)').replace(/\s*[→←]\s*/g, '').trim()}</span>
                 </Button>
               )}
             </div>
 
             <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-              <Button type="button" variant="ghost" onClick={onClose} className="text-xs h-9 px-4 rounded-lg">
+              <Button type="button" variant="ghost" disabled={loading} onClick={onClose} className="text-xs min-h-[44px] sm:min-h-9 sm:h-9 px-4 rounded-lg">
                 {t('users.editModal.nav.cancel', 'Cancel')}
               </Button>
               <Button
                 type="submit"
                 disabled={loading || (isTargetSuper && !isSuperAdmin)}
                 title={isTargetSuper && !isSuperAdmin ? t('users.editModal.nav.superAdminTitle', 'Only System Administrator can edit this account') : t('users.editModal.nav.saveChangesTitle', 'Save changes')}
-                className="h-9 px-5 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-xs flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                className="min-h-[44px] sm:min-h-9 sm:h-9 px-5 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-xs flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 {loading ? (
                   <>
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    <RefreshCw className="w-3.5 h-3.5 motion-safe:animate-spin" aria-hidden="true" />
                     {t('users.editModal.nav.saving', 'Saving...')}
                   </>
                 ) : (
                   <>
-                    <Check className="w-3.5 h-3.5" />
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
                     {t('users.editModal.nav.saveChanges', 'Save Changes')}
                   </>
                 )}
@@ -1111,6 +1107,7 @@ const EditUserModal = ({
             </div>
           </DialogFooter>
         </form>
+        </Tabs>
       </DialogContent>
     </Dialog>
   );

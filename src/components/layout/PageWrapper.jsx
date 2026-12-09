@@ -5,12 +5,33 @@ import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import AppFooter from './AppFooter';
 import InstallPrompt from '@/components/InstallPrompt';
+import ErrorBoundary from '@/components/common/ErrorBoundary';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMaintenance } from '@/contexts/MaintenanceContext';
 import { useTranslation } from '@/i18n';
 import StockFlowCopilotFab from '@/components/copilot/StockFlowCopilotFab';
 
 const ForceChangePasswordModal = lazy(() => import('@/components/auth/ForceChangePasswordModal'));
+
+const PageContentSkeleton = () => (
+  <div className="space-y-6 py-2" role="status" aria-live="polite">
+    <div className="flex items-center justify-between gap-4">
+      <div className="space-y-2">
+        <Skeleton className="h-7 w-48" />
+        <Skeleton className="h-4 w-72" />
+      </div>
+      <Skeleton className="h-9 w-28 rounded-lg" />
+    </div>
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <Skeleton className="h-24 rounded-xl" />
+      <Skeleton className="h-24 rounded-xl" />
+      <Skeleton className="h-24 rounded-xl" />
+      <Skeleton className="h-24 rounded-xl" />
+    </div>
+    <Skeleton className="h-64 rounded-xl" />
+  </div>
+);
 
 const PageWrapper = () => {
   const { user, loading, mustChangePassword, refreshProfile, isSuperAdmin } = useAuth();
@@ -61,6 +82,26 @@ const PageWrapper = () => {
     wasMobileMenuOpen.current = isMobileMenuOpen;
   }, [isMobileMenuOpen]);
 
+  // Auto-close mobile drawer when viewport grows to desktop (>= 768px)
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return undefined;
+    }
+    const mediaQuery = window.matchMedia('(min-width: 768px)');
+    const handleViewportChange = (event) => {
+      if (event.matches) {
+        setIsMobileMenuOpen(false);
+      }
+    };
+    if (mediaQuery.matches) {
+      setIsMobileMenuOpen(false);
+    }
+    mediaQuery.addEventListener('change', handleViewportChange);
+    return () => {
+      mediaQuery.removeEventListener('change', handleViewportChange);
+    };
+  }, []);
+
   if (loading) {
     return (
       <div className="h-screen w-screen flex items-center justify-center bg-background transition-colors duration-300 ease-in-out motion-reduce:transition-none">
@@ -107,7 +148,11 @@ const PageWrapper = () => {
         <main className="flex-1 overflow-y-auto flex flex-col justify-between">
           <div className="p-3 sm:p-4 md:p-6 lg:p-8 flex-1">
             <div className="mx-auto max-w-384">
-              <Outlet />
+              <ErrorBoundary key={location.pathname}>
+                <Suspense fallback={<PageContentSkeleton />}>
+                  <Outlet />
+                </Suspense>
+              </ErrorBoundary>
             </div>
           </div>
           <AppFooter />

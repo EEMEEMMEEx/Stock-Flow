@@ -27,13 +27,18 @@ const CheckoutApproveModal = ({
   };
 
   const handleClose = () => {
+    if (loading) return;
     setNotes('');
     onClose();
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-lg w-[95vw] p-5 sm:p-6 bg-card border border-border shadow-xl rounded-2xl max-h-[90vh] flex flex-col">
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) handleClose(); }}>
+      <DialogContent
+        className="max-w-lg w-[95vw] p-5 sm:p-6 bg-card border border-border shadow-xl rounded-2xl max-h-[90vh] flex flex-col"
+        onEscapeKeyDown={(e) => { if (loading) e.preventDefault(); }}
+        onPointerDownOutside={(e) => { if (loading) e.preventDefault(); }}
+      >
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden space-y-4">
           <DialogHeader className="space-y-1.5 shrink-0">
             <div className="flex items-center gap-2.5 text-emerald-600 dark:text-emerald-400">
@@ -94,7 +99,7 @@ const CheckoutApproveModal = ({
                     <div className="flex items-center gap-2 text-[11px] text-muted-foreground font-mono">
                       <span>{item.items?.sku || item.items?.model || '-'}</span>
                       {item.serial_number && (
-                        <span className="px-1.5 py-0.2 rounded bg-muted text-foreground border border-border text-[10px]">
+                        <span className="px-1.5 py-0.5 rounded bg-muted text-foreground border border-border text-[10px]">
                           S/N: {item.serial_number}
                         </span>
                       )}
@@ -124,7 +129,7 @@ const CheckoutApproveModal = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder={t('checkouts.approvalNotePlaceholder', 'ระบุบันทึกเพิ่มเติม เช่น ตรวจสอบสภาพสมบูรณ์ พร้อมแบตเตอรี่สำรอง...')}
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-colors"
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-base sm:text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-colors"
             />
           </div>
 

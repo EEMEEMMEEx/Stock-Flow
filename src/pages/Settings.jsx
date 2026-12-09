@@ -2,6 +2,16 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,7 +34,10 @@ const Settings = () => {
 
   const [loading, setLoading] = useState(true);
   const [savingCategory, setSavingCategory] = useState(null);
+  const [dbConnected, setDbConnected] = useState(true);
   const [systemStats, setSystemStats] = useState({ projects: 0, users: 0, roles: 0 });
+  const [persistedMaintenanceEnabled, setPersistedMaintenanceEnabled] = useState(false);
+  const [confirmEnableMaintenance, setConfirmEnableMaintenance] = useState(false);
 
   // Open/Close Accordion Sections
   const [openSections, setOpenSections] = useState({
@@ -90,14 +103,18 @@ const Settings = () => {
           });
         }
         if (data.maintenance_mode && typeof data.maintenance_mode === 'object') {
+          const isEnabled = Boolean(data.maintenance_mode.enabled);
+          setPersistedMaintenanceEnabled(isEnabled);
           setMaintenanceForm({
-            enabled: Boolean(data.maintenance_mode.enabled),
+            enabled: isEnabled,
             message: typeof data.maintenance_mode.message === 'string' ? data.maintenance_mode.message : '',
             estimated_end: typeof data.maintenance_mode.estimated_end === 'string' ? data.maintenance_mode.estimated_end : ''
           });
         }
       }
+      setDbConnected(true);
     } catch (e) {
+      setDbConnected(false);
       console.warn('Using fallback settings:', e);
     }
   }, []);
@@ -154,7 +171,7 @@ const Settings = () => {
 
       if (error) {
         if (error.code === 'PGRST202' || error.status === 404) {
-          toast.error(t('settings.toasts.migration11Required', 'Please run Migration 11 in Supabase SQL Editor to enable settings table'));
+          toast.error(t('settings.toasts.saveFailed', 'Failed to save settings'));
           return;
         }
         throw error;
@@ -204,17 +221,17 @@ const Settings = () => {
     }
   };
 
-  const handleSaveMaintenanceSettings = async (e) => {
-    e.preventDefault();
+  const executeSaveMaintenanceSettings = async () => {
     if (!isSuperAdmin) {
       return toast.error(t('settings.maintenance.superOnlyError', 'Only System Administrator (SUPER) can modify Maintenance Mode'));
     }
 
     setSavingCategory('maintenance');
     try {
+      const nextEnabled = Boolean(maintenanceForm.enabled);
       const payload = {
         maintenance_mode: {
-          enabled: Boolean(maintenanceForm.enabled),
+          enabled: nextEnabled,
           message: (maintenanceForm.message || '').trim(),
           estimated_end: (maintenanceForm.estimated_end || '').trim()
         }
@@ -227,8 +244,10 @@ const Settings = () => {
 
       if (error) throw error;
 
+      setPersistedMaintenanceEnabled(nextEnabled);
+      setConfirmEnableMaintenance(false);
       toast.success(
-        maintenanceForm.enabled
+        nextEnabled
           ? t('settings.maintenance.enabledToast', 'Maintenance Mode enabled — regular users are now blocked')
           : t('settings.maintenance.disabledToast', 'Maintenance Mode disabled — system is back online')
       );
@@ -241,6 +260,18 @@ const Settings = () => {
     }
   };
 
+  const handleSaveMaintenanceSettings = async (e) => {
+    e.preventDefault();
+    if (!isSuperAdmin) {
+      return toast.error(t('settings.maintenance.superOnlyError', 'Only System Administrator (SUPER) can modify Maintenance Mode'));
+    }
+    if (maintenanceForm.enabled && !persistedMaintenanceEnabled) {
+      setConfirmEnableMaintenance(true);
+      return;
+    }
+    await executeSaveMaintenanceSettings();
+  };
+
   return (
     <div className="space-y-6 pb-16 max-w-5xl mx-auto">
       {/* Page Header */}
@@ -251,15 +282,15 @@ const Settings = () => {
             {t('settings.title', 'System Settings')}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {t('settings.subtitle', 'Manage system preferences, mail server (SMTP), and security configurations')}
+            {t('settings.subtitleNoSmtp', 'Manage system preferences, inventory rules, AI Copilot, and security configurations')}
           </p>
         </div>
 
-        <Button 
-          variant="outline" 
-          onClick={fetchInitialSettings} 
+        <Button
+          variant="outline"
+          onClick={fetchInitialSettings}
           disabled={loading}
-          className="h-9 rounded-lg font-semibold flex items-center gap-2 text-xs cursor-pointer shadow-xs"
+          className="h-11 sm:h-9 rounded-lg font-semibold flex items-center gap-2 text-xs cursor-pointer shadow-xs"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           {loading ? t('common.loading', 'Loading...') : t('common.refresh', 'Refresh')}
@@ -276,22 +307,27 @@ const Settings = () => {
 
       {/* SECTION 1: Application & Footer Settings */}
       <Card className="rounded-xl bg-card border border-border shadow-xs overflow-hidden">
-        <CardHeader 
-          onClick={() => toggleSection('app')}
-          className="cursor-pointer hover:bg-muted/40 transition-colors flex flex-row items-center justify-between py-4"
-        >
-          <div className="flex items-center gap-2.5">
-            <AppWindow className="w-5 h-5 text-primary" />
-            <div>
-              <CardTitle className="text-base font-bold">{t('settings.sections.app.title', '1. Application & Footer')}</CardTitle>
-              <CardDescription className="text-xs">{t('settings.sections.app.description', 'System name, organization, description, and footer display')}</CardDescription>
+        <CardHeader className="p-0">
+          <button
+            type="button"
+            aria-expanded={openSections.app}
+            aria-controls="settings-section-app"
+            onClick={() => toggleSection('app')}
+            className="w-full text-left px-6 py-4 cursor-pointer hover:bg-muted/40 transition-colors flex flex-row items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          >
+            <div className="flex items-center gap-2.5">
+              <AppWindow className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
+              <div>
+                <CardTitle className="text-base font-bold">{t('settings.sections.app.title', '1. Application & Footer')}</CardTitle>
+                <CardDescription className="text-xs">{t('settings.sections.app.description', 'System name, organization, description, and footer display')}</CardDescription>
+              </div>
             </div>
-          </div>
-          {openSections.app ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+            {openSections.app ? <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" /> : <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />}
+          </button>
         </CardHeader>
 
         {openSections.app && (
-          <CardContent className="pt-2 pb-6 space-y-4 border-t border-border/40">
+          <CardContent id="settings-section-app" className="pt-2 pb-6 space-y-4 border-t border-border/40">
             <form onSubmit={handleSaveAppSettings} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
@@ -302,7 +338,7 @@ const Settings = () => {
                     disabled={!canUpdate}
                     value={appForm.app_name}
                     onChange={(e) => setAppForm(prev => ({ ...prev, app_name: e.target.value }))}
-                    className="mt-1 h-9 text-xs rounded-lg bg-background border border-input"
+                    className="mt-1 h-11 sm:h-9 text-base sm:text-xs rounded-lg bg-background border border-input"
                   />
                 </div>
 
@@ -314,7 +350,7 @@ const Settings = () => {
                     placeholder={t('settings.app.companyPlaceholder', 'e.g. Forth Co., Ltd. (optional)')}
                     value={appForm.company_name}
                     onChange={(e) => setAppForm(prev => ({ ...prev, company_name: e.target.value }))}
-                    className="mt-1 h-9 text-xs rounded-lg bg-background border border-input"
+                    className="mt-1 h-11 sm:h-9 text-base sm:text-xs rounded-lg bg-background border border-input"
                   />
                 </div>
               </div>
@@ -326,27 +362,29 @@ const Settings = () => {
                   disabled={!canUpdate}
                   value={appForm.app_subtitle}
                   onChange={(e) => setAppForm(prev => ({ ...prev, app_subtitle: e.target.value }))}
-                  className="mt-1 h-9 text-xs rounded-lg bg-background border border-input"
+                  className="mt-1 h-11 sm:h-9 text-base sm:text-xs rounded-lg bg-background border border-input"
                 />
               </div>
 
               {/* Version & Build Info (Read-only) */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-xs font-semibold text-muted-foreground">{t('settings.app.appVersion', 'Application Version (Build Metadata)')}</Label>
+                  <Label htmlFor="settings_app_version" className="text-xs font-semibold text-muted-foreground">{t('settings.app.appVersion', 'Application Version (Build Metadata)')}</Label>
                   <Input
+                    id="settings_app_version"
                     disabled
                     value={`v${APP_CONFIG.version}`}
-                    className="mt-1 h-9 text-xs rounded-lg bg-muted/40 text-muted-foreground font-mono cursor-not-allowed border border-input"
+                    className="mt-1 h-11 sm:h-9 text-base sm:text-xs rounded-lg bg-muted/40 text-muted-foreground font-mono cursor-not-allowed border border-input"
                   />
                 </div>
 
                 <div>
-                  <Label className="text-xs font-semibold text-muted-foreground">{t('settings.app.environment', 'Environment')}</Label>
+                  <Label htmlFor="settings_app_env" className="text-xs font-semibold text-muted-foreground">{t('settings.app.environment', 'Environment')}</Label>
                   <Input
+                    id="settings_app_env"
                     disabled
                     value={import.meta.env.MODE || 'production'}
-                    className="mt-1 h-9 text-xs rounded-lg bg-muted/40 text-muted-foreground font-mono uppercase cursor-not-allowed border border-input"
+                    className="mt-1 h-11 sm:h-9 text-base sm:text-xs rounded-lg bg-muted/40 text-muted-foreground font-mono uppercase cursor-not-allowed border border-input"
                   />
                 </div>
               </div>
@@ -392,8 +430,8 @@ const Settings = () => {
 
               {canUpdate && (
                 <div className="flex justify-end pt-2">
-                  <Button type="submit" disabled={savingCategory === 'app'} className="h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground flex items-center gap-2 text-xs font-semibold cursor-pointer shadow-xs">
-                    <Save className="w-3.5 h-3.5" />
+                  <Button type="submit" disabled={savingCategory === 'app'} className="h-11 sm:h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground flex items-center gap-2 text-xs font-semibold cursor-pointer shadow-xs">
+                    <Save className="w-3.5 h-3.5" aria-hidden="true" />
                     {savingCategory === 'app' ? t('settings.app.savingBtn', 'Saving...') : t('settings.app.saveBtn', 'Save App & Footer Settings')}
                   </Button>
                 </div>
@@ -405,22 +443,27 @@ const Settings = () => {
 
       {/* SECTION 2: Inventory & Withdrawal Rules */}
       <Card className="rounded-xl bg-card border border-border shadow-xs overflow-hidden">
-        <CardHeader 
-          onClick={() => toggleSection('inventory')}
-          className="cursor-pointer hover:bg-muted/40 transition-colors flex flex-row items-center justify-between py-4"
-        >
-          <div className="flex items-center gap-2.5">
-            <Package className="w-5 h-5 text-amber-600" />
-            <div>
-              <CardTitle className="text-base font-bold">{t('settings.sections.inventory.title', '2. Inventory & Withdrawal Rules')}</CardTitle>
-              <CardDescription className="text-xs">{t('settings.sections.inventory.description', 'Configure low-stock threshold, withdrawal purpose requirements, and transaction policies')}</CardDescription>
+        <CardHeader className="p-0">
+          <button
+            type="button"
+            aria-expanded={openSections.inventory}
+            aria-controls="settings-section-inventory"
+            onClick={() => toggleSection('inventory')}
+            className="w-full text-left px-6 py-4 cursor-pointer hover:bg-muted/40 transition-colors flex flex-row items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          >
+            <div className="flex items-center gap-2.5">
+              <Package className="w-5 h-5 text-amber-600 shrink-0" aria-hidden="true" />
+              <div>
+                <CardTitle className="text-base font-bold">{t('settings.sections.inventory.title', '2. Inventory & Withdrawal Rules')}</CardTitle>
+                <CardDescription className="text-xs">{t('settings.sections.inventory.description', 'Configure low-stock threshold, withdrawal purpose requirements, and transaction policies')}</CardDescription>
+              </div>
             </div>
-          </div>
-          {openSections.inventory ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+            {openSections.inventory ? <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" /> : <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />}
+          </button>
         </CardHeader>
 
         {openSections.inventory && (
-          <CardContent className="pt-2 pb-6 space-y-4 border-t border-border/40">
+          <CardContent id="settings-section-inventory" className="pt-2 pb-6 space-y-4 border-t border-border/40">
             <form onSubmit={handleSaveInventorySettings} className="space-y-4">
               {/* Read-only Approval Policy Alert */}
               <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs space-y-1">
@@ -443,7 +486,7 @@ const Settings = () => {
                     disabled={!canUpdate}
                     value={inventoryForm.low_stock_threshold}
                     onChange={(e) => setInventoryForm(prev => ({ ...prev, low_stock_threshold: e.target.value }))}
-                    className="mt-1 h-9 text-xs rounded-lg bg-background border border-input"
+                    className="mt-1 h-11 sm:h-9 text-base sm:text-xs rounded-lg bg-background border border-input"
                   />
                   <p className="text-[11px] text-muted-foreground mt-1">
                     {t('settings.inventory.lowStockThresholdHint', '* When inventory falls below this threshold, items display a "Low Stock" badge in inventory')}
@@ -504,8 +547,8 @@ const Settings = () => {
 
               {canUpdate && (
                 <div className="flex justify-end pt-2">
-                  <Button type="submit" disabled={savingCategory === 'inventory'} className="h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground flex items-center gap-2 text-xs font-semibold cursor-pointer shadow-xs">
-                    <Save className="w-3.5 h-3.5" />
+                  <Button type="submit" disabled={savingCategory === 'inventory'} className="h-11 sm:h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground flex items-center gap-2 text-xs font-semibold cursor-pointer shadow-xs">
+                    <Save className="w-3.5 h-3.5" aria-hidden="true" />
                     {savingCategory === 'inventory' ? t('settings.inventory.savingBtn', 'Saving...') : t('settings.inventory.saveBtn', 'Save Inventory Rules')}
                   </Button>
                 </div>
@@ -519,22 +562,27 @@ const Settings = () => {
 
       {/* SECTION 3: User & Security Policy */}
       <Card className="rounded-xl bg-card border border-border shadow-xs overflow-hidden">
-        <CardHeader 
-          onClick={() => toggleSection('security')}
-          className="cursor-pointer hover:bg-muted/40 transition-colors flex flex-row items-center justify-between py-4"
-        >
-          <div className="flex items-center gap-2.5">
-            <ShieldCheck className="w-5 h-5 text-primary" />
-            <div>
-              <CardTitle className="text-base font-bold">{t('settings.sections.security.title', '3. User & Security Policy')}</CardTitle>
-              <CardDescription className="text-xs">{t('settings.sections.security.description', 'Password policy, user account management, and application-level security')}</CardDescription>
+        <CardHeader className="p-0">
+          <button
+            type="button"
+            aria-expanded={openSections.security}
+            aria-controls="settings-section-security"
+            onClick={() => toggleSection('security')}
+            className="w-full text-left px-6 py-4 cursor-pointer hover:bg-muted/40 transition-colors flex flex-row items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          >
+            <div className="flex items-center gap-2.5">
+              <ShieldCheck className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
+              <div>
+                <CardTitle className="text-base font-bold">{t('settings.sections.security.title', '3. User & Security Policy')}</CardTitle>
+                <CardDescription className="text-xs">{t('settings.sections.security.description', 'Password policy, user account management, and application-level security')}</CardDescription>
+              </div>
             </div>
-          </div>
-          {openSections.security ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+            {openSections.security ? <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" /> : <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />}
+          </button>
         </CardHeader>
 
         {openSections.security && (
-          <CardContent className="pt-2 pb-6 space-y-4 border-t border-border/40 text-xs">
+          <CardContent id="settings-section-security" className="pt-2 pb-6 space-y-4 border-t border-border/40 text-xs">
             {/* Default Reset Password Manager */}
             <DefaultPasswordManager canUpdate={canUpdate} />
 
@@ -563,59 +611,69 @@ const Settings = () => {
 
       {/* SECTION 4: AI Copilot (Google Gemini) */}
       <Card className="rounded-xl bg-card border border-border shadow-xs overflow-hidden">
-        <CardHeader 
-          onClick={() => toggleSection('gemini')}
-          className="cursor-pointer hover:bg-muted/40 transition-colors flex flex-row items-center justify-between py-4"
-        >
-          <div className="flex items-center gap-2.5">
-            <Bot className="w-5 h-5 text-primary" />
-            <div>
-              <CardTitle className="text-base font-bold">{t('settings.sections.gemini.title', '4. AI Copilot (Google Gemini)')}</CardTitle>
-              <CardDescription className="text-xs">{t('settings.sections.gemini.description', 'Configure Gemini API Key and settings for StockFlow Copilot AI assistant')}</CardDescription>
+        <CardHeader className="p-0">
+          <button
+            type="button"
+            aria-expanded={openSections.gemini}
+            aria-controls="settings-section-gemini"
+            onClick={() => toggleSection('gemini')}
+            className="w-full text-left px-6 py-4 cursor-pointer hover:bg-muted/40 transition-colors flex flex-row items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          >
+            <div className="flex items-center gap-2.5">
+              <Bot className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
+              <div>
+                <CardTitle className="text-base font-bold">{t('settings.sections.gemini.title', '4. AI Copilot (Google Gemini)')}</CardTitle>
+                <CardDescription className="text-xs">{t('settings.sections.gemini.description', 'Configure Gemini API Key and settings for StockFlow Copilot AI assistant')}</CardDescription>
+              </div>
             </div>
-          </div>
-          {openSections.gemini ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+            {openSections.gemini ? <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" /> : <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />}
+          </button>
         </CardHeader>
 
         {openSections.gemini && (
-          <CardContent className="pt-2 pb-6 border-t border-border/40 text-xs">
+          <CardContent id="settings-section-gemini" className="pt-2 pb-6 border-t border-border/40 text-xs">
             <GeminiApiKeyManager canUpdate={canUpdate} />
           </CardContent>
         )}
       </Card>
 
-      {/* SECTION 5: Storage Status */}
+      {/* SECTION 5: Storage & Notifications Status */}
       <Card className="rounded-xl bg-card border border-border shadow-xs overflow-hidden">
-        <CardHeader 
-          onClick={() => toggleSection('storage')}
-          className="cursor-pointer hover:bg-muted/40 transition-colors flex flex-row items-center justify-between py-4"
-        >
-          <div className="flex items-center gap-2.5">
-            <Database className="w-5 h-5 text-cyan-600" />
-            <div>
-              <CardTitle className="text-base font-bold">{t('settings.sections.storage.title', '5. Storage Status')}</CardTitle>
-              <CardDescription className="text-xs">{t('settings.sections.storage.description', 'Status of Object Storage and image asset policies')}</CardDescription>
+        <CardHeader className="p-0">
+          <button
+            type="button"
+            aria-expanded={openSections.storage}
+            aria-controls="settings-section-storage"
+            onClick={() => toggleSection('storage')}
+            className="w-full text-left px-6 py-4 cursor-pointer hover:bg-muted/40 transition-colors flex flex-row items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          >
+            <div className="flex items-center gap-2.5">
+              <Database className="w-5 h-5 text-cyan-600 shrink-0" aria-hidden="true" />
+              <div>
+                <CardTitle className="text-base font-bold">{t('settings.sections.storage.title', '5. Storage Status')}</CardTitle>
+                <CardDescription className="text-xs">{t('settings.sections.storage.description', 'Status of Object Storage and image asset policies')}</CardDescription>
+              </div>
             </div>
-          </div>
-          {openSections.storage ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+            {openSections.storage ? <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" /> : <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />}
+          </button>
         </CardHeader>
 
         {openSections.storage && (
-          <CardContent className="pt-2 pb-6 border-t border-border/40 text-xs">
+          <CardContent id="settings-section-storage" className="pt-2 pb-6 border-t border-border/40 text-xs">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div className="p-3 rounded-lg bg-muted/30 border border-border/50 space-y-1">
                 <span className="text-muted-foreground text-[11px] block">{t('settings.storage.provider', 'Provider')}</span>
-                <span className="font-bold text-sm text-foreground">{t('settings.storage.providerValue', 'Object Storage (S3 API)')}</span>
-              </div>
-
-              <div className="p-3 rounded-lg bg-muted/30 border border-border/50 space-y-1">
-                <span className="text-muted-foreground text-[11px] block">{t('settings.storage.bucketName', 'Bucket Name')}</span>
-                <span className="font-bold text-sm text-primary font-mono">stockflow-assets</span>
+                <span className="font-bold text-sm text-foreground">{t('settings.storage.r2ProviderValue', 'Cloudflare R2 (S3 Presigned URLs)')}</span>
               </div>
 
               <div className="p-3 rounded-lg bg-muted/30 border border-border/50 space-y-1">
                 <span className="text-muted-foreground text-[11px] block">{t('settings.storage.maxFileSize', 'Max File Size')}</span>
                 <span className="font-bold text-sm text-emerald-600 dark:text-emerald-400">{t('settings.storage.maxFileSizeValue', '5 MB (JPG / PNG / WebP)')}</span>
+              </div>
+
+              <div className="p-3 rounded-lg bg-muted/30 border border-border/50 space-y-1">
+                <span className="text-muted-foreground text-[11px] block">{t('settings.storage.emailDeliveryLabel', 'Email Delivery (SMTP)')}</span>
+                <span className="font-bold text-sm text-muted-foreground">{t('settings.storage.emailDecommissioned', 'Decommissioned (In-App Notifications Active)')}</span>
               </div>
             </div>
           </CardContent>
@@ -624,23 +682,27 @@ const Settings = () => {
 
       {/* SECTION 6: System Information */}
       <Card className="rounded-xl bg-card border border-border shadow-xs overflow-hidden">
-        <CardHeader 
-          onClick={() => toggleSection('system')}
-          className="cursor-pointer hover:bg-muted/40 transition-colors flex flex-row items-center justify-between py-4"
-        >
-          <div className="flex items-center gap-2.5">
-            <Server className="w-5 h-5 text-slate-600 dark:text-slate-300" />
-            <div>
-              <CardTitle className="text-base font-bold">{t('settings.sections.system.title', '6. System Information')}</CardTitle>
-              <CardDescription className="text-xs">{t('settings.sections.system.description', 'Summary of version metadata, environment, and database connectivity')}</CardDescription>
+        <CardHeader className="p-0">
+          <button
+            type="button"
+            aria-expanded={openSections.system}
+            aria-controls="settings-section-system"
+            onClick={() => toggleSection('system')}
+            className="w-full text-left px-6 py-4 cursor-pointer hover:bg-muted/40 transition-colors flex flex-row items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          >
+            <div className="flex items-center gap-2.5">
+              <Server className="w-5 h-5 text-slate-600 dark:text-slate-300 shrink-0" aria-hidden="true" />
+              <div>
+                <CardTitle className="text-base font-bold">{t('settings.sections.system.title', '6. System Information')}</CardTitle>
+                <CardDescription className="text-xs">{t('settings.sections.system.description', 'Summary of version metadata, environment, and database connectivity')}</CardDescription>
+              </div>
             </div>
-          </div>
-          {openSections.system ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+            {openSections.system ? <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" /> : <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />}
+          </button>
         </CardHeader>
 
-
         {openSections.system && (
-          <CardContent className="pt-2 pb-6 border-t border-border/40 text-xs space-y-4">
+          <CardContent id="settings-section-system" className="pt-2 pb-6 border-t border-border/40 text-xs space-y-4">
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 text-center">
               <div className="p-3 rounded-lg bg-muted/30 border border-border/50">
                 <span className="text-[10px] text-muted-foreground block">{t('settings.system.version', 'Version')}</span>
@@ -654,7 +716,11 @@ const Settings = () => {
 
               <div className="p-3 rounded-lg bg-muted/30 border border-border/50">
                 <span className="text-[10px] text-muted-foreground block">{t('settings.system.database', 'Database')}</span>
-                <span className="font-bold text-xs text-emerald-600 dark:text-emerald-400">{t('settings.system.connected', 'Connected')}</span>
+                <span className={`font-bold text-xs ${dbConnected ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}>
+                  {dbConnected
+                    ? t('settings.system.connected', 'Connected')
+                    : t('settings.system.disconnected', 'Unavailable')}
+                </span>
               </div>
 
               <div className="p-3 rounded-lg bg-muted/30 border border-border/50">
@@ -685,33 +751,38 @@ const Settings = () => {
       {/* SECTION 7: Maintenance Mode (SUPER Only) */}
       {isSuperAdmin && (
         <Card className={`rounded-xl bg-card border shadow-xs overflow-hidden ${maintenanceForm.enabled ? 'border-amber-500/50' : 'border-border'}`}>
-          <CardHeader
-            onClick={() => toggleSection('maintenance')}
-            className="cursor-pointer hover:bg-muted/40 transition-colors flex flex-row items-center justify-between py-4"
-          >
-            <div className="flex items-center gap-2.5">
-              <Wrench className={`w-5 h-5 ${maintenanceForm.enabled ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`} />
-              <div>
-                <div className="flex items-center gap-2">
-                  <CardTitle className="text-base font-bold">
-                    {t('settings.sections.maintenance.title', '7. Maintenance Mode (SUPER Only)')}
-                  </CardTitle>
-                  {maintenanceForm.enabled && (
-                    <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                      {t('settings.maintenance.activeBadge', 'ACTIVE')}
-                    </span>
-                  )}
+          <CardHeader className="p-0">
+            <button
+              type="button"
+              aria-expanded={openSections.maintenance}
+              aria-controls="settings-section-maintenance"
+              onClick={() => toggleSection('maintenance')}
+              className="w-full text-left px-6 py-4 cursor-pointer hover:bg-muted/40 transition-colors flex flex-row items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            >
+              <div className="flex items-center gap-2.5">
+                <Wrench className={`w-5 h-5 shrink-0 ${maintenanceForm.enabled ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`} aria-hidden="true" />
+                <div>
+                  <div className="flex items-center gap-2">
+                    <CardTitle className="text-base font-bold">
+                      {t('settings.sections.maintenance.title', '7. Maintenance Mode (SUPER Only)')}
+                    </CardTitle>
+                    {maintenanceForm.enabled && (
+                      <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                        {t('settings.maintenance.activeBadge', 'ACTIVE')}
+                      </span>
+                    )}
+                  </div>
+                  <CardDescription className="text-xs">
+                    {t('settings.sections.maintenance.description', 'Temporarily block regular users from accessing the system during maintenance')}
+                  </CardDescription>
                 </div>
-                <CardDescription className="text-xs">
-                  {t('settings.sections.maintenance.description', 'Temporarily block regular users from accessing the system during maintenance')}
-                </CardDescription>
               </div>
-            </div>
-            {openSections.maintenance ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+              {openSections.maintenance ? <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" /> : <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />}
+            </button>
           </CardHeader>
 
           {openSections.maintenance && (
-            <CardContent className="pt-4 pb-6 border-t border-border/40">
+            <CardContent id="settings-section-maintenance" className="pt-4 pb-6 border-t border-border/40">
               <form onSubmit={handleSaveMaintenanceSettings} className="space-y-4">
                 <div className="flex items-center justify-between gap-4 p-3.5 rounded-lg bg-muted/30 border border-border/60">
                   <div className="space-y-0.5">
@@ -753,7 +824,7 @@ const Settings = () => {
                     onChange={(e) => setMaintenanceForm(prev => ({ ...prev, message: e.target.value }))}
                     disabled={savingCategory === 'maintenance'}
                     placeholder={t('settings.maintenance.messagePlaceholder', 'e.g. Upgrading database and inventory services. Please try again later.')}
-                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                   />
                 </div>
 
@@ -787,6 +858,52 @@ const Settings = () => {
           )}
         </Card>
       )}
+
+      {/* Confirmation AlertDialog before enabling Maintenance Mode */}
+      <AlertDialog
+        open={confirmEnableMaintenance}
+        onOpenChange={(open) => {
+          if (!open && savingCategory !== 'maintenance') {
+            setConfirmEnableMaintenance(false);
+          }
+        }}
+      >
+        <AlertDialogContent
+          onEscapeKeyDown={(e) => {
+            if (savingCategory === 'maintenance') e.preventDefault();
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-base font-bold text-foreground">
+              <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0" aria-hidden="true" />
+              {t('settings.maintenance.confirmEnableTitle', 'Enable Maintenance Mode?')}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-xs text-muted-foreground leading-relaxed">
+              {t('settings.maintenance.confirmEnableDesc', 'All non-SUPER users will be immediately blocked from accessing StockFlow until Maintenance Mode is disabled.')}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              type="button"
+              disabled={savingCategory === 'maintenance'}
+              onClick={() => setConfirmEnableMaintenance(false)}
+              className="cursor-pointer"
+            >
+              {t('common.cancel', 'Cancel')}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              type="button"
+              disabled={savingCategory === 'maintenance'}
+              onClick={executeSaveMaintenanceSettings}
+              className="bg-amber-600 hover:bg-amber-700 text-white cursor-pointer"
+            >
+              {savingCategory === 'maintenance'
+                ? t('common.saving', 'Saving...')
+                : t('settings.maintenance.confirmEnableBtn', 'Enable Maintenance Mode')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

@@ -2,9 +2,7 @@ import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { AlertTriangle, RotateCcw } from 'lucide-react';
+import DataStateBanner from '@/components/data-display/DataStateBanner';
 import { useTranslation } from '@/i18n';
 import { extractItemSerials, formatSerialsInline } from '@/lib/stockInSerials';
 
@@ -62,6 +60,9 @@ const Reports = () => {
 
   const projectsRef = useRef(projects);
   projectsRef.current = projects;
+
+  const tRef = useRef(t);
+  tRef.current = t;
 
   const fetchFilterOptions = useCallback(async () => {
     try {
@@ -264,11 +265,11 @@ const Reports = () => {
     } catch (error) {
       console.error(error);
       setFetchError(true);
-      toast.error(t('reports.error.fetchFailed'));
+      toast.error(tRef.current('reports.error.fetchFailed'));
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, []);
 
   useEffect(() => {
     // On the balance tab the project_id effect below fires in the same commit
@@ -745,27 +746,13 @@ const Reports = () => {
       {activeTab === 'site_kits' ? (
         <ReportSiteKits projects={projects} />
       ) : fetchError && reportData.length === 0 ? (
-        <Card className="border border-dashed border-rose-300 dark:border-rose-900/60 shadow-xs">
-          <CardContent className="p-8 sm:p-12 text-center flex flex-col items-center justify-center space-y-3">
-            <div className="p-4 rounded-full bg-rose-500/10 ring-1 ring-rose-500/20 text-rose-600 dark:text-rose-400">
-              <AlertTriangle className="w-8 h-8 stroke-1.5" />
-            </div>
-            <h3 className="text-lg font-bold text-foreground tracking-tight">{t('reports.error.title')}</h3>
-            <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto">
-              {t('reports.error.description')}
-            </p>
-            <Button
-              onClick={fetchReportData}
-              disabled={loading}
-              variant="outline"
-              size="sm"
-              className="mt-2 rounded-xl text-xs font-semibold gap-1.5 border-border hover:bg-accent cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>{t('reports.error.retry')}</span>
-            </Button>
-          </CardContent>
-        </Card>
+        <DataStateBanner
+          state="error"
+          title={t('reports.error.title')}
+          description={t('reports.error.description')}
+          onRetry={() => fetchReportData()}
+          retryLabel={t('reports.error.retry')}
+        />
       ) : (
         <>
           {/* 2. Operational Summary KPI Grid */}
