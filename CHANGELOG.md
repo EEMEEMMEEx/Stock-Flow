@@ -1,5 +1,12 @@
 # Changelog
 
+## [2026-12-09 22:50] - v1.49.3
+- **Files Modified:** `.github/dependabot.yml`, `package.json`, `package-lock.json`, `CHANGELOG.md`
+- **Changes:**
+  - **Dependabot Grouping & Ignores (`.github/dependabot.yml`)**: เพิ่ม `groups` (`npm-minor-and-patch`, `eslint-tooling`, `actions-minor-and-patch`), ลด `open-pull-requests-limit` เหลือ `5`/`3` และตั้ง `ignore` major updates ของ `react`, `react-dom`, `@types/react`, `@types/react-dom` และ `eslint-plugin-react-hooks` เพื่อลด PR ค้างสะสม
+  - **Consolidated Dependency & Security Updates (`package.json`, `package-lock.json`)**: อัปเดต `react-hot-toast` (`2.6.1`), `tailwind-merge` (`3.7.3`), `framer-motion` (`13.5.1`), `eslint` (`10.16.0`), `globals` (`17.15.0`), `dotenv` (`18.0.10`) พร้อมรัน `npm audit fix` อัปเดต transitive security deps (ปิด PR Dependabot ที่ค้างทั้ง 11 รายการ)
+  - **Version Bump (`package.json`, `CHANGELOG.md`)**: ปรับเวอร์ชันจาก `v1.49.2` เป็น `v1.49.3` (PATCH)
+
 ## [2026-12-09 22:35] - v1.49.2
 - **Files Modified:** `src/components/copilot/StockFlowCopilotModal.jsx`, `package.json`, `CHANGELOG.md`
 - **Changes:**
