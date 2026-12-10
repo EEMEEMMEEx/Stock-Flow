@@ -132,7 +132,7 @@ const StockLocationBreakdownModal = ({
                             onSelectProject(b.project_id);
                             onClose();
                           }}
-                          className="h-7 px-2.5 rounded-lg text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white gap-1 shadow-2xs cursor-pointer"
+                          className="h-11 sm:h-7 px-2.5 rounded-lg text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white gap-1 shadow-2xs cursor-pointer"
                         >
                           <span>{t('common.select', 'Select')} {t('common.location', 'Location')}</span>
                           <ArrowRight className="w-3 h-3" />
@@ -151,7 +151,7 @@ const StockLocationBreakdownModal = ({
             type="button"
             variant="outline"
             onClick={onClose}
-            className="w-full sm:w-auto rounded-lg text-xs h-9 px-4 font-semibold"
+            className="w-full sm:w-auto rounded-lg text-xs h-11 sm:h-9 px-4 font-semibold"
           >
             {t('common.close', 'Close')}
           </Button>

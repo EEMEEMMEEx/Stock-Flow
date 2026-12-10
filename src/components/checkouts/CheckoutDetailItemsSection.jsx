@@ -431,7 +431,7 @@ export function CheckoutDetailItemsSection({
                       size="sm"
                       disabled={confirmingLogId === log.id}
                       onClick={() => onConfirmReturnLog?.(log)}
-                      className="rounded-lg h-8 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] gap-1.5 font-semibold shadow-2xs cursor-pointer"
+                      className="rounded-lg h-11 sm:h-8 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] gap-1.5 font-semibold shadow-2xs cursor-pointer"
                     >
                       {confirmingLogId === log.id ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />

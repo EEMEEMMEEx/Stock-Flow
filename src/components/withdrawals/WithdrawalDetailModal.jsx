@@ -389,7 +389,7 @@ const WithdrawalDetailModal = ({
                 variant="outline"
                 size="sm"
                 onClick={() => onDownloadPDF(order, orderDetails)}
-                className="rounded-lg text-xs font-semibold text-primary border-primary/20 hover:bg-primary/10 gap-1.5 cursor-pointer h-9 min-h-[44px] sm:min-h-[36px] px-3 sm:px-4 flex-1 sm:flex-initial focus-visible:ring-2 focus-visible:ring-primary"
+                className="rounded-lg text-xs font-semibold text-primary border-primary/20 hover:bg-primary/10 gap-1.5 cursor-pointer h-11 sm:h-9 min-h-[44px] sm:min-h-[36px] px-3 sm:px-4 flex-1 sm:flex-initial focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <FileText className="w-4 h-4 text-indigo-600" />
                 <span>{t('withdrawals.printDownloadPDF', 'Print / Download Issue Slip (PDF)')}</span>
@@ -400,7 +400,7 @@ const WithdrawalDetailModal = ({
                 variant="outline"
                 size="sm"
                 onClick={() => onDownloadDispatchPDF(order, orderDetails)}
-                className="rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground border-border hover:bg-accent gap-1.5 cursor-pointer h-9 min-h-[44px] sm:min-h-[36px] px-3 sm:px-4 flex-1 sm:flex-initial focus-visible:ring-2 focus-visible:ring-primary"
+                className="rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground border-border hover:bg-accent gap-1.5 cursor-pointer h-11 sm:h-9 min-h-[44px] sm:min-h-[36px] px-3 sm:px-4 flex-1 sm:flex-initial focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <Printer className="w-4 h-4 text-sky-600" />
                 <span>{t('withdrawals.printDispatchPdf', 'พิมพ์ใบนำส่งเบิกของ (PDF)')}</span>
@@ -417,7 +417,7 @@ const WithdrawalDetailModal = ({
                     variant="destructive"
                     size="sm"
                     disabled={isBusy}
-                    className="rounded-lg text-xs font-semibold cursor-pointer h-9 min-h-[44px] sm:min-h-0 px-4 disabled:opacity-50"
+                    className="rounded-lg text-xs font-semibold cursor-pointer h-11 sm:h-9 min-h-[44px] sm:min-h-0 px-4 disabled:opacity-50"
                     onClick={() => onOpenRejectModal(order)}
                   >
                     {t('withdrawals.rejectRequest', 'Reject Request')}
@@ -428,7 +428,7 @@ const WithdrawalDetailModal = ({
                     type="button"
                     size="sm"
                     disabled={isBusy}
-                    className="rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer h-9 min-h-[44px] sm:min-h-0 px-4 shadow-xs gap-1.5 disabled:opacity-50"
+                    className="rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer h-11 sm:h-9 min-h-[44px] sm:min-h-0 px-4 shadow-xs gap-1.5 disabled:opacity-50"
                     onClick={() => setConfirmAction('approve')}
                   >
                     {isBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
@@ -443,7 +443,7 @@ const WithdrawalDetailModal = ({
                 type="button"
                 size="sm"
                 disabled={isBusy}
-                className="rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer h-9 min-h-[44px] sm:min-h-0 px-4 shadow-xs gap-1.5 disabled:opacity-50"
+                className="rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer h-11 sm:h-9 min-h-[44px] sm:min-h-0 px-4 shadow-xs gap-1.5 disabled:opacity-50"
                 onClick={() => setConfirmAction('complete')}
               >
                 {isBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
@@ -457,7 +457,7 @@ const WithdrawalDetailModal = ({
                 variant="outline"
                 size="sm"
                 disabled={isBusy}
-                className="rounded-lg text-xs font-semibold text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 gap-1.5 cursor-pointer h-9 min-h-[44px] sm:min-h-0 px-4 disabled:opacity-50"
+                className="rounded-lg text-xs font-semibold text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 gap-1.5 cursor-pointer h-11 sm:h-9 min-h-[44px] sm:min-h-0 px-4 disabled:opacity-50"
                 onClick={() => onOpenRevertModal && onOpenRevertModal(
                   order,
                   isCompleted
@@ -488,7 +488,7 @@ const WithdrawalDetailModal = ({
                   variant="outline"
                   size="sm"
                   disabled={isBusy}
-                  className="rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 gap-1.5 cursor-pointer h-9 min-h-[44px] sm:min-h-0 px-4 disabled:opacity-50"
+                  className="rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 gap-1.5 cursor-pointer h-11 sm:h-9 min-h-[44px] sm:min-h-0 px-4 disabled:opacity-50"
                   onClick={() => {
                     onOpenCancelModal && onOpenCancelModal(order);
                     onClose();
@@ -506,7 +506,7 @@ const WithdrawalDetailModal = ({
               size="sm"
               disabled={isBusy}
               onClick={onClose}
-              className="rounded-lg text-xs h-9 min-h-[44px] sm:min-h-0 px-4 font-semibold disabled:opacity-50"
+              className="rounded-lg text-xs h-11 sm:h-9 min-h-[44px] sm:min-h-0 px-4 font-semibold disabled:opacity-50"
             >
               {t('common.close', 'Close')}
             </Button>

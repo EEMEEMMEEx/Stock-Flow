@@ -133,7 +133,7 @@ const AvatarUpload = ({ value, name = '', onChange, onRemove }) => {
             variant="outline"
             size="sm"
             onClick={() => fileInputRef.current?.click()}
-            className="h-8 px-3 rounded-lg text-xs font-medium flex items-center gap-1.5 text-primary cursor-pointer border border-border shadow-xs hover:bg-accent"
+            className="h-11 sm:h-8 px-3 rounded-lg text-xs font-medium flex items-center gap-1.5 text-primary cursor-pointer border border-border shadow-xs hover:bg-accent"
           >
             <Upload className="w-3.5 h-3.5" />
             {t('users.avatar.uploadPhoto', 'Upload Photo')}
@@ -145,7 +145,7 @@ const AvatarUpload = ({ value, name = '', onChange, onRemove }) => {
               variant="ghost"
               size="sm"
               onClick={handleRemove}
-              className="text-xs h-8 px-2.5 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50"
+              className="text-xs h-11 sm:h-8 px-2.5 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50"
             >
               <Trash2 className="w-3.5 h-3.5 mr-1" />
               {t('users.avatar.remove', 'Remove')}

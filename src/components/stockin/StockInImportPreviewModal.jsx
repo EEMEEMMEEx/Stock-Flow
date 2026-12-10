@@ -161,7 +161,7 @@ export const StockInImportPreviewModal = ({
                         aria-label={t('stockIn.csvImport.sheetLabel')}
                         value={activeSheet}
                         onChange={(e) => onChangeSheet?.(e.target.value)}
-                        className="h-7 px-2 rounded-md border border-border bg-background text-foreground text-xs font-medium cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary"
+                        className="h-7 px-2 rounded-md border border-border bg-background text-foreground text-base sm:text-xs font-medium cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary"
                       >
                         {sheetNames.map((name) => (
                           <option key={name} value={name}>
@@ -307,7 +307,7 @@ export const StockInImportPreviewModal = ({
                       aria-label={t('stockIn.csvImport.headerRowLabel')}
                       value={headerRowIndex}
                       onChange={(e) => onChangeHeaderRowIndex?.(Number(e.target.value))}
-                      className="h-8 px-2.5 rounded-lg border border-border bg-background text-foreground text-xs max-w-xs sm:max-w-md cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary"
+                      className="h-8 px-2.5 rounded-lg border border-border bg-background text-foreground text-base sm:text-xs max-w-xs sm:max-w-md cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary"
                     >
                       {headerRowOptions.map((opt) => (
                         <option key={opt.index} value={opt.index}>
@@ -345,7 +345,7 @@ export const StockInImportPreviewModal = ({
                               e.target.value === '' ? undefined : Number(e.target.value)
                             )
                           }
-                          className="h-8 px-2 rounded-md border border-border bg-background text-foreground text-xs cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary"
+                          className="h-8 px-2 rounded-md border border-border bg-background text-foreground text-base sm:text-xs cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary"
                         >
                           <option value="">{t('stockIn.csvImport.unmappedOption')}</option>
                           {detectedHeaders.map((col) => (
@@ -405,7 +405,7 @@ export const StockInImportPreviewModal = ({
                   placeholder={t('stockIn.csvImport.searchPreviewPlaceholder')}
                   value={previewSearch}
                   onChange={(e) => onChangePreviewSearch?.(e.target.value)}
-                  className="pl-8 h-8 text-xs rounded-lg"
+                  className="pl-8 h-8 text-base sm:text-xs rounded-lg"
                 />
               </div>
 
@@ -613,7 +613,7 @@ export const StockInImportPreviewModal = ({
                             variant="ghost"
                             size="icon"
                             onClick={() => onRemovePreviewItem?.(item.tempId)}
-                            className="h-8 w-8 min-h-[44px] min-w-[44px] sm:min-h-8 sm:min-w-8 text-muted-foreground hover:text-destructive rounded-lg cursor-pointer flex items-center justify-center mx-auto"
+                            className="h-11 sm:h-8 w-8 min-h-[44px] min-w-[44px] sm:min-h-8 sm:min-w-8 text-muted-foreground hover:text-destructive rounded-lg cursor-pointer flex items-center justify-center mx-auto"
                             aria-label={t('common.delete')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -633,7 +633,7 @@ export const StockInImportPreviewModal = ({
             type="button"
             variant="outline"
             disabled={isSubmitting}
-            className="rounded-lg h-9 px-4 text-xs font-semibold cursor-pointer disabled:opacity-50"
+            className="rounded-lg h-11 sm:h-9 px-4 text-xs font-semibold cursor-pointer disabled:opacity-50"
             onClick={() => handleDialogOpenChange(false)}
           >
             {t('common.cancel')}
@@ -645,7 +645,7 @@ export const StockInImportPreviewModal = ({
               variant="outline"
               disabled={isSubmitting || previewItems.length === 0}
               onClick={onApplyToForm}
-              className="rounded-lg h-9 px-4 text-xs font-semibold gap-1.5 border-border text-foreground hover:bg-muted cursor-pointer disabled:opacity-50"
+              className="rounded-lg h-11 sm:h-9 px-4 text-xs font-semibold gap-1.5 border-border text-foreground hover:bg-muted cursor-pointer disabled:opacity-50"
             >
               <span>{t('common.edit')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -655,7 +655,7 @@ export const StockInImportPreviewModal = ({
               type="button"
               disabled={isSubmitting || !previewProjectId || previewItems.length === 0 || missingRequiredMapping}
               onClick={onDirectSubmit}
-              className="rounded-lg h-9 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold gap-2 shadow-xs cursor-pointer disabled:opacity-50"
+              className="rounded-lg h-11 sm:h-9 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold gap-2 shadow-xs cursor-pointer disabled:opacity-50"
             >
               {isSubmitting ? (
                 <>

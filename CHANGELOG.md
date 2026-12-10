@@ -1,5 +1,19 @@
 # Changelog
 
+## [2026-12-10 01:00] - v1.50.1
+- **Files Modified:** `src/components/reactbits/ShinyText.jsx` (deleted), `public/images/logo3.svg` (deleted), `docs/status-pending-tasks.md`, `package.json`, `CHANGELOG.md`
+- **Changes:**
+  - **Dead Files Cleanup**: ลบไฟล์ที่ไม่ได้ใช้งานหลังผู้ใช้ยืนยัน (`src/components/reactbits/ShinyText.jsx`, `public/images/logo3.svg`)
+  - **Version Bump (`package.json`, `CHANGELOG.md`)**: ปรับเวอร์ชันจาก `v1.50.0` เป็น `v1.50.1` (PATCH)
+
+## [2026-12-10 00:45] - v1.50.0
+- **Files Modified:** `src/pages/Items.jsx`, `src/hooks/useItemsPage.js`, `src/components/items/ItemsKpiBar.jsx`, `src/components/items/ItemsFilterBar.jsx`, `src/components/items/ItemsTableView.jsx`, `src/lib/checkout-pdf-templates.jsx`, `src/lib/pdf-report-shared.jsx`, `src/lib/pdf-templates.jsx`, `src/lib/stockInReceiptPdf.jsx`, `vite.config.js`, `docs/production-polish-implementation-plan.md`, `docs/status-pending-tasks.md`, 31 UI-hygiene JSX files, `package.json`, `CHANGELOG.md`
+- **Changes:**
+  - **UI Hygiene & Mobile Ergonomics Gate (`0` violations)**: แก้ `input-ios-zoom` ทั้ง 6 จุด (`text-base sm:text-xs`) และ `button-mobile-height` ทั้ง 120 จุด (`h-11 sm:h-*`) ครอบคลุม 31 ไฟล์ ทำให้ `npm run check:ui-hygiene` ผ่าน 0 violations
+  - **Decompose `Items.jsx` (`1,872` → `205` LOC)**: แยก logic/state/fetch/handlers ออกเป็น `src/hooks/useItemsPage.js` และแยก UI sections เป็น `ItemsKpiBar.jsx`, `ItemsFilterBar.jsx`, `ItemsTableView.jsx`
+  - **Logo SVG & R2 Sync**: อัปเดต `/images/logo.png` → `/images/logo.svg` ใน PDF templates และ `vite.config.js`, ซิงก์ไฟล์ค้าง 8 รายการขึ้น R2 ผ่าน `npm run migrate:storage` สำเร็จ (0 failures), อัปเดต `docs/status-pending-tasks.md`
+  - **Version Bump (`package.json`, `CHANGELOG.md`)**: ปรับเวอร์ชันจาก `v1.49.4` เป็น `v1.50.0` (MINOR)
+
 ## [2026-12-10 00:15] - v1.49.4
 - **Files Modified:** `src/components/checkouts/CheckoutPosTerminal.jsx`, `src/components/reactbits/DecryptedText.jsx`, `src/components/scrap/scrapHelpers.jsx`, `src/components/ui/StatusBadge.jsx`, `src/lib/geminiCopilot.js`, `src/lib/imageCompression.js`, `src/lib/stockInSubmission.js`, `src/lib/supabase.js`, `src/pages/Items.jsx`, `src/pages/Withdrawals.jsx`, `package.json`, `CHANGELOG.md`
 - **Changes:**

@@ -412,7 +412,7 @@ const UserActionModal = ({
                 variant="ghost"
                 onClick={() => setStep(1)}
                 disabled={isBusy}
-                className="h-10 text-xs font-semibold cursor-pointer"
+                className="h-11 sm:h-10 text-xs font-semibold cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4 mr-1.5" aria-hidden="true" />
                 {t('common.back', 'Back')}
@@ -423,7 +423,7 @@ const UserActionModal = ({
                 variant="destructive"
                 onClick={handleDeleteAction}
                 disabled={!isConfirmMatched || isBusy}
-                className="h-10 px-5 rounded-lg font-semibold text-xs shadow-xs bg-red-600 hover:bg-red-700 disabled:opacity-50 cursor-pointer"
+                className="h-11 sm:h-10 px-5 rounded-lg font-semibold text-xs shadow-xs bg-red-600 hover:bg-red-700 disabled:opacity-50 cursor-pointer"
               >
                 {isDeleting ? (
                   <span className="flex items-center gap-2">
@@ -444,7 +444,7 @@ const UserActionModal = ({
               variant="ghost"
               disabled={isBusy}
               onClick={onClose}
-              className="h-9 px-4 rounded-lg text-xs font-semibold ml-auto w-full sm:w-auto cursor-pointer"
+              className="h-11 sm:h-9 px-4 rounded-lg text-xs font-semibold ml-auto w-full sm:w-auto cursor-pointer"
             >
               {t('common.cancel', 'Cancel')}
             </Button>

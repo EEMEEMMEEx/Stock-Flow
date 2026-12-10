@@ -290,7 +290,7 @@ const CheckoutReturnReviewModal = ({
                           size="sm"
                           disabled={Boolean(confirmingId) || !log.evidence_photo_url}
                           onClick={() => handleConfirmReturn(log.id)}
-                          className="h-8 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg gap-1.5 shrink-0 cursor-pointer"
+                          className="h-11 sm:h-8 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg gap-1.5 shrink-0 cursor-pointer"
                         >
                           {isConfirmingThis ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -346,7 +346,7 @@ const CheckoutReturnReviewModal = ({
                                     name,
                                   })
                                 }
-                                className="h-7 px-2.5 text-[11px] font-semibold rounded-md gap-1 cursor-pointer"
+                                className="h-11 sm:h-7 px-2.5 text-[11px] font-semibold rounded-md gap-1 cursor-pointer"
                               >
                                 <Eye className="w-3 h-3" />
                                 <span>{t('checkouts.viewReturnPhotoBtn')}</span>
@@ -383,7 +383,7 @@ const CheckoutReturnReviewModal = ({
               variant="outline"
               onClick={onClose}
               disabled={Boolean(confirmingId)}
-              className="rounded-lg h-9 px-4 text-xs font-semibold cursor-pointer"
+              className="rounded-lg h-11 sm:h-9 px-4 text-xs font-semibold cursor-pointer"
             >
               {t('common.cancel')}
             </Button>
@@ -393,7 +393,7 @@ const CheckoutReturnReviewModal = ({
                 type="button"
                 disabled={Boolean(confirmingId) || pendingLogs.some((l) => !l.evidence_photo_url)}
                 onClick={() => handleConfirmReturn(null)}
-                className="rounded-lg h-9 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold gap-1.5 shadow-xs cursor-pointer"
+                className="rounded-lg h-11 sm:h-9 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold gap-1.5 shadow-xs cursor-pointer"
               >
                 {confirmingId === 'all' ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

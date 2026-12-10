@@ -87,7 +87,7 @@ const CheckoutCancelModal = ({
               size="sm"
               onClick={onClose}
               disabled={isProcessing}
-              className="text-xs rounded-lg h-9"
+              className="text-xs rounded-lg h-11 sm:h-9"
             >
               {t('common.cancel', 'ยกเลิก')}
             </Button>
@@ -96,7 +96,7 @@ const CheckoutCancelModal = ({
               variant="destructive"
               size="sm"
               disabled={isProcessing || !reason.trim()}
-              className="text-xs rounded-lg h-9 gap-1.5 font-semibold"
+              className="text-xs rounded-lg h-11 sm:h-9 gap-1.5 font-semibold"
             >
               <Ban className="w-3.5 h-3.5" />
               <span>{isProcessing ? t('common.processing', 'กำลังดำเนินการ...') : t('checkouts.confirmCancelOrder', 'ยืนยันการยกเลิก')}</span>

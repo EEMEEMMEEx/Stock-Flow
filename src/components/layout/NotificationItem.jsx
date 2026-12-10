@@ -124,7 +124,7 @@ const NotificationItem = ({
                     size="sm"
                     disabled={isApproving}
                     onClick={(e) => onQuickApprove(e, notification)}
-                    className="h-7 px-2.5 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg flex items-center gap-1 shadow-xs"
+                    className="h-11 sm:h-7 px-2.5 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg flex items-center gap-1 shadow-xs"
                   >
                     {isApproving ? (
                       <RefreshCw className="w-3 h-3 animate-spin" aria-hidden="true" />
@@ -141,7 +141,7 @@ const NotificationItem = ({
                     variant="outline"
                     size="sm"
                     onClick={() => onOpen(notification)}
-                    className="h-7 px-2 text-[11px] font-medium rounded-lg text-muted-foreground hover:text-foreground"
+                    className="h-11 sm:h-7 px-2 text-[11px] font-medium rounded-lg text-muted-foreground hover:text-foreground"
                   >
                     {t('notifications.viewRequisition')}
                   </Button>
@@ -153,7 +153,7 @@ const NotificationItem = ({
                   type="button"
                   size="sm"
                   onClick={() => onOpen(notification)}
-                  className="h-7 px-2.5 text-[11px] font-semibold bg-sky-600 hover:bg-sky-700 text-white rounded-lg flex items-center gap-1 shadow-xs"
+                  className="h-11 sm:h-7 px-2.5 text-[11px] font-semibold bg-sky-600 hover:bg-sky-700 text-white rounded-lg flex items-center gap-1 shadow-xs"
                 >
                   <span>{t('notifications.goApprove')}</span>
                   <ArrowRight className="w-3 h-3" aria-hidden="true" />
@@ -165,7 +165,7 @@ const NotificationItem = ({
                   type="button"
                   size="sm"
                   onClick={() => onOpen(notification)}
-                  className="h-7 px-2.5 text-[11px] font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg flex items-center gap-1 shadow-xs"
+                  className="h-11 sm:h-7 px-2.5 text-[11px] font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg flex items-center gap-1 shadow-xs"
                 >
                   <span>{t('notifications.viewVoucher')}</span>
                   <ArrowRight className="w-3 h-3" aria-hidden="true" />
@@ -177,7 +177,7 @@ const NotificationItem = ({
                   type="button"
                   size="sm"
                   onClick={() => onOpen(notification)}
-                  className="h-7 px-2.5 text-[11px] font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg flex items-center gap-1 shadow-xs"
+                  className="h-11 sm:h-7 px-2.5 text-[11px] font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg flex items-center gap-1 shadow-xs"
                 >
                   <span>{t('notifications.viewCheckout')}</span>
                   <ArrowRight className="w-3 h-3" aria-hidden="true" />
@@ -189,7 +189,7 @@ const NotificationItem = ({
                   type="button"
                   size="sm"
                   onClick={() => onOpen(notification)}
-                  className="h-7 px-2.5 text-[11px] font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-lg flex items-center gap-1 shadow-xs"
+                  className="h-11 sm:h-7 px-2.5 text-[11px] font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-lg flex items-center gap-1 shadow-xs"
                 >
                   <RotateCcw className="w-3 h-3" aria-hidden="true" />
                   <span>{t('notifications.processReturn')}</span>
@@ -202,7 +202,7 @@ const NotificationItem = ({
                   variant="outline"
                   size="sm"
                   onClick={() => onOpen(notification)}
-                  className="h-7 px-2.5 text-[11px] font-medium flex items-center gap-1"
+                  className="h-11 sm:h-7 px-2.5 text-[11px] font-medium flex items-center gap-1"
                 >
                   <Package className="w-3 h-3 text-orange-500" aria-hidden="true" />
                   <span>{t('notifications.checkStock')}</span>

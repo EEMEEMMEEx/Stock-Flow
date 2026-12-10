@@ -552,7 +552,7 @@ const Profile = () => {
                 <Button
                   type="submit"
                   disabled={!isFormDirty || savingProfile || uploadingAvatar}
-                  className="w-full sm:w-auto h-10 sm:h-9 px-5 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="w-full sm:w-auto h-11 sm:h-10 sm:h-9 px-5 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {savingProfile || uploadingAvatar ? (
                     <>
@@ -685,7 +685,7 @@ const Profile = () => {
                 <Button
                   type="submit"
                   disabled={updatingPassword || !passwordValidation.isValid || !passwordsMatch}
-                  className="w-full sm:w-auto h-10 sm:h-9 px-5 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="w-full sm:w-auto h-11 sm:h-10 sm:h-9 px-5 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {updatingPassword ? (
                     <>

@@ -315,7 +315,7 @@ export const MaterialCheckoutPDF = ({ order, staffProfile }) => {
         {/* Executive Corporate Header */}
         <View style={styles.headerContainer}>
           <View style={styles.headerLeft}>
-            <Image src="/images/logo.png" style={styles.logo} />
+            <Image src="/images/logo.svg" style={styles.logo} />
             <View style={styles.companyDetails}>
               <Text style={styles.companyNameTh}>บริษัท ฟอร์ท คอร์ปอเรชั่น จำกัด (มหาชน)</Text>
               <Text style={styles.companyNameEn}>FORTH CORPORATION PUBLIC COMPANY LIMITED</Text>
@@ -525,7 +525,7 @@ export const MaterialReturnPDF = ({ order, returnLogs = [], staffProfile }) => {
         {/* Executive Corporate Header */}
         <View style={styles.headerContainer}>
           <View style={styles.headerLeft}>
-            <Image src="/images/logo.png" style={styles.logo} />
+            <Image src="/images/logo.svg" style={styles.logo} />
             <View style={styles.companyDetails}>
               <Text style={styles.companyNameTh}>บริษัท ฟอร์ท คอร์ปอเรชั่น จำกัด (มหาชน)</Text>
               <Text style={styles.companyNameEn}>FORTH CORPORATION PUBLIC COMPANY LIMITED</Text>

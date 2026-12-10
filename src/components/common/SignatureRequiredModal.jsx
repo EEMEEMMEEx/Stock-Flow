@@ -44,7 +44,7 @@ export const SignatureRequiredModal = ({ isOpen, onClose }) => {
             variant="outline"
             size="sm"
             onClick={onClose}
-            className="rounded-lg h-9 text-xs font-semibold"
+            className="rounded-lg h-11 sm:h-9 text-xs font-semibold"
           >
             {t('common.cancel', 'ยกเลิก')}
           </Button>
@@ -52,7 +52,7 @@ export const SignatureRequiredModal = ({ isOpen, onClose }) => {
             type="button"
             size="sm"
             onClick={handleNavigateToProfile}
-            className="rounded-lg h-9 px-4 text-xs font-semibold gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs cursor-pointer"
+            className="rounded-lg h-11 sm:h-9 px-4 text-xs font-semibold gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs cursor-pointer"
           >
             <span>{t('profile.goToSignatureTab', 'ไปที่หน้าสร้างลายเซ็น')}</span>
             <ArrowRight className="w-3.5 h-3.5" />

@@ -346,7 +346,7 @@ const CheckoutDetailModal = ({
               onClose();
               onOpenRevertModal(order, REVERT_KINDS.CHECKOUT_RETURN, log);
             }}
-            className="rounded-lg h-9 min-h-[44px] sm:min-h-0 text-[11px] gap-1 font-semibold text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 cursor-pointer"
+            className="rounded-lg h-11 sm:h-9 min-h-[44px] sm:min-h-0 text-[11px] gap-1 font-semibold text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 cursor-pointer"
             title={t('superRevert.revertReturnBtn')}
           >
             <RotateCcw className="w-3 h-3" aria-hidden="true" />
@@ -366,7 +366,7 @@ const CheckoutDetailModal = ({
               onClose();
               onOpenRevertModal(order, REVERT_KINDS.CHECKOUT_REPAIR, log);
             }}
-            className="rounded-lg h-9 min-h-[44px] sm:min-h-0 text-[11px] gap-1 font-semibold text-sky-700 dark:text-sky-300 border-sky-300 dark:border-sky-800 hover:bg-sky-50 dark:hover:bg-sky-950/40 cursor-pointer"
+            className="rounded-lg h-11 sm:h-9 min-h-[44px] sm:min-h-0 text-[11px] gap-1 font-semibold text-sky-700 dark:text-sky-300 border-sky-300 dark:border-sky-800 hover:bg-sky-50 dark:hover:bg-sky-950/40 cursor-pointer"
             title={t('superRevert.revertRepairBtn', 'ย้อนผลการซ่อม')}
           >
             <Wrench className="w-3 h-3" aria-hidden="true" />
@@ -382,7 +382,7 @@ const CheckoutDetailModal = ({
               onClose();
               onOpenRevertModal(order, REVERT_KINDS.CAIM_STOCK_IN, log);
             }}
-            className="rounded-lg h-9 min-h-[44px] sm:min-h-0 text-[11px] gap-1 font-semibold text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+            className="rounded-lg h-11 sm:h-9 min-h-[44px] sm:min-h-0 text-[11px] gap-1 font-semibold text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
             title={t('superRevert.revertCaimStockInBtn', 'ย้อนการรับเข้า CAIM')}
           >
             <RotateCcw className="w-3 h-3" aria-hidden="true" />
@@ -745,7 +745,7 @@ const CheckoutDetailModal = ({
                       onClose();
                       onOpenExtendModal(order);
                     }}
-                    className="rounded-lg h-9 border-amber-500/30 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10 text-xs gap-1.5 font-semibold shadow-2xs cursor-pointer"
+                    className="rounded-lg h-11 sm:h-9 border-amber-500/30 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10 text-xs gap-1.5 font-semibold shadow-2xs cursor-pointer"
                   >
                     <CalendarClock className="w-3.5 h-3.5" />
                     <span>{t('checkouts.extendDueDate')}</span>
@@ -767,7 +767,7 @@ const CheckoutDetailModal = ({
                       onClose();
                       onOpenReturnModal(order);
                     }}
-                    className="rounded-lg h-9 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5 font-semibold shadow-xs cursor-pointer"
+                    className="rounded-lg h-11 sm:h-9 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5 font-semibold shadow-xs cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>{t('checkouts.returnEquipment')}</span>
@@ -787,7 +787,7 @@ const CheckoutDetailModal = ({
                       onClose();
                       onOpenRevertModal(order, REVERT_KINDS.CHECKOUT_APPROVAL);
                     }}
-                    className="rounded-lg h-9 min-h-[44px] sm:min-h-0 text-xs gap-1.5 font-semibold text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 shadow-2xs cursor-pointer px-4"
+                    className="rounded-lg h-11 sm:h-9 min-h-[44px] sm:min-h-0 text-xs gap-1.5 font-semibold text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 shadow-2xs cursor-pointer px-4"
                     title={t('superRevert.revertCheckoutApprovalBtn')}
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
@@ -804,7 +804,7 @@ const CheckoutDetailModal = ({
                     onClose();
                     onOpenRevertModal(order, REVERT_KINDS.CHECKOUT_REJECTION);
                   }}
-                  className="rounded-lg h-9 min-h-[44px] sm:min-h-0 text-xs gap-1.5 font-semibold text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 shadow-2xs cursor-pointer px-4"
+                  className="rounded-lg h-11 sm:h-9 min-h-[44px] sm:min-h-0 text-xs gap-1.5 font-semibold text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 shadow-2xs cursor-pointer px-4"
                   title={t('superRevert.revertRejectionBtn')}
                 >
                   <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
@@ -824,7 +824,7 @@ const CheckoutDetailModal = ({
                       onClose();
                       onOpenRevertModal(order, REVERT_KINDS.CHECKOUT_RETURNS);
                     }}
-                    className="rounded-lg h-9 min-h-[44px] sm:min-h-0 text-xs gap-1.5 font-semibold text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 shadow-2xs cursor-pointer px-4"
+                    className="rounded-lg h-11 sm:h-9 min-h-[44px] sm:min-h-0 text-xs gap-1.5 font-semibold text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 shadow-2xs cursor-pointer px-4"
                     title={t('superRevert.revertAllReturnsBtn', 'ย้อนการรับคืนทั้งหมด')}
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
@@ -841,7 +841,7 @@ const CheckoutDetailModal = ({
                     onClose();
                     onOpenCancelModal(order);
                   }}
-                  className="rounded-lg h-9 text-xs gap-1.5 font-semibold text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 shadow-2xs cursor-pointer px-4"
+                  className="rounded-lg h-11 sm:h-9 text-xs gap-1.5 font-semibold text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 shadow-2xs cursor-pointer px-4"
                   title={t('checkouts.cancelOrder', 'ยกเลิกรายการ (SUPER)')}
                 >
                   <Ban className="w-3.5 h-3.5 text-rose-600" />
@@ -854,7 +854,7 @@ const CheckoutDetailModal = ({
                 variant="ghost"
                 size="sm"
                 onClick={onClose}
-                className="rounded-lg h-9 text-xs font-semibold"
+                className="rounded-lg h-11 sm:h-9 text-xs font-semibold"
               >
                 {t('common.close')}
               </Button>

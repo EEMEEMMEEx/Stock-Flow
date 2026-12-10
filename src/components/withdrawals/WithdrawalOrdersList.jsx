@@ -321,7 +321,7 @@ const WithdrawalOrdersList = ({
             variant={statusFilter === 'all' ? 'default' : 'outline'}
             size="sm"
             onClick={() => setStatusFilter('all')}
-            className={`h-9 sm:h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+            className={`h-11 sm:h-9 sm:h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 ${
               statusFilter === 'all'
                 ? 'bg-slate-900 text-slate-50 dark:bg-slate-50 dark:text-slate-900'
                 : 'border-border text-muted-foreground hover:bg-accent'
@@ -335,7 +335,7 @@ const WithdrawalOrdersList = ({
             variant={statusFilter === 'pending' ? 'default' : 'outline'}
             size="sm"
             onClick={() => setStatusFilter('pending')}
-            className={`h-9 sm:h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+            className={`h-11 sm:h-9 sm:h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 ${
               statusFilter === 'pending'
                 ? 'bg-amber-600 text-white shadow-xs'
                 : 'border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted'
@@ -349,7 +349,7 @@ const WithdrawalOrdersList = ({
             variant={statusFilter === 'approved' ? 'default' : 'outline'}
             size="sm"
             onClick={() => setStatusFilter('approved')}
-            className={`h-9 sm:h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+            className={`h-11 sm:h-9 sm:h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 ${
               statusFilter === 'approved'
                 ? 'bg-blue-600 text-white shadow-xs'
                 : 'border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted'
@@ -363,7 +363,7 @@ const WithdrawalOrdersList = ({
             variant={statusFilter === 'completed' ? 'default' : 'outline'}
             size="sm"
             onClick={() => setStatusFilter('completed')}
-            className={`h-9 sm:h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+            className={`h-11 sm:h-9 sm:h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 ${
               statusFilter === 'completed'
                 ? 'bg-emerald-600 text-white shadow-xs'
                 : 'border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted'
@@ -377,7 +377,7 @@ const WithdrawalOrdersList = ({
             variant={statusFilter === 'rejected' ? 'default' : 'outline'}
             size="sm"
             onClick={() => setStatusFilter('rejected')}
-            className={`h-9 sm:h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+            className={`h-11 sm:h-9 sm:h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 ${
               statusFilter === 'rejected'
                 ? 'bg-red-600 text-white shadow-xs'
                 : 'border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted'
@@ -391,7 +391,7 @@ const WithdrawalOrdersList = ({
             variant={statusFilter === 'cancelled' ? 'default' : 'outline'}
             size="sm"
             onClick={() => setStatusFilter('cancelled')}
-            className={`h-9 sm:h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+            className={`h-11 sm:h-9 sm:h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 ${
               statusFilter === 'cancelled'
                 ? 'bg-slate-700 text-white shadow-xs'
                 : 'border-slate-500/30 text-slate-700 dark:text-slate-300 hover:bg-slate-500/10'
@@ -409,7 +409,7 @@ const WithdrawalOrdersList = ({
                 setSearch('');
                 setStatusFilter('all');
               }}
-              className="h-9 sm:h-8 px-2 text-xs font-semibold text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg shrink-0 gap-1 cursor-pointer"
+              className="h-11 sm:h-9 sm:h-8 px-2 text-xs font-semibold text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg shrink-0 gap-1 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> {t('common.reset', 'Reset')}
             </Button>
@@ -726,7 +726,7 @@ const WithdrawalOrdersList = ({
                               variant="outline"
                               size="xs"
                               onClick={() => onViewOrderDetails(order)}
-                              className="h-8 px-2.5 rounded-lg text-xs font-semibold gap-1 hover:bg-accent cursor-pointer"
+                              className="h-11 sm:h-8 px-2.5 rounded-lg text-xs font-semibold gap-1 hover:bg-accent cursor-pointer"
                               title={t('common.viewDetails', 'View request details')}
                             >
                               <Eye className="w-3.5 h-3.5" aria-hidden="true" />
@@ -738,7 +738,7 @@ const WithdrawalOrdersList = ({
                                 type="button"
                                 size="xs"
                                 disabled={isRowBusy}
-                                className="h-8 px-2.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-2xs gap-1 disabled:opacity-50"
+                                className="h-11 sm:h-8 px-2.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-2xs gap-1 disabled:opacity-50"
                                 onClick={() => setConfirmAction({ type: 'approve', order })}
                               >
                                 {isRowBusy && (
@@ -753,7 +753,7 @@ const WithdrawalOrdersList = ({
                                 type="button"
                                 size="xs"
                                 disabled={isRowBusy}
-                                className="h-8 px-2.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer shadow-2xs gap-1 disabled:opacity-50"
+                                className="h-11 sm:h-8 px-2.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer shadow-2xs gap-1 disabled:opacity-50"
                                 onClick={() => setConfirmAction({ type: 'complete', order })}
                               >
                                 {isRowBusy && (

@@ -150,7 +150,7 @@ export default defineConfig(({ mode }) => {
               }
             },
             {
-              urlPattern: /\/images\/logo\.png$/i,
+              urlPattern: /\/images\/logo\.(?:png|svg)$/i,
               handler: 'CacheFirst',
               options: {
                 cacheName: 'stockflow-pdf-assets',

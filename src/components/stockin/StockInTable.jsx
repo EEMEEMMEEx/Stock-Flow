@@ -289,7 +289,7 @@ export const StockInTable = ({
                             size="sm"
                             onClick={() => onEditDraft(order)}
                             aria-label={t('stockIn.workflow.editDraft')}
-                            className="h-8 min-h-[44px] sm:min-h-8 px-2.5 rounded-lg border-amber-500/40 text-amber-700 dark:text-amber-300 hover:bg-amber-500/10 gap-1.5 text-xs font-medium cursor-pointer"
+                            className="h-11 sm:h-8 min-h-[44px] sm:min-h-8 px-2.5 rounded-lg border-amber-500/40 text-amber-700 dark:text-amber-300 hover:bg-amber-500/10 gap-1.5 text-xs font-medium cursor-pointer"
                           >
                             <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>{t('stockIn.workflow.editDraft')}</span>
@@ -303,7 +303,7 @@ export const StockInTable = ({
                           onClick={() => onPrintPdf?.(order)}
                           aria-label={t('stockIn.workflow.printPdf')}
                           title={t('stockIn.workflow.printPdf')}
-                          className="h-8 w-8 min-h-[44px] min-w-[44px] sm:min-h-8 sm:min-w-8 rounded-lg border-border hover:bg-accent cursor-pointer"
+                          className="h-11 sm:h-8 w-8 min-h-[44px] min-w-[44px] sm:min-h-8 sm:min-w-8 rounded-lg border-border hover:bg-accent cursor-pointer"
                         >
                           <Printer className="w-3.5 h-3.5" aria-hidden="true" />
                         </Button>
@@ -339,7 +339,7 @@ export const StockInTable = ({
             <Button
               variant="outline"
               size="icon"
-              className="h-8 w-8 min-h-[44px] min-w-[44px] sm:min-h-8 sm:min-w-8 rounded-lg border-border text-foreground hover:bg-accent disabled:opacity-30 cursor-pointer shadow-xs flex items-center justify-center"
+              className="h-11 sm:h-8 w-8 min-h-[44px] min-w-[44px] sm:min-h-8 sm:min-w-8 rounded-lg border-border text-foreground hover:bg-accent disabled:opacity-30 cursor-pointer shadow-xs flex items-center justify-center"
               onClick={() => onPageChange?.(Math.max(1, currentPage - 1))}
               disabled={currentPage <= 1 || loading}
               aria-label={t('common.previous', 'ก่อนหน้า')}
@@ -359,7 +359,7 @@ export const StockInTable = ({
             <Button
               variant="outline"
               size="icon"
-              className="h-8 w-8 min-h-[44px] min-w-[44px] sm:min-h-8 sm:min-w-8 rounded-lg border-border text-foreground hover:bg-accent disabled:opacity-30 cursor-pointer shadow-xs flex items-center justify-center"
+              className="h-11 sm:h-8 w-8 min-h-[44px] min-w-[44px] sm:min-h-8 sm:min-w-8 rounded-lg border-border text-foreground hover:bg-accent disabled:opacity-30 cursor-pointer shadow-xs flex items-center justify-center"
               onClick={() => onPageChange?.(Math.min(totalPages, currentPage + 1))}
               disabled={currentPage >= totalPages || loading}
               aria-label={t('common.next', 'ถัดไป')}

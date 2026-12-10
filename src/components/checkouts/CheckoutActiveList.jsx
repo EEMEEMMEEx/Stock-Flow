@@ -416,7 +416,7 @@ const CheckoutActiveList = ({
                         variant="outline"
                         size="sm"
                         onClick={() => onOpenDetailModal(order)}
-                        className="rounded-lg h-9 text-xs gap-1.5 font-semibold shadow-2xs cursor-pointer"
+                        className="rounded-lg h-11 sm:h-9 text-xs gap-1.5 font-semibold shadow-2xs cursor-pointer"
                         title={t('common.viewDetails')}
                       >
                         <Eye className="w-3.5 h-3.5" />
@@ -429,7 +429,7 @@ const CheckoutActiveList = ({
                           size="sm"
                           disabled={generatingPdf}
                           onClick={() => handleDownloadDispatchPDF(order)}
-                          className="rounded-lg h-9 text-xs gap-1.5 font-semibold text-sky-700 dark:text-sky-400 border-sky-500/30 hover:bg-sky-500/10 shadow-2xs cursor-pointer"
+                          className="rounded-lg h-11 sm:h-9 text-xs gap-1.5 font-semibold text-sky-700 dark:text-sky-400 border-sky-500/30 hover:bg-sky-500/10 shadow-2xs cursor-pointer"
                           title={t('checkouts.printDispatchPdf', 'พิมพ์ใบนำส่งเบิกของ (PDF)')}
                         >
                           <FileSpreadsheet className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
@@ -448,7 +448,7 @@ const CheckoutActiveList = ({
                             variant="outline"
                             size="sm"
                             onClick={() => onOpenExtendModal(order)}
-                            className="rounded-lg h-9 text-xs gap-1.5 font-semibold border-amber-500/30 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10 shadow-2xs cursor-pointer"
+                            className="rounded-lg h-11 sm:h-9 text-xs gap-1.5 font-semibold border-amber-500/30 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10 shadow-2xs cursor-pointer"
                             title={t('checkouts.extendLoan')}
                           >
                             <CalendarClock className="w-3.5 h-3.5" />
@@ -462,7 +462,7 @@ const CheckoutActiveList = ({
                           variant="outline"
                           size="sm"
                           onClick={() => onOpenRevertModal(order, REVERT_KINDS.CHECKOUT_APPROVAL)}
-                          className="rounded-lg h-9 min-h-[44px] sm:min-h-0 text-xs gap-1.5 font-semibold text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 shadow-2xs cursor-pointer"
+                          className="rounded-lg h-11 sm:h-9 min-h-[44px] sm:min-h-0 text-xs gap-1.5 font-semibold text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 shadow-2xs cursor-pointer"
                           title={t('superRevert.revertCheckoutApprovalBtn')}
                         >
                           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
@@ -474,7 +474,7 @@ const CheckoutActiveList = ({
                         <Button
                           size="sm"
                           onClick={() => onOpenReturnReviewModal(order)}
-                          className="rounded-lg h-9 px-3.5 bg-amber-600 hover:bg-amber-700 text-white text-xs gap-1.5 font-semibold shadow-xs cursor-pointer"
+                          className="rounded-lg h-11 sm:h-9 px-3.5 bg-amber-600 hover:bg-amber-700 text-white text-xs gap-1.5 font-semibold shadow-xs cursor-pointer"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>{t('checkouts.reviewReturnBtn')} ({order.pendingReturnCount})</span>
@@ -485,7 +485,7 @@ const CheckoutActiveList = ({
                         <Button
                           size="sm"
                           onClick={() => onOpenReturnModal(order)}
-                          className="rounded-lg h-9 px-3.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5 font-semibold shadow-xs cursor-pointer"
+                          className="rounded-lg h-11 sm:h-9 px-3.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5 font-semibold shadow-xs cursor-pointer"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
                           <span>{t('checkouts.returnEquipment')}</span>
