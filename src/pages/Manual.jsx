@@ -397,7 +397,7 @@ const Manual = () => {
               variant="outline"
               size="sm"
               onClick={() => { setSearchQuery(''); setActiveRoleFilter('all'); }}
-              className="text-xs h-8 px-3 rounded-lg mt-2 cursor-pointer"
+              className="text-xs h-11 sm:h-8 px-3 rounded-lg mt-2 cursor-pointer"
             >
               {t('manual.showAllDocs')}
             </Button>

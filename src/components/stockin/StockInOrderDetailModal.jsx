@@ -372,7 +372,7 @@ export const StockInOrderDetailModal = ({
                   value={rejectReason}
                   onChange={(e) => setRejectReason(e.target.value)}
                   placeholder={t('stockIn.workflow.rejectReasonPlaceholder')}
-                  className="h-9 text-xs flex-1 rounded-lg"
+                  className="h-9 text-base sm:text-xs flex-1 rounded-lg"
                 />
                 <div className="flex gap-2">
                   <Button
@@ -380,7 +380,7 @@ export const StockInOrderDetailModal = ({
                     size="sm"
                     variant="outline"
                     onClick={() => setShowRejectBox(false)}
-                    className="h-9 text-xs cursor-pointer"
+                    className="h-11 sm:h-9 text-xs cursor-pointer"
                   >
                     {t('common.cancel')}
                   </Button>
@@ -389,7 +389,7 @@ export const StockInOrderDetailModal = ({
                     size="sm"
                     disabled={workflowBusy}
                     onClick={handleConfirmReject}
-                    className="h-9 text-xs bg-rose-600 hover:bg-rose-700 text-white cursor-pointer"
+                    className="h-11 sm:h-9 text-xs bg-rose-600 hover:bg-rose-700 text-white cursor-pointer"
                   >
                     {t('stockIn.workflow.confirmReject')}
                   </Button>
@@ -406,7 +406,7 @@ export const StockInOrderDetailModal = ({
               variant="outline"
               disabled={isPrintingPdf}
               onClick={() => onPrintPdf?.(selectedOrder, orderDetails)}
-              className="rounded-lg h-9 px-3 text-xs font-semibold gap-1.5 cursor-pointer"
+              className="rounded-lg h-11 sm:h-9 px-3 text-xs font-semibold gap-1.5 cursor-pointer"
             >
               {isPrintingPdf ? (
                 <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -422,7 +422,7 @@ export const StockInOrderDetailModal = ({
                 variant="outline"
                 disabled={workflowBusy}
                 onClick={() => onEditDraft(selectedOrder, orderDetails)}
-                className="rounded-lg h-9 px-3 text-xs font-semibold gap-1.5 border-primary/40 text-primary hover:bg-primary/10 cursor-pointer"
+                className="rounded-lg h-11 sm:h-9 px-3 text-xs font-semibold gap-1.5 border-primary/40 text-primary hover:bg-primary/10 cursor-pointer"
               >
                 <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{t('stockIn.workflow.editDraft')}</span>
@@ -435,7 +435,7 @@ export const StockInOrderDetailModal = ({
                 variant="outline"
                 disabled={workflowBusy}
                 onClick={() => onSubmitDraftForApproval?.(selectedOrder.id)}
-                className="rounded-lg h-9 px-3 text-xs font-semibold gap-1.5 border-amber-500/40 text-amber-700 dark:text-amber-300 hover:bg-amber-500/10 cursor-pointer"
+                className="rounded-lg h-11 sm:h-9 px-3 text-xs font-semibold gap-1.5 border-amber-500/40 text-amber-700 dark:text-amber-300 hover:bg-amber-500/10 cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>{t('stockIn.workflow.submitForApproval')}</span>
@@ -448,7 +448,7 @@ export const StockInOrderDetailModal = ({
                 variant="outline"
                 disabled={workflowBusy}
                 onClick={() => setShowRejectBox(true)}
-                className="rounded-lg h-9 px-3 text-xs font-semibold gap-1.5 border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-500/10 cursor-pointer"
+                className="rounded-lg h-11 sm:h-9 px-3 text-xs font-semibold gap-1.5 border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-500/10 cursor-pointer"
               >
                 <XCircle className="w-3.5 h-3.5" />
                 <span>{t('stockIn.workflow.rejectOrder')}</span>
@@ -460,7 +460,7 @@ export const StockInOrderDetailModal = ({
                 type="button"
                 disabled={workflowBusy}
                 onClick={() => onApproveOrder?.(selectedOrder.id)}
-                className="rounded-lg h-9 px-4 text-xs font-semibold gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                className="rounded-lg h-11 sm:h-9 px-4 text-xs font-semibold gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
               >
                 {workflowBusy ? (
                   <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -477,7 +477,7 @@ export const StockInOrderDetailModal = ({
             variant="outline"
             disabled={isBusy}
             onClick={handleClose}
-            className="rounded-lg h-9 px-4 text-xs font-semibold cursor-pointer disabled:opacity-50"
+            className="rounded-lg h-11 sm:h-9 px-4 text-xs font-semibold cursor-pointer disabled:opacity-50"
           >
             {t('common.close')}
           </Button>

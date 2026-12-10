@@ -614,7 +614,7 @@ const Checkouts = () => {
             size="sm"
             onClick={fetchCheckoutData}
             disabled={loading}
-            className="rounded-lg h-9 px-3 gap-1.5 border-input hover:bg-accent text-xs font-semibold cursor-pointer shadow-2xs"
+            className="rounded-lg h-11 sm:h-9 px-3 gap-1.5 border-input hover:bg-accent text-xs font-semibold cursor-pointer shadow-2xs"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>{loading ? t('common.loading') : t('common.refresh')}</span>
@@ -624,7 +624,7 @@ const Checkouts = () => {
             <Button
               size="sm"
               onClick={() => setActiveTab('pos')}
-              className="rounded-lg h-9 px-4 bg-primary hover:bg-primary/90 text-primary-foreground text-xs gap-1.5 font-semibold cursor-pointer shadow-xs transition-colors"
+              className="rounded-lg h-11 sm:h-9 px-4 bg-primary hover:bg-primary/90 text-primary-foreground text-xs gap-1.5 font-semibold cursor-pointer shadow-xs transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span>{t('checkouts.newCheckout')}</span>

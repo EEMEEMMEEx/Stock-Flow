@@ -404,7 +404,7 @@ const Dashboard = () => {
           size="sm"
           onClick={() => fetchDashboardData(false)}
           disabled={refreshing}
-          className="rounded-lg h-9 px-3 gap-2 text-xs font-medium border-border hover:bg-accent cursor-pointer shadow-xs"
+          className="rounded-lg h-11 sm:h-9 px-3 gap-2 text-xs font-medium border-border hover:bg-accent cursor-pointer shadow-xs"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-emerald-600' : ''}`} aria-hidden="true" />
           <span>{refreshing ? t('dashboard.syncingData', 'Syncing...') : t('dashboard.refreshData', 'Refresh Data')}</span>

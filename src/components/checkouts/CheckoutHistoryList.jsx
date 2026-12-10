@@ -281,7 +281,7 @@ const CheckoutHistoryList = ({
                 variant="ghost"
                 size="sm"
                 onClick={handleClearFilters}
-                className="h-8 px-2 text-[11px] text-muted-foreground hover:text-rose-600 dark:hover:text-rose-400 gap-1 cursor-pointer shrink-0 ml-auto min-h-[32px]"
+                className="h-11 sm:h-8 px-2 text-[11px] text-muted-foreground hover:text-rose-600 dark:hover:text-rose-400 gap-1 cursor-pointer shrink-0 ml-auto min-h-[32px]"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>{t('checkouts.clearFiltersBtn', 'ล้างตัวกรอง')}</span>

@@ -480,7 +480,7 @@ const NotificationBell = () => {
                   title={t('notifications.push.disableAriaLabel')}
                   aria-label={t('notifications.push.disableAriaLabel')}
                   onClick={() => void handleDisablePush()}
-                  className="h-8 w-8 rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 hover:text-destructive cursor-pointer"
+                  className="h-11 sm:h-8 w-8 rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 hover:text-destructive cursor-pointer"
                 >
                   {pushAction === 'disable' ? (
                     <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -496,7 +496,7 @@ const NotificationBell = () => {
                   size="sm"
                   type="button"
                   onClick={() => void markAllAsRead()}
-                  className="h-8 rounded-lg px-2 text-xs text-primary hover:bg-primary/10 font-semibold flex items-center gap-1"
+                  className="h-11 sm:h-8 rounded-lg px-2 text-xs text-primary hover:bg-primary/10 font-semibold flex items-center gap-1"
                 >
                   <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t('notifications.markAllAsRead')}</span>
@@ -589,7 +589,7 @@ const NotificationBell = () => {
                       disabled={Boolean(pushAction)}
                       aria-label={t('notifications.push.enableAriaLabel')}
                       onClick={() => void handleEnablePush()}
-                      className="h-7 px-2.5 text-[11px] cursor-pointer"
+                      className="h-11 sm:h-7 px-2.5 text-[11px] cursor-pointer"
                     >
                       {pushAction === 'enable' ? (
                         <RefreshCw className="h-3 w-3 animate-spin" aria-hidden="true" />
@@ -626,7 +626,7 @@ const NotificationBell = () => {
                       variant="outline"
                       size="sm"
                       onClick={() => void reload()}
-                      className="h-8 text-xs"
+                      className="h-11 sm:h-8 text-xs"
                     >
                       <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> {t('notifications.tryAgain')}
                     </Button>

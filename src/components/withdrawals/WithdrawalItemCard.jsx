@@ -194,7 +194,7 @@ const WithdrawalItemCard = React.memo(({
               size="icon"
               aria-label={`- ${item.name}`}
               onClick={() => onUpdateQuantity(cartLineKey, -1)}
-              className="h-9 w-9 min-h-[36px] min-w-[36px] sm:h-7 sm:w-7 sm:min-h-0 sm:min-w-0 rounded-md hover:bg-background text-foreground shrink-0 cursor-pointer flex items-center justify-center"
+              className="h-11 sm:h-9 w-9 min-h-[36px] min-w-[36px] sm:h-7 sm:w-7 sm:min-h-0 sm:min-w-0 rounded-md hover:bg-background text-foreground shrink-0 cursor-pointer flex items-center justify-center"
             >
               <Minus className="w-3.5 h-3.5" aria-hidden="true" />
             </Button>
@@ -210,7 +210,7 @@ const WithdrawalItemCard = React.memo(({
               aria-label={`+ ${item.name}`}
               disabled={activeQuantity >= activeLineAvailable}
               onClick={() => onUpdateQuantity(cartLineKey, 1)}
-              className="h-9 w-9 min-h-[36px] min-w-[36px] sm:h-7 sm:w-7 sm:min-h-0 sm:min-w-0 rounded-md hover:bg-background text-foreground shrink-0 disabled:opacity-30 cursor-pointer flex items-center justify-center"
+              className="h-11 sm:h-9 w-9 min-h-[36px] min-w-[36px] sm:h-7 sm:w-7 sm:min-h-0 sm:min-w-0 rounded-md hover:bg-background text-foreground shrink-0 disabled:opacity-30 cursor-pointer flex items-center justify-center"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             </Button>
@@ -226,7 +226,7 @@ const WithdrawalItemCard = React.memo(({
                 onAddToCart(item);
               }
             }}
-            className={`w-full h-9 sm:h-8 min-h-[36px] sm:min-h-0 rounded-lg text-xs font-semibold gap-1.5 transition-all shadow-2xs cursor-pointer ${
+            className={`w-full h-11 sm:h-9 sm:h-8 min-h-[36px] sm:min-h-0 rounded-lg text-xs font-semibold gap-1.5 transition-all shadow-2xs cursor-pointer ${
               isOutOfStock && hasStockInOtherWarehouse
                 ? 'bg-blue-600 hover:bg-blue-700 text-white'
                 : completelyEmpty

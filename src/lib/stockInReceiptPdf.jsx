@@ -159,7 +159,7 @@ export const StockInReceiptPDF = ({
   items = [],
   viewerProfile = null,
   assignedApprover = null,
-  logoSrc = '/images/logo.png',
+  logoSrc = '/images/logo.svg',
   printDateStr,
 }) => {
   const effectivePrintDate = printDateStr || formatPrintDateThai();

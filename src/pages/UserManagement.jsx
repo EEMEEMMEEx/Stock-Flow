@@ -594,7 +594,7 @@ const UserManagement = () => {
             variant="outline" 
             onClick={fetchInitialData} 
             disabled={loading}
-            className="h-9 rounded-lg font-semibold flex items-center gap-2 cursor-pointer shadow-xs"
+            className="h-11 sm:h-9 rounded-lg font-semibold flex items-center gap-2 cursor-pointer shadow-xs"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             {t('common.refresh', 'Refresh')}
@@ -604,7 +604,7 @@ const UserManagement = () => {
             onClick={() => setIsAddModalOpen(true)}
             disabled={!can('users.create')}
             title={!can('users.create') ? 'Missing permission to add users (requires users.create)' : t('users.addUser', 'Add User')}
-            className="h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm flex items-center gap-2 cursor-pointer shadow-xs shrink-0 disabled:opacity-30 disabled:cursor-not-allowed"
+            className="h-11 sm:h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm flex items-center gap-2 cursor-pointer shadow-xs shrink-0 disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <Plus className="w-4 h-4 shrink-0" />
             <span>{t('users.addUser', 'Add User')}</span>
@@ -848,7 +848,7 @@ const UserManagement = () => {
                               aria-label={getEditTitle()}
                               onClick={() => setSelectedUserForEdit(u)}
                               disabled={!canEditUser}
-                              className="h-9 w-9 sm:h-8 sm:w-8 text-slate-600 hover:text-primary hover:bg-primary/10 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                              className="h-11 sm:h-9 w-9 sm:h-8 sm:w-8 text-slate-600 hover:text-primary hover:bg-primary/10 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                             >
                               <Edit className="w-4 h-4" aria-hidden="true" />
                             </Button>
@@ -865,7 +865,7 @@ const UserManagement = () => {
                               aria-label={t('users.resetPassword.title', 'Reset Password')}
                               onClick={() => setSelectedUserForResetPw(u)}
                               disabled={!canResetPassword}
-                              className="h-9 w-9 sm:h-8 sm:w-8 text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                              className="h-11 sm:h-9 w-9 sm:h-8 sm:w-8 text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                             >
                               <KeyRound className="w-4 h-4" aria-hidden="true" />
                             </Button>
@@ -878,7 +878,7 @@ const UserManagement = () => {
                               aria-label={getDeactivateTitle()}
                               onClick={() => setSelectedUserForToggleStatus(u)}
                               disabled={!canDeactivate || submittingStatus}
-                              className={`h-9 w-9 sm:h-8 sm:w-8 cursor-pointer ${
+                              className={`h-11 sm:h-9 w-9 sm:h-8 sm:w-8 cursor-pointer ${
                                 u.status === 'active' 
                                   ? 'text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950' 
                                   : 'text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950'
@@ -895,7 +895,7 @@ const UserManagement = () => {
                               aria-label={getDeleteTitle()}
                               onClick={() => handleDeleteUserAttempt(u)}
                               disabled={!canDeleteUser || submittingStatus}
-                              className="h-9 w-9 sm:h-8 sm:w-8 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                              className="h-11 sm:h-9 w-9 sm:h-8 sm:w-8 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                             >
                               <Trash2 className="w-4 h-4" aria-hidden="true" />
                             </Button>
@@ -1034,7 +1034,7 @@ const UserManagement = () => {
                             title={getEditTitle()}
                             aria-label={getEditTitle()}
                             onClick={() => setSelectedUserForEdit(u)}
-                            className="h-9 w-9 text-slate-600 hover:text-primary hover:bg-primary/10 rounded-lg cursor-pointer"
+                            className="h-11 sm:h-9 w-9 text-slate-600 hover:text-primary hover:bg-primary/10 rounded-lg cursor-pointer"
                           >
                             <Edit className="w-4 h-4" aria-hidden="true" />
                           </Button>
@@ -1047,7 +1047,7 @@ const UserManagement = () => {
                             title={t('users.resetPassword.title', 'Reset Password')}
                             aria-label={t('users.resetPassword.title', 'Reset Password')}
                             onClick={() => setSelectedUserForResetPw(u)}
-                            className="h-9 w-9 text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950 rounded-lg cursor-pointer"
+                            className="h-11 sm:h-9 w-9 text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950 rounded-lg cursor-pointer"
                           >
                             <KeyRound className="w-4 h-4" aria-hidden="true" />
                           </Button>
@@ -1061,7 +1061,7 @@ const UserManagement = () => {
                             aria-label={getDeactivateTitle()}
                             disabled={submittingStatus}
                             onClick={() => setSelectedUserForToggleStatus(u)}
-                            className={`h-9 w-9 rounded-lg cursor-pointer ${
+                            className={`h-11 sm:h-9 w-9 rounded-lg cursor-pointer ${
                               u.status === 'active' 
                                 ? 'text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950' 
                                 : 'text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950'
@@ -1079,7 +1079,7 @@ const UserManagement = () => {
                             aria-label={getDeleteTitle()}
                             disabled={submittingStatus}
                             onClick={() => handleDeleteUserAttempt(u)}
-                            className="h-9 w-9 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950 rounded-lg cursor-pointer"
+                            className="h-11 sm:h-9 w-9 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950 rounded-lg cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" aria-hidden="true" />
                           </Button>

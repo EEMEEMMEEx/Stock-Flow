@@ -1529,7 +1529,7 @@ const StockIn = () => {
             />
             <Button
               variant="outline"
-              className="h-9 px-3 rounded-lg font-semibold text-xs border-border hover:bg-muted text-foreground gap-1.5 cursor-pointer shadow-2xs"
+              className="h-11 sm:h-9 px-3 rounded-lg font-semibold text-xs border-border hover:bg-muted text-foreground gap-1.5 cursor-pointer shadow-2xs"
               onClick={() => fileInputRef.current?.click()}
             >
               <Upload className="w-4 h-4" />
@@ -1537,7 +1537,7 @@ const StockIn = () => {
             </Button>
 
             <Button
-              className="h-9 px-4 rounded-lg font-semibold text-xs bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs flex items-center gap-2 cursor-pointer shrink-0"
+              className="h-11 sm:h-9 px-4 rounded-lg font-semibold text-xs bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs flex items-center gap-2 cursor-pointer shrink-0"
               onClick={handleOpenCreateDialog}
             >
               <Plus className="w-4 h-4 shrink-0" />

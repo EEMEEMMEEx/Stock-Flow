@@ -120,7 +120,7 @@ const ResetPasswordModal = ({ isOpen, onClose, onResetPassword, user }) => {
                   size="sm"
                   disabled={fetchingDefault || loading}
                   onClick={handleUseDefaultPassword}
-                  className="text-[11px] text-primary hover:underline flex items-center gap-1 h-7 px-2 cursor-pointer"
+                  className="text-[11px] text-primary hover:underline flex items-center gap-1 h-11 sm:h-7 px-2 cursor-pointer"
                 >
                   <ShieldCheck className="w-3 h-3" aria-hidden="true" />
                   <span>
@@ -135,7 +135,7 @@ const ResetPasswordModal = ({ isOpen, onClose, onResetPassword, user }) => {
                   size="sm"
                   disabled={loading}
                   onClick={handleGenerateRandom}
-                  className="text-[11px] text-primary hover:underline flex items-center gap-1 h-7 px-2 cursor-pointer"
+                  className="text-[11px] text-primary hover:underline flex items-center gap-1 h-11 sm:h-7 px-2 cursor-pointer"
                 >
                   <RefreshCw className="w-3 h-3" aria-hidden="true" />
                   <span>{t('users.resetPassword.generateBtn', 'Generate Password')}</span>
@@ -194,14 +194,14 @@ const ResetPasswordModal = ({ isOpen, onClose, onResetPassword, user }) => {
               variant="ghost"
               disabled={loading}
               onClick={handleClose}
-              className="h-9 px-3 rounded-lg text-xs cursor-pointer"
+              className="h-11 sm:h-9 px-3 rounded-lg text-xs cursor-pointer"
             >
               {t('common.cancel', 'Cancel')}
             </Button>
             <Button
               type="submit"
               disabled={loading}
-              className="h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs cursor-pointer shadow-xs"
+              className="h-11 sm:h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs cursor-pointer shadow-xs"
             >
               {loading
                 ? t('common.saving', 'Saving...')

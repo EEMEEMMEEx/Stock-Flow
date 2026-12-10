@@ -124,7 +124,7 @@ export const MultiSerialInput = ({
               variant="ghost"
               size="sm"
               onClick={handleClearAll}
-              className="h-7 min-h-[36px] sm:min-h-7 px-2 text-[11px] text-muted-foreground hover:text-destructive gap-1 rounded-md cursor-pointer"
+              className="h-11 sm:h-7 min-h-[36px] sm:min-h-7 px-2 text-[11px] text-muted-foreground hover:text-destructive gap-1 rounded-md cursor-pointer"
             >
               <Trash2 className="w-3 h-3" aria-hidden="true" />
               <span>{t('stockIn.serials.clearAll')}</span>
@@ -141,7 +141,7 @@ export const MultiSerialInput = ({
         onChange={handleTextareaChange}
         placeholder={t('stockIn.serials.placeholder')}
         spellCheck={false}
-        className={`w-full min-h-[68px] rounded-md border bg-background px-3 py-2 text-xs font-mono text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 resize-y disabled:opacity-50 ${textareaBorderClass}`}
+        className={`w-full min-h-[68px] rounded-md border bg-background px-3 py-2 text-base sm:text-xs font-mono text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 resize-y disabled:opacity-50 ${textareaBorderClass}`}
       />
 
       {parsed.count > 0 && (() => {
@@ -172,7 +172,7 @@ export const MultiSerialInput = ({
                     size="sm"
                     aria-expanded={isChipsExpanded}
                     onClick={() => setIsChipsExpanded((prev) => !prev)}
-                    className="h-7 min-h-[36px] sm:min-h-7 px-2 text-[11px] text-primary hover:bg-primary/10 gap-1 rounded-md cursor-pointer"
+                    className="h-11 sm:h-7 min-h-[36px] sm:min-h-7 px-2 text-[11px] text-primary hover:bg-primary/10 gap-1 rounded-md cursor-pointer"
                   >
                     {isChipsExpanded ? (
                       <>

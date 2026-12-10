@@ -592,7 +592,7 @@ const RepairResolutionModal = ({
               size="sm"
               onClick={onClose}
               disabled={submitting}
-              className="text-xs rounded-lg h-9"
+              className="text-xs rounded-lg h-11 sm:h-9"
             >
               {t('common.cancel')}
             </Button>
@@ -600,7 +600,7 @@ const RepairResolutionModal = ({
               type="submit"
               size="sm"
               disabled={submitting}
-              className={'text-xs rounded-lg h-9 gap-1.5 font-semibold text-white cursor-pointer ' + submitTone}
+              className={'text-xs rounded-lg h-11 sm:h-9 gap-1.5 font-semibold text-white cursor-pointer ' + submitTone}
             >
               {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wrench className="w-3.5 h-3.5" />}
               <span>

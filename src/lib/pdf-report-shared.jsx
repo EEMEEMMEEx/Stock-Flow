@@ -598,7 +598,7 @@ export const sharedReportStyles = StyleSheet.create({
 });
 
 export const ReportCorporateHeader = ({
-  logoSrc = '/images/logo.png',
+  logoSrc = '/images/logo.svg',
   badgeText,
   printDateStr,
   reportTitle,
@@ -963,7 +963,7 @@ const renderCategoryTableBlocks = ({
  * Used by Report #1 (Goods Receipt), Report #2 (Goods Issue), and Report #3 (Inventory Balance).
  */
 export const WarehouseCategoryReportDocument = ({
-  logoSrc = '/images/logo.png',
+  logoSrc = '/images/logo.svg',
   badgeText,
   reportTitle,
   scopeText = 'ขอบเขต: ทุกคลัง (5 คลัง) / ทุกหมวดหมู่ (6 หมวดหมู่)',
@@ -1093,7 +1093,7 @@ export const WarehouseCategoryReportDocument = ({
  * subtotals, and dedicated Grand Total Summary page.
  */
 export const CategoryGroupedReportDocument = ({
-  logoSrc = '/images/logo.png',
+  logoSrc = '/images/logo.svg',
   badgeText,
   reportTitle,
   scopeText,

@@ -69,7 +69,7 @@ const PermissionRoute = ({ permission, children }) => {
               <Button
                 variant="outline"
                 onClick={() => navigate(-1)}
-                className="w-full sm:w-auto min-h-[44px] sm:min-h-9 h-9 px-4 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-9 h-11 sm:h-9 px-4 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" aria-hidden="true" />
                 {t('common.back', 'Go Back')}
@@ -77,7 +77,7 @@ const PermissionRoute = ({ permission, children }) => {
 
               <Button
                 asChild
-                className="w-full sm:w-auto min-h-[44px] sm:min-h-9 h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-9 h-11 sm:h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-xs flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Link to="/dashboard">
                   <Home className="w-4 h-4" aria-hidden="true" />

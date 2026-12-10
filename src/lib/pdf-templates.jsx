@@ -275,7 +275,7 @@ export const MaterialWithdrawalPDF = ({ order, items, profile, projects = [] }) 
         {/* Executive Corporate Header */}
         <View style={styles.headerContainer}>
           <View style={styles.headerLeft}>
-            <Image src="/images/logo.png" style={styles.logo} />
+            <Image src="/images/logo.svg" style={styles.logo} />
             <View style={styles.companyDetails}>
               <Text style={styles.companyNameTh}>บริษัท ฟอร์ท คอร์ปอเรชั่น จำกัด (มหาชน)</Text>
               <Text style={styles.companyNameEn}>FORTH CORPORATION PUBLIC COMPANY LIMITED</Text>
@@ -451,7 +451,7 @@ export const MaterialDispatchPDF = ({ order, items = [], profile = null, mode = 
         {/* Executive Corporate Header */}
         <View style={styles.headerContainer}>
           <View style={styles.headerLeft}>
-            <Image src="/images/logo.png" style={styles.logo} />
+            <Image src="/images/logo.svg" style={styles.logo} />
             <View style={styles.companyDetails}>
               <Text style={styles.companyNameTh}>บริษัท ฟอร์ท คอร์ปอเรชั่น จำกัด (มหาชน)</Text>
               <Text style={styles.companyNameEn}>FORTH CORPORATION PUBLIC COMPANY LIMITED</Text>
@@ -1117,7 +1117,7 @@ export const StockReportPDF = ({
         {/* Executive Corporate Header */}
         <View style={reportStyles.headerContainer}>
           <View style={reportStyles.headerLeft}>
-            <Image src="/images/logo.png" style={reportStyles.logo} />
+            <Image src="/images/logo.svg" style={reportStyles.logo} />
             <View style={reportStyles.companyDetails}>
               <Text style={reportStyles.companyNameTh}>บริษัท ฟอร์ท คอร์ปอเรชั่น จำกัด (มหาชน)</Text>
               <Text style={reportStyles.companyNameEn}>FORTH CORPORATION PUBLIC COMPANY LIMITED</Text>
@@ -1219,7 +1219,7 @@ export const GoodsReceiptReportPDF = ({
   data = [],
   projects = [],
   categories = [],
-  logoSrc = '/images/logo.png',
+  logoSrc = '/images/logo.svg',
   printDateStr,
 }) => {
   const report = buildGoodsReceiptReportData(data, { projects, categories });
@@ -1453,7 +1453,7 @@ export const GoodsIssueReportPDF = ({
   projects = [],
   categories = [],
   itemsByName = null,
-  logoSrc = '/images/logo.png',
+  logoSrc = '/images/logo.svg',
   printDateStr,
 }) => {
   const report = buildGoodsIssueReportData(data, { projects, categories, itemsByName });
@@ -1717,7 +1717,7 @@ export const GoodsIssueReportPDF = ({
 export const SiteKitsReportPDF = ({
   items = [],
   siteKits = [],
-  logoSrc = '/images/logo.png',
+  logoSrc = '/images/logo.svg',
   printDateStr,
 }) => {
   const report = buildSiteKitsReportData(siteKits, { items });
@@ -2091,7 +2091,7 @@ export const InventoryBalanceReportPDF = ({
   data = [],
   projects = [],
   categories = [],
-  logoSrc = '/images/logo.png',
+  logoSrc = '/images/logo.svg',
   printDateStr,
 }) => {
   const report = buildInventoryBalanceReportData(data, { projects, categories });

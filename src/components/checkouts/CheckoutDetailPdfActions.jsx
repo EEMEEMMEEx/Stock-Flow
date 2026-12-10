@@ -152,7 +152,7 @@ export function CheckoutDetailPdfActions({
           size="sm"
           disabled={generatingPdf}
           onClick={handleDownloadCheckoutPDF}
-          className="rounded-lg h-9 text-xs gap-1.5 font-semibold text-indigo-700 dark:text-indigo-400 border-indigo-500/30 hover:bg-indigo-500/10 shadow-2xs cursor-pointer"
+          className="rounded-lg h-11 sm:h-9 text-xs gap-1.5 font-semibold text-indigo-700 dark:text-indigo-400 border-indigo-500/30 hover:bg-indigo-500/10 shadow-2xs cursor-pointer"
         >
           <FileText className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
           <span>{t('checkouts.printCheckoutSlip')}</span>
@@ -166,7 +166,7 @@ export function CheckoutDetailPdfActions({
           size="sm"
           disabled={generatingPdf}
           onClick={handleDownloadDispatchPDF}
-          className="rounded-lg h-9 text-xs gap-1.5 font-semibold text-sky-700 dark:text-sky-400 border-sky-500/30 hover:bg-sky-500/10 shadow-2xs cursor-pointer"
+          className="rounded-lg h-11 sm:h-9 text-xs gap-1.5 font-semibold text-sky-700 dark:text-sky-400 border-sky-500/30 hover:bg-sky-500/10 shadow-2xs cursor-pointer"
         >
           <FileSpreadsheet className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
           <span className="hidden sm:inline">
@@ -182,7 +182,7 @@ export function CheckoutDetailPdfActions({
           size="sm"
           disabled={generatingPdf}
           onClick={handleDownloadReturnPDF}
-          className="rounded-lg h-9 text-xs gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10 shadow-2xs cursor-pointer"
+          className="rounded-lg h-11 sm:h-9 text-xs gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10 shadow-2xs cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
           <span>{t('checkouts.printReturnReceipt')}</span>

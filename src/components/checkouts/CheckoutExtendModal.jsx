@@ -351,7 +351,7 @@ const CheckoutExtendModal = ({
                     setIsIndefiniteChoice(false);
                     handleQuickAddDays(7);
                   }}
-                  className="h-7 px-2 text-[11px] font-medium border-slate-500/40 text-slate-700 dark:text-slate-300 hover:bg-slate-500/15 cursor-pointer"
+                  className="h-11 sm:h-7 px-2 text-[11px] font-medium border-slate-500/40 text-slate-700 dark:text-slate-300 hover:bg-slate-500/15 cursor-pointer"
                 >
                   {t('checkouts.specifyDate')}
                 </Button>
@@ -383,7 +383,7 @@ const CheckoutExtendModal = ({
                   variant="outline"
                   size="sm"
                   onClick={() => handleQuickAddDays(preset.days)}
-                  className="h-7 px-2.5 rounded-lg text-[11px] font-semibold border-border/80 hover:bg-primary/10 hover:text-primary hover:border-primary/30 cursor-pointer transition-all"
+                  className="h-11 sm:h-7 px-2.5 rounded-lg text-[11px] font-semibold border-border/80 hover:bg-primary/10 hover:text-primary hover:border-primary/30 cursor-pointer transition-all"
                 >
                   <Plus className="w-2.5 h-2.5 mr-0.5" />
                   {t(preset.labelKey)}
@@ -395,7 +395,7 @@ const CheckoutExtendModal = ({
                 variant="outline"
                 size="sm"
                 onClick={handleSelectIndefinite}
-                className={`h-7 px-2.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                className={`h-11 sm:h-7 px-2.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
                   isIndefiniteChoice
                     ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 shadow-xs'
                     : 'border-slate-500/30 bg-slate-500/5 text-slate-700 dark:text-slate-300 hover:bg-slate-500/15 hover:border-slate-500/50'
@@ -464,7 +464,7 @@ const CheckoutExtendModal = ({
               size="sm"
               onClick={onClose}
               disabled={submitting}
-              className="rounded-lg h-9 text-xs font-semibold cursor-pointer"
+              className="rounded-lg h-11 sm:h-9 text-xs font-semibold cursor-pointer"
             >
               {t('common.cancel')}
             </Button>
@@ -474,7 +474,7 @@ const CheckoutExtendModal = ({
                 type="submit"
                 size="sm"
                 disabled={submitting}
-                className="rounded-lg h-9 px-4 bg-primary hover:bg-primary/90 text-primary-foreground text-xs gap-1.5 font-semibold shadow-xs cursor-pointer transition-colors"
+                className="rounded-lg h-11 sm:h-9 px-4 bg-primary hover:bg-primary/90 text-primary-foreground text-xs gap-1.5 font-semibold shadow-xs cursor-pointer transition-colors"
               >
                 <InfinityIcon className="w-3.5 h-3.5" />
                 <span>{submitting ? t('common.saving') : t('checkouts.confirmIndefiniteLoan')}</span>
@@ -484,7 +484,7 @@ const CheckoutExtendModal = ({
                 type="submit"
                 size="sm"
                 disabled={submitting || !previewData?.isValid}
-                className="rounded-lg h-9 px-4 bg-amber-600 hover:bg-amber-700 text-white text-xs gap-1.5 font-semibold shadow-xs cursor-pointer transition-colors"
+                className="rounded-lg h-11 sm:h-9 px-4 bg-amber-600 hover:bg-amber-700 text-white text-xs gap-1.5 font-semibold shadow-xs cursor-pointer transition-colors"
               >
                 <CalendarClock className="w-3.5 h-3.5" />
                 <span>{submitting ? t('common.saving') : t('checkouts.confirmExtension')}</span>
