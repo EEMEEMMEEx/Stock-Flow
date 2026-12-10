@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026-12-10 08:15] - v1.50.2
+- **Files Modified:** `package.json`, `package-lock.json`, `CHANGELOG.md`
+- **Changes:**
+  - **Security Override (`cross-spawn@^7.1.2`)**: เพิ่ม `overrides` บังคับใช้ `cross-spawn@^7.1.2` เพื่อปิด Dependabot alerts (Critical/High #74, #80, #81) หลัง `npm audit fix` ไม่สามารถอัปเกรดอัตโนมัติได้
+  - **Version Bump (`package.json`, `CHANGELOG.md`)**: ปรับเวอร์ชันจาก `v1.50.1` เป็น `v1.50.2` (PATCH)
+
 ## [2026-12-10 01:00] - v1.50.1
 - **Files Modified:** `src/components/reactbits/ShinyText.jsx` (deleted), `public/images/logo3.svg` (deleted), `docs/status-pending-tasks.md`, `package.json`, `CHANGELOG.md`
 - **Changes:**
