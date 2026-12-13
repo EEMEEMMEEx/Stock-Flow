@@ -146,7 +146,7 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.0",
     "playwright": "^1.65.2",
-    "supabase": "^2.117.0",
+    "supabase": "^3.6.0",
     "tailwindcss": "^4.3.3",
     "vite": "7.3.7",
     "vite-plugin-pwa": "^2.0.0"
