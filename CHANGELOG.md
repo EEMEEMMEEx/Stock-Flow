@@ -1,5 +1,15 @@
 # Changelog
 
+## [2026-12-15 11:35] - v1.50.6
+- **Files Modified:** `src/lib/stock-in-parser.js`, `src/pages/StockIn.jsx`, `src/components/stockin/StockInImportPreviewModal.jsx`, `src/i18n/locales/th.js`, `src/i18n/locales/en.js`, `src/lib/stockInImport.test.js`, `e2e/stock-in-import-preview.spec.js`, `e2e/fixtures/`, `.gitignore`, `package.json`, `package-lock.json`, `CHANGELOG.md`
+- **Changes:**
+  - **Auto-Select Destination Warehouse (`src/lib/stock-in-parser.js`, `src/pages/StockIn.jsx`)**: เพิ่ม `matchWarehouseToProject`, `normalizeWarehouseLabel`, `resolveWarehouseImportSelection` และจัดลำดับการจับคู่ใหม่เป็น exact location name → normalized (trim, case-insensitive, collapse whitespace, strip leading project-code prefix) → partial อย่างเคร่งครัด พร้อมกันไม่ให้ `คลัง EMS` ไปเลือก `คลัง EMS (SAP)`; ตอนอัปโหลด CSV/Excel ระบบเลือกโครงการ/สถานที่จัดเก็บปลายทางและแหล่งจำนวนจากคลังที่ตรงกันอัตโนมัติ (เติมจาก logic เดิมที่ยึดตัวเลือกแรก `ตึกโรงรับจำนำ`); ปรับ `warehouseMap` ให้ตรวจจับคอลัมน์คลังแบบเดียวกับ `detectedWarehouses` (case-insensitive + `warehouse`/`อาคาร`) คง alias ไทย/อังกฤษเดิม (`อีเอ็มเอส`, `ฟอร์ท`, `pawn`, `FactoryC`) และ fallback เป็น `คงเหลือ` เมื่อคลังที่ match มีแถวยอด > 0 เป็นศูนย์
+  - **Multi-Warehouse & Unmatched Handling**: หากไฟล์มีหลายคลังจะเลือกคลังที่มีจำนวนแถวมียอด > 0 มากที่สุด (tie ตามลำดับคอลัมน์) คงชิปกรองรายคลังเดิม และแสดงคำเตือน non-blocking เมื่อมีค่าคลังที่ไม่ตรงกับสถานที่จัดเก็บใด; หากไม่มีคอลัมน์คลังหรือไม่พบที่ตรงกัน จะคงค่าเริ่มต้นเดิมและแสดง hint ให้เลือกสถานที่จัดเก็บด้วยตนเอง
+  - **Manual Override Persistence**: บันทึก flag ว่าผู้ใช้เลือก dropdown เอง (`previewProjectManual`) เพื่อไม่ให้การเลือกถูกเขียนทับเมื่อ preview re-render, เปลี่ยนตัวกรอง/ค้นหา/ชิปคลัง, เปลี่ยนชีต หรือสลับโหมด parse; ค่า `previewProjectId` (id จริง ไม่ใช่ label) ถูกส่งต่อทั้ง direct submit (`p_project_id` ของ `process_stock_in`) และ flow "แก้ไข" ไปยังฟอร์ม
+  - **UI & i18n (`src/components/stockin/StockInImportPreviewModal.jsx`, `src/i18n/locales/th.js`, `src/i18n/locales/en.js`)**: เพิ่มกล่อง warning/hint (`role="status"`, `data-testid="warehouse-match-notice"`) พร้อมข้อความ TH/EN และเพิ่ม `aria-pressed` ให้ชิปตัวกรอง/แหล่งจำนวน
+  - **Tests (`src/lib/stockInImport.test.js`, `e2e/stock-in-import-preview.spec.js`)**: เพิ่ม unit tests ครอบคลุม priority exact/normalized/partial, never-SAP, dominant warehouse, unmatched/no-match/no-column, fixture `DOPA_USO_Equipment_Template(1).csv` (total 1) และ E2E Playwright ตรวจ TH/EN, manual override, chips, totals, direct submit payload (`p_project_id`), no-match/no-warehouse-column hint ทั้งโหมด auto และ custom mapping, manual override ข้าม parse-mode และส่ง project id ไปฟอร์มแก้ไข
+  - **Version Bump (`package.json`, `package-lock.json`, `CHANGELOG.md`)**: ปรับเวอร์ชันจาก `v1.50.5` เป็น `v1.50.6` (PATCH)
+
 ## [2026-12-15 09:45] - v1.50.5
 - **Files Modified:** `supabase/migrations/122_fix_process_stock_in_unassigned_record.sql`, `scripts/apply-migration-122.mjs`, `docs/fix-process-stock-in-unassigned-record-implementation-plan.md`, `package.json`, `CHANGELOG.md`
 - **Changes:**

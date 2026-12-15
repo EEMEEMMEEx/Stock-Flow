@@ -11,6 +11,13 @@ import {
   parseSpreadsheetArrayBuffer,
   parseStockRowsWithMapping,
 } from './stockInImport.js';
+import {
+  filterAndAggregateWarehouseItems,
+  matchLocationToWarehouseColumn,
+  matchWarehouseToProject,
+  normalizeWarehouseLabel,
+  resolveWarehouseImportSelection,
+} from './stock-in-parser.js';
 
 test('decodeCsvArrayBuffer handles UTF-8 BOM, plain UTF-8, and Windows-874 Thai CSV bytes', () => {
   const utf8WithBom = new Uint8Array([0xef, 0xbb, 0xbf, ...new TextEncoder().encode('รายการ,จำนวน\nสายอากาศ,5')]);
@@ -184,4 +191,224 @@ test('multi-S/N CSV & Excel rows parse cleanly in both auto-detection and custom
   assert.equal(mapped.items[0].serial_number, 'SN-X1\nSN-X2\nSN-X3');
   assert.deepEqual(mapped.items[1].serial_numbers, ['SN-ONLY-1']);
   assert.equal(mapped.items[1].serial_number, 'SN-ONLY-1');
+});
+
+const DOPA_EMS_CSV =
+  'ลำดับ,Part No.,ประเภท,รายการ,รุ่น/ยี่ห้อ,คลัง EMS,เบิกใช้งาน,คงเหลือ,S/N,หมายเหตุ\n' +
+  '1,,PARENT,ขา L บาร์กราวด์ 4 ช่อง,-,1,,1,,\n';
+
+const IMPORT_PROJECTS = [
+  { id: 'proj-pawn', name: 'DOPA-DTRS | USO-SHF', project_code: '20317-9999, 25310-9999', location: 'ตึกโรงรับจำนำ' },
+  { id: 'proj-ems-sap', name: 'DOPA-DTRS | USO-SHF', project_code: '20317-9999, 25310-9999', location: 'คลัง EMS (SAP)' },
+  { id: 'proj-ems', name: 'DOPA-DTRS | USO-SHF', project_code: '20317-9999, 25310-9999', location: 'คลัง EMS' },
+  { id: 'proj-forth', name: 'DOPA-DTRS | USO-SHF', project_code: '20317-9999, 25310-9999', location: 'คลัง Forth ชั้น 3' },
+  { id: 'proj-factory', name: 'DOPA-DTRS | USO-SHF', project_code: '20317-9999, 25310-9999', location: 'คลัง Factory C' },
+];
+
+test('matchWarehouseToProject follows exact -> normalized -> partial and never maps คลัง EMS to คลัง EMS (SAP)', () => {
+  const exact = matchWarehouseToProject('คลัง EMS', IMPORT_PROJECTS);
+  assert.equal(exact?.project.id, 'proj-ems');
+  assert.equal(exact?.matchType, 'exact');
+
+  // Exact location name wins even when a code-prefixed normalized candidate appears first.
+  const exactPreferred = matchWarehouseToProject('คลัง EMS', [
+    { id: 'prefixed', location: '[20317-9999, 25310-9999] คลัง EMS', project_code: '20317-9999, 25310-9999' },
+    { id: 'exact', location: 'คลัง EMS', project_code: '20317-9999, 25310-9999' },
+  ]);
+  assert.equal(exactPreferred?.project.id, 'exact');
+  assert.equal(exactPreferred?.matchType, 'exact');
+
+  // Normalized: trim, case-insensitive, collapse whitespace, project-code prefix stripped.
+  assert.equal(normalizeWarehouseLabel('  [20317-9999, 25310-9999]   คลัง   ems  '), 'คลัง ems');
+  assert.equal(
+    normalizeWarehouseLabel('20317-9999, 25310-9999 — คลัง EMS', '20317-9999, 25310-9999'),
+    'คลัง ems'
+  );
+  assert.equal(matchWarehouseToProject('  คลัง   EMS  ', IMPORT_PROJECTS)?.project.id, 'proj-ems');
+  assert.equal(matchWarehouseToProject('  คลัง   EMS  ', IMPORT_PROJECTS)?.matchType, 'normalized');
+  assert.equal(matchWarehouseToProject('คลัง ems', IMPORT_PROJECTS)?.matchType, 'normalized');
+  assert.equal(
+    matchWarehouseToProject('คลัง EMS', [
+      { id: 'prefixed', location: '[20317-9999, 25310-9999] คลัง EMS', project_code: '20317-9999, 25310-9999' },
+    ])?.matchType,
+    'normalized'
+  );
+  assert.equal(
+    matchWarehouseToProject('20317-9999, 25310-9999 — คลัง EMS', [
+      { id: 'plain', location: 'คลัง EMS', project_code: '20317-9999, 25310-9999' },
+    ])?.project.id,
+    'plain'
+  );
+
+  // Partial: generic warehouse prefix difference / safe containment only.
+  const partial = matchWarehouseToProject('EMS', IMPORT_PROJECTS);
+  assert.equal(partial?.project.id, 'proj-ems');
+  assert.equal(partial?.matchType, 'partial');
+  assert.equal(matchWarehouseToProject('โรงรับจำนำ', IMPORT_PROJECTS)?.project.id, 'proj-pawn');
+  assert.equal(matchWarehouseToProject('โรงงาน C', IMPORT_PROJECTS)?.project.id, 'proj-factory');
+  assert.equal(matchWarehouseToProject('Forth ชั้น 3', IMPORT_PROJECTS)?.project.id, 'proj-forth');
+  assert.equal(matchWarehouseToProject('Forth ชั้น 3', IMPORT_PROJECTS)?.matchType, 'partial');
+  // A bare base name must not select a different branch that adds a suffix.
+  assert.equal(matchWarehouseToProject('Forth', IMPORT_PROJECTS), null);
+  assert.equal(matchWarehouseToProject('EMS', [{ id: 'ems2', location: 'คลัง EMS 2' }]), null);
+  assert.equal(matchWarehouseToProject('EMS', [{ id: 'ems-sap', location: 'คลัง EMS SAP' }]), null);
+  assert.equal(matchWarehouseToProject('EMS', [{ id: 'ems-floor', location: 'คลัง EMS ชั้น 2' }]), null);
+  assert.equal(
+    matchLocationToWarehouseColumn('ตึก Forth (โรงรับจำนำ)', ['คลัง Forth ชั้น 3', 'ตึกโรงรับจำนำ']),
+    'ตึกโรงรับจำนำ'
+  );
+  // Thai/Latin aliases that the previous keyword matcher supported stay usable.
+  assert.equal(
+    matchLocationToWarehouseColumn('คลัง ฟอร์ท ชั้น 3', ['คลัง Forth ชั้น 3']),
+    'คลัง Forth ชั้น 3'
+  );
+  assert.equal(
+    matchLocationToWarehouseColumn('อีเอ็มเอส', ['คลัง EMS (SAP)', 'คลัง EMS']),
+    'คลัง EMS'
+  );
+  assert.equal(matchLocationToWarehouseColumn('Pawnshop', ['ตึกโรงรับจำนำ']), 'ตึกโรงรับจำนำ');
+  assert.equal(matchLocationToWarehouseColumn('FactoryC', ['คลัง Factory C']), 'คลัง Factory C');
+
+  // Distinct branch: never fall back from คลัง EMS to คลัง EMS (SAP).
+  const sapOnly = [IMPORT_PROJECTS[1]];
+  assert.equal(matchWarehouseToProject('คลัง EMS', sapOnly), null);
+  assert.equal(matchWarehouseToProject('EMS', sapOnly), null);
+  assert.equal(matchLocationToWarehouseColumn('คลัง EMS', ['คลัง EMS (SAP)']), null);
+  assert.equal(
+    matchLocationToWarehouseColumn('คลัง EMS', ['คลัง EMS (SAP)', 'คลัง EMS'], '20317-9999, 25310-9999'),
+    'คลัง EMS'
+  );
+});
+
+test('resolveWarehouseImportSelection auto-selects คลัง EMS from the real DOPA template and keeps totals', async () => {
+  const parsed = await parseSpreadsheetArrayBuffer(new TextEncoder().encode(DOPA_EMS_CSV).buffer, 'DOPA_USO_Equipment_Template(1).csv');
+  const auto = parseSheetWithAutoOrMapping(parsed.sheets.CSV);
+  assert.equal(auto.mode, 'auto');
+  assert.deepEqual(auto.autoResult.detectedWarehouses, ['คลัง EMS']);
+  assert.equal(auto.autoResult.items.length, 1);
+
+  const selection = resolveWarehouseImportSelection({
+    detectedWarehouses: auto.autoResult.detectedWarehouses,
+    items: auto.autoResult.items,
+    projects: IMPORT_PROJECTS,
+    fallbackProjectId: 'proj-pawn',
+  });
+
+  assert.equal(selection.status, 'matched');
+  assert.equal(selection.selectedProjectId, 'proj-ems');
+  assert.equal(selection.selectedQtySource, 'คลัง EMS');
+  assert.equal(selection.matchType, 'exact');
+  assert.deepEqual(selection.unmatchedWarehouses, []);
+
+  // A matched warehouse whose rows are all zero must not produce an empty preview.
+  const zeroRowSelection = resolveWarehouseImportSelection({
+    detectedWarehouses: ['คลัง EMS'],
+    items: [{ warehouse_quantities: { 'คลัง EMS': 0 }, original_qty: 5, quantity: 5 }],
+    projects: IMPORT_PROJECTS,
+    fallbackProjectId: 'proj-pawn',
+  });
+  assert.equal(zeroRowSelection.status, 'matched');
+  assert.equal(zeroRowSelection.selectedProjectId, 'proj-ems');
+  assert.equal(zeroRowSelection.selectedWarehouse, 'คลัง EMS');
+  assert.equal(zeroRowSelection.selectedQtySource, 'คงเหลือ');
+
+  const emsItems = filterAndAggregateWarehouseItems(auto.autoResult.items, selection.selectedQtySource, {
+    filterZeroQty: true,
+  });
+  assert.equal(emsItems.length, 1);
+  assert.equal(emsItems[0].quantity, 1);
+  assert.equal(emsItems.reduce((sum, item) => sum + item.quantity, 0), 1);
+
+  const totalItems = filterAndAggregateWarehouseItems(auto.autoResult.items, 'คงเหลือ', {
+    filterZeroQty: true,
+  });
+  assert.equal(totalItems.length, 1);
+  assert.equal(totalItems[0].quantity, 1);
+});
+
+test('resolveWarehouseImportSelection defaults to the warehouse with the most rows and warns unmatched values', () => {
+  const projects = IMPORT_PROJECTS;
+  const multiItems = [
+    { warehouse_quantities: { 'คลัง EMS': 2, 'คลัง EMS (SAP)': 1, 'คลัง Forth ชั้น 3': 0 } },
+    { warehouse_quantities: { 'คลัง EMS': 0, 'คลัง EMS (SAP)': 4, 'คลัง Forth ชั้น 3': 1 } },
+    { warehouse_quantities: { 'คลัง EMS': 1, 'คลัง EMS (SAP)': 3, 'คลัง Forth ชั้น 3': 0 } },
+  ];
+
+  const dominant = resolveWarehouseImportSelection({
+    detectedWarehouses: ['คลัง EMS', 'คลัง EMS (SAP)', 'คลัง Forth ชั้น 3'],
+    items: multiItems,
+    projects,
+    fallbackProjectId: 'proj-pawn',
+  });
+  assert.equal(dominant.status, 'matched');
+  assert.deepEqual(dominant.detectedWarehouses, ['คลัง EMS', 'คลัง EMS (SAP)', 'คลัง Forth ชั้น 3']);
+  assert.equal(dominant.selectedProjectId, 'proj-ems-sap');
+  assert.equal(dominant.selectedQtySource, 'คลัง EMS (SAP)');
+  assert.deepEqual(dominant.unmatchedWarehouses, []);
+
+  const withUnmatched = resolveWarehouseImportSelection({
+    detectedWarehouses: ['คลัง EMS', 'คลัง ไม่มีในระบบ'],
+    items: [
+      { warehouse_quantities: { 'คลัง EMS': 3, 'คลัง ไม่มีในระบบ': 9 } },
+      { warehouse_quantities: { 'คลัง EMS': 1, 'คลัง ไม่มีในระบบ': 2 } },
+      { warehouse_quantities: { 'คลัง EMS': 0, 'คลัง ไม่มีในระบบ': 1 } },
+    ],
+    projects,
+    fallbackProjectId: 'proj-pawn',
+  });
+  assert.equal(withUnmatched.status, 'matched');
+  assert.equal(withUnmatched.selectedProjectId, 'proj-ems');
+  assert.equal(withUnmatched.selectedQtySource, 'คลัง EMS');
+  assert.equal(withUnmatched.dominantWarehouse, 'คลัง ไม่มีในระบบ');
+  assert.deepEqual(withUnmatched.unmatchedWarehouses, ['คลัง ไม่มีในระบบ']);
+
+  // All unmatched: keep fallback project + total column and report no-match for hint.
+  const noMatch = resolveWarehouseImportSelection({
+    detectedWarehouses: ['คลัง ไม่มีในระบบ'],
+    items: [{ warehouse_quantities: { 'คลัง ไม่มีในระบบ': 5 } }],
+    projects,
+    fallbackProjectId: 'proj-pawn',
+  });
+  assert.equal(noMatch.status, 'no-match');
+  assert.equal(noMatch.selectedProjectId, 'proj-pawn');
+  assert.equal(noMatch.selectedQtySource, 'คงเหลือ');
+  assert.deepEqual(noMatch.unmatchedWarehouses, ['คลัง ไม่มีในระบบ']);
+
+  // No warehouse column: keep fallback project + total column.
+  const noColumn = resolveWarehouseImportSelection({
+    detectedWarehouses: [],
+    items: [{ warehouse_quantities: {} }],
+    projects,
+    fallbackProjectId: 'proj-pawn',
+  });
+  assert.equal(noColumn.status, 'no-warehouse');
+  assert.equal(noColumn.selectedProjectId, 'proj-pawn');
+  assert.equal(noColumn.selectedQtySource, 'คงเหลือ');
+  assert.deepEqual(noColumn.unmatchedWarehouses, []);
+});
+
+test('parseDopaStockRows records values for English/case-insensitive warehouse headers', async () => {
+  const csv =
+    'ลำดับ,Part No.,ประเภท,รายการ,รุ่น/ยี่ห้อ,Warehouse Main,คงเหลือ\n' +
+    '1,,PARENT,Router X,-,4,4\n';
+  const parsed = await parseSpreadsheetArrayBuffer(new TextEncoder().encode(csv).buffer, 'warehouse.csv');
+  const auto = parseSheetWithAutoOrMapping(parsed.sheets.CSV);
+  assert.equal(auto.mode, 'auto');
+  assert.deepEqual(auto.autoResult.detectedWarehouses, ['Warehouse Main']);
+  assert.equal(auto.autoResult.items[0].warehouse_quantities['Warehouse Main'], 4);
+
+  const projects = [{ id: 'p-main', location: 'Warehouse Main', project_code: 'WH-01' }];
+  const selection = resolveWarehouseImportSelection({
+    detectedWarehouses: auto.autoResult.detectedWarehouses,
+    items: auto.autoResult.items,
+    projects,
+    fallbackProjectId: 'p-main',
+  });
+  assert.equal(selection.selectedProjectId, 'p-main');
+  assert.equal(selection.selectedQtySource, 'Warehouse Main');
+  const preview = filterAndAggregateWarehouseItems(auto.autoResult.items, selection.selectedQtySource, {
+    filterZeroQty: true,
+  });
+  assert.equal(preview.length, 1);
+  assert.equal(preview[0].quantity, 4);
 });

@@ -10,6 +10,7 @@ import {
   parseDopaStockRows,
   matchLocationToWarehouseColumn,
   filterAndAggregateWarehouseItems,
+  resolveWarehouseImportSelection,
 } from '@/lib/stock-in-parser';
 import {
   annotateItemsWithMasterMatch,
@@ -162,6 +163,11 @@ const StockIn = () => {
   const [previewSearch, setPreviewSearch] = useState('');
   const [matchStatusFilter, setMatchStatusFilter] = useState('all');
   const [previewProjectId, setPreviewProjectId] = useState('');
+  const [previewProjectManual, setPreviewProjectManual] = useState(false);
+  const [warehouseMatchNotice, setWarehouseMatchNotice] = useState({
+    status: 'idle',
+    unmatchedWarehouses: [],
+  });
   const [importFileName, setImportFileName] = useState('');
   const [importFileMeta, setImportFileMeta] = useState({ name: '', size: 0, lastModified: 0 });
   const [importWorkbook, setImportWorkbook] = useState({
@@ -641,7 +647,10 @@ const StockIn = () => {
       : mappedItems;
   };
 
-  const applySheetToPreview = (sheetRows, { initialProjectId, filterZero = true } = {}) => {
+  const applySheetToPreview = (
+    sheetRows,
+    { fallbackProjectId = '', filterZero = true, preserveProjectId = '' } = {}
+  ) => {
     const { mode, autoResult, headerInfo } = parseSheetWithAutoOrMapping(sheetRows);
 
     setImportHeaderRowIndex(headerInfo.headerRowIndex);
@@ -652,17 +661,39 @@ const StockIn = () => {
     setMatchStatusFilter('all');
 
     if (mode === 'auto') {
+      const selection = resolveWarehouseImportSelection({
+        detectedWarehouses: autoResult.detectedWarehouses,
+        items: autoResult.items,
+        projects,
+        fallbackProjectId,
+      });
       setRawParsedCsvItems(autoResult.items);
       setCsvDetectedWarehouses(autoResult.detectedWarehouses);
+      setWarehouseMatchNotice({
+        status: selection.status,
+        unmatchedWarehouses: selection.unmatchedWarehouses,
+      });
 
-      const targetProj = projects.find((p) => p.id === initialProjectId);
-      const matchedWh = targetProj
-        ? matchLocationToWarehouseColumn(targetProj.location, autoResult.detectedWarehouses)
-        : null;
-      const initialSource = matchedWh || 'คงเหลือ';
-      setSelectedQtySource(initialSource);
+      let nextProjectId = selection.selectedProjectId;
+      let nextSource = selection.selectedQtySource;
 
-      const aggregated = filterAndAggregateWarehouseItems(autoResult.items, initialSource, {
+      if (preserveProjectId) {
+        nextProjectId = preserveProjectId;
+        const targetProj = projects.find((p) => p.id === preserveProjectId);
+        const matchedWh = targetProj
+          ? matchLocationToWarehouseColumn(
+              targetProj.location,
+              autoResult.detectedWarehouses,
+              targetProj.project_code
+            )
+          : null;
+        nextSource = matchedWh || 'คงเหลือ';
+      }
+
+      setPreviewProjectId(nextProjectId);
+      setSelectedQtySource(nextSource);
+
+      const aggregated = filterAndAggregateWarehouseItems(autoResult.items, nextSource, {
         filterZeroQty: filterZero,
       });
       setPreviewItems(aggregated);
@@ -672,6 +703,13 @@ const StockIn = () => {
     setRawParsedCsvItems([]);
     setCsvDetectedWarehouses([]);
     setSelectedQtySource('คงเหลือ');
+    setWarehouseMatchNotice({
+      status: autoResult.detectedWarehouses?.length ? 'idle' : 'no-warehouse',
+      unmatchedWarehouses: [],
+    });
+    if (!preserveProjectId) {
+      setPreviewProjectId(fallbackProjectId);
+    }
     const mapped = applyCustomMappingRows(
       sheetRows,
       headerInfo.headerRowIndex,
@@ -704,10 +742,9 @@ const StockIn = () => {
       }
 
       setImportWorkbook(workbookData);
-      const initialProjectId = formData.project_id || projects[0]?.id || '';
-      setPreviewProjectId(initialProjectId);
-
-      const count = applySheetToPreview(activeRows, { initialProjectId, filterZero: true });
+      const fallbackProjectId = formData.project_id || projects[0]?.id || '';
+      setPreviewProjectManual(false);
+      const count = applySheetToPreview(activeRows, { fallbackProjectId, filterZero: true });
       setPreviewSearch('');
       setIsImportPreviewOpen(true);
       if (count > 0) {
@@ -724,9 +761,11 @@ const StockIn = () => {
   const handleChangeImportSheet = (nextSheetName) => {
     const nextRows = importWorkbook.sheets[nextSheetName] || [];
     setImportWorkbook((prev) => ({ ...prev, activeSheet: nextSheetName }));
+    const fallbackProjectId = previewProjectId || formData.project_id || projects[0]?.id || '';
     applySheetToPreview(nextRows, {
-      initialProjectId: previewProjectId,
+      fallbackProjectId,
       filterZero: onlyPositiveFilter,
+      preserveProjectId: previewProjectManual ? previewProjectId : '',
     });
   };
 
@@ -737,13 +776,38 @@ const StockIn = () => {
 
     if (nextMode === 'auto') {
       const autoResult = parseDopaStockRows(activeRows);
+      const selection = resolveWarehouseImportSelection({
+        detectedWarehouses: autoResult.detectedWarehouses,
+        items: autoResult.items,
+        projects,
+        fallbackProjectId: previewProjectId || formData.project_id || projects[0]?.id || '',
+      });
       setRawParsedCsvItems(autoResult.items);
       setCsvDetectedWarehouses(autoResult.detectedWarehouses);
-      const targetProj = projects.find((p) => p.id === previewProjectId);
-      const matchedWh = targetProj
-        ? matchLocationToWarehouseColumn(targetProj.location, autoResult.detectedWarehouses)
-        : null;
-      const source = matchedWh || 'คงเหลือ';
+      setWarehouseMatchNotice({
+        status: selection.status,
+        unmatchedWarehouses: selection.unmatchedWarehouses,
+      });
+
+      let nextProjectId = previewProjectId;
+      let source;
+      if (!previewProjectManual && selection.status === 'matched') {
+        nextProjectId = selection.selectedProjectId;
+        source = selection.selectedQtySource;
+      } else {
+        const targetProj = projects.find((p) => p.id === nextProjectId);
+        const matchedWh = targetProj
+          ? matchLocationToWarehouseColumn(
+              targetProj.location,
+              autoResult.detectedWarehouses,
+              targetProj.project_code
+            )
+          : null;
+        source = previewProjectManual ? matchedWh || 'คงเหลือ' : matchedWh || selection.selectedQtySource;
+      }
+      if (nextProjectId !== previewProjectId) {
+        setPreviewProjectId(nextProjectId);
+      }
       setSelectedQtySource(source);
       setPreviewItems(
         filterAndAggregateWarehouseItems(autoResult.items, source, {
@@ -753,6 +817,14 @@ const StockIn = () => {
       return;
     }
 
+    const hadDetectedWarehouses = csvDetectedWarehouses.length > 0;
+    setRawParsedCsvItems([]);
+    setCsvDetectedWarehouses([]);
+    setWarehouseMatchNotice({
+      status: hadDetectedWarehouses ? 'idle' : 'no-warehouse',
+      unmatchedWarehouses: [],
+    });
+    setSelectedQtySource('คงเหลือ');
     setPreviewItems(
       applyCustomMappingRows(activeRows, importHeaderRowIndex, importColumnMapping, onlyPositiveFilter)
     );
@@ -803,11 +875,16 @@ const StockIn = () => {
 
   const handlePreviewProjectChange = (newProjId) => {
     setPreviewProjectId(newProjId);
+    setPreviewProjectManual(true);
     if (importParseMode !== 'auto') return;
     const targetProj = projects.find((p) => p.id === newProjId);
     if (!targetProj || rawParsedCsvItems.length === 0) return;
 
-    const matchedWh = matchLocationToWarehouseColumn(targetProj.location, csvDetectedWarehouses);
+    const matchedWh = matchLocationToWarehouseColumn(
+      targetProj.location,
+      csvDetectedWarehouses,
+      targetProj.project_code
+    );
     if (matchedWh) {
       setSelectedQtySource(matchedWh);
       const aggregated = filterAndAggregateWarehouseItems(rawParsedCsvItems, matchedWh, {
@@ -854,7 +931,11 @@ const StockIn = () => {
     if (rawParsedCsvItems.length > 0) {
       const targetProj = projects.find((p) => p.id === newProjId);
       if (targetProj) {
-        const matchedWh = matchLocationToWarehouseColumn(targetProj.location, csvDetectedWarehouses);
+        const matchedWh = matchLocationToWarehouseColumn(
+          targetProj.location,
+          csvDetectedWarehouses,
+          targetProj.project_code
+        );
         if (matchedWh) {
           const aggregated = filterAndAggregateWarehouseItems(rawParsedCsvItems, matchedWh, {
             filterZeroQty: true,
@@ -1628,6 +1709,8 @@ const StockIn = () => {
         projects={projects}
         previewProjectId={previewProjectId}
         onChangePreviewProject={handlePreviewProjectChange}
+        previewProjectManuallySelected={previewProjectManual}
+        warehouseMatchNotice={warehouseMatchNotice}
         csvDetectedWarehouses={csvDetectedWarehouses}
         selectedQtySource={selectedQtySource}
         onChangeQtySource={handleChangeQtySource}

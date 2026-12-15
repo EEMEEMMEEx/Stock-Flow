@@ -13,6 +13,7 @@ import {
   CornerDownRight,
   FileSpreadsheet,
   Filter,
+  Info,
   Layers,
   Link2,
   MapPin,
@@ -47,6 +48,8 @@ export const StockInImportPreviewModal = ({
   projects = [],
   previewProjectId,
   onChangePreviewProject,
+  previewProjectManuallySelected = false,
+  warehouseMatchNotice = { status: 'idle', unmatchedWarehouses: [] },
   csvDetectedWarehouses = [],
   selectedQtySource = 'คงเหลือ',
   onChangeQtySource,
@@ -114,6 +117,38 @@ export const StockInImportPreviewModal = ({
       columnMapping.quantity === '');
 
   const encodingLabel = (importEncoding || '').toUpperCase();
+
+  const unmatchedWarehouses = Array.isArray(warehouseMatchNotice?.unmatchedWarehouses)
+    ? warehouseMatchNotice.unmatchedWarehouses
+    : [];
+  const unmatchedWarehousesLabel = unmatchedWarehouses.join(', ') || '-';
+  let warehouseNotice = null;
+  if (warehouseMatchNotice?.status === 'no-warehouse' && !previewProjectManuallySelected) {
+    warehouseNotice = {
+      variant: 'hint',
+      message: t('stockIn.csvImport.warehouseNoColumnHint'),
+    };
+  } else if (parseMode === 'auto') {
+    if (warehouseMatchNotice?.status === 'no-match') {
+      warehouseNotice = {
+        variant: 'warning',
+        message: previewProjectManuallySelected
+          ? t('stockIn.csvImport.warehouseUnmatchedWarning', {
+              warehouses: unmatchedWarehousesLabel,
+            })
+          : t('stockIn.csvImport.warehouseNoMatchHint', {
+              warehouses: unmatchedWarehousesLabel,
+            }),
+      };
+    } else if (unmatchedWarehouses.length > 0) {
+      warehouseNotice = {
+        variant: 'warning',
+        message: t('stockIn.csvImport.warehouseUnmatchedWarning', {
+          warehouses: unmatchedWarehousesLabel,
+        }),
+      };
+    }
+  }
 
   const handleDialogOpenChange = (nextOpen) => {
     if (!nextOpen && isSubmitting) return;
@@ -207,6 +242,26 @@ export const StockInImportPreviewModal = ({
               hideProjectName={true}
             />
 
+            {warehouseNotice && (
+              <div
+                role="status"
+                data-testid="warehouse-match-notice"
+                data-notice-variant={warehouseNotice.variant}
+                className={`p-2.5 rounded-lg border text-xs flex items-start gap-2 ${
+                  warehouseNotice.variant === 'warning'
+                    ? 'bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-200'
+                    : 'bg-blue-500/10 border-blue-500/25 text-blue-800 dark:text-blue-200'
+                }`}
+              >
+                {warehouseNotice.variant === 'warning' ? (
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                ) : (
+                  <Info className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                )}
+                <span>{warehouseNotice.message}</span>
+              </div>
+            )}
+
             <div className="pt-2 border-t border-border/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <Button
@@ -236,6 +291,7 @@ export const StockInImportPreviewModal = ({
                 size="xs"
                 variant="ghost"
                 onClick={onToggleOnlyPositive}
+                aria-pressed={onlyPositiveFilter}
                 className="min-h-[44px] sm:min-h-7 h-auto py-1 px-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground gap-1.5 self-start sm:self-auto cursor-pointer"
               >
                 {onlyPositiveFilter ? (
@@ -264,6 +320,7 @@ export const StockInImportPreviewModal = ({
                     size="xs"
                     variant={selectedQtySource === 'คงเหลือ' ? 'default' : 'outline'}
                     onClick={() => onChangeQtySource?.('คงเหลือ')}
+                    aria-pressed={selectedQtySource === 'คงเหลือ'}
                     className={`min-h-[44px] sm:min-h-7 h-auto py-1 px-2.5 rounded-lg text-xs font-bold cursor-pointer transition-all flex items-center gap-1 ${
                       selectedQtySource === 'คงเหลือ'
                         ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
@@ -283,6 +340,7 @@ export const StockInImportPreviewModal = ({
                         size="xs"
                         variant={isSelected ? 'default' : 'outline'}
                         onClick={() => onChangeQtySource?.(wh)}
+                        aria-pressed={isSelected}
                         className={`min-h-[44px] sm:min-h-7 h-auto py-1 px-2.5 rounded-lg text-xs font-bold cursor-pointer transition-all flex items-center gap-1 ${
                           isSelected
                             ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs'

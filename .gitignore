@@ -103,6 +103,7 @@ Desktop.ini
 
 # 10. Data Exports, Office Documents & PDFs
 *.csv
+!e2e/fixtures/*.csv
 *.xlsx
 *.pdf
 *_Report_*.xlsx
