@@ -1,5 +1,25 @@
 # Changelog
 
+## [2026-12-15 09:45] - v1.50.5
+- **Files Modified:** `supabase/migrations/122_fix_process_stock_in_unassigned_record.sql`, `scripts/apply-migration-122.mjs`, `docs/fix-process-stock-in-unassigned-record-implementation-plan.md`, `package.json`, `CHANGELOG.md`
+- **Changes:**
+  - **Fix `process_stock_in` Unassigned RECORD (`v_existing_item`)**: แทนที่ `v_existing_item RECORD` ใน `public._resolve_stock_in_master_item` ด้วย scalar variables ที่ initialize เป็น `NULL` (`v_existing_id`, `v_existing_name`, `v_existing_model`, `v_existing_description`, `v_existing_notes`, `v_existing_source`, `v_existing_vendor`, `v_existing_category_id`, `v_existing_image_url`) เพื่อแก้ `record "v_existing_item" is not assigned yet` (SQLSTATE 55000) เมื่อสร้างพัสดุใหม่ที่ไม่มี `sku`/`item_id` พร้อมคง logic สร้างพัสดุใหม่, backfill metadata พัสดุเดิม, `FOR UPDATE`, signature และ return shape เดิมของ `process_stock_in` / `update_stock_in_draft` ครบถ้วน
+  - **Apply Script & Verification (`scripts/apply-migration-122.mjs`)**: เพิ่มสคริปต์ apply migration 122 รองรับ `--dry-run` และ `--yes` และผ่าน PGlite sandbox verification 9 เคส (reproduce 55000 บน 117 + new item without SKU, new item with SKU, existing by `item_id`/SKU/name, multiple lines, draft update, idempotent replay)
+  - **Version Bump (`package.json`, `CHANGELOG.md`)**: ปรับเวอร์ชันจาก `v1.50.4` เป็น `v1.50.5` (PATCH)
+
+## [2026-12-11 10:18] - v1.50.4
+- **Files Modified:** `supabase/migrations/121_fix_stock_balance_status_and_transfer_delete_project.sql`, `scripts/apply-migration-121.mjs`, `docs/fix-stock-balance-and-transfer-delete-project-plan.md`, `package.json`, `CHANGELOG.md`
+- **Changes:**
+  - **Fix `stock_balance` Approval Filter**: เพิ่มเงื่อนไข `WHERE COALESCE(sio.status, 'completed') = 'completed'` ใน view `public.stock_balance` เพื่อไม่ให้นับใบรับเข้าสถานะ `draft` / `pending_approval` / `rejected` เข้าสต็อก
+  - **Restore `transfer_and_delete_project` RPC**: ลบการอ้างตาราง legacy `public.pos_orders` ที่ไม่มีอยู่จริง และเพิ่มการโอนย้าย `stock_in_orders`, `stock_in_item_serials`, `withdrawal_items`, `checkout_orders`, `stock_adjustment_logs`, `user_notifications`, `caim_webhook_events` พร้อม per-item lock (`FOR UPDATE`) และ guard กันลบโครงการที่มียอดคงเหลือหรือใบยืมค้าง
+  - **Version Bump (`package.json`, `CHANGELOG.md`)**: ปรับเวอร์ชันจาก `v1.50.3` เป็น `v1.50.4` (PATCH)
+
+## [2026-12-11 10:05] - v1.50.3
+- **Files Modified:** `supabase/migrations/120_fix_process_item_transfer_rpc.sql`, `scripts/apply-migration-120.mjs`, `docs/fix-process-item-transfer-implementation-plan.md`, `package.json`, `CHANGELOG.md`
+- **Changes:**
+  - **Warehouse Transfer RPC Fix (`process_item_transfer`)**: คืนการทำงานที่ถูกต้องของการโอนย้ายสต็อกระหว่างคลัง (สร้าง `stock_in_orders` สถานะ `completed` + `stock_in_items` ปลายทาง และบันทึก `transfer_out` ต้นทาง พร้อม `FOR UPDATE` ล็อก `public.items` และตรวจยอดคงเหลือ) หลัง Migration 86/88 เขียนทับเป็น stub ที่ใส่ `transaction_type = 'TRANSFER'` ซึ่ง `stock_balance` ไม่นับยอด
+  - **Version Bump (`package.json`, `CHANGELOG.md`)**: ปรับเวอร์ชันจาก `v1.50.2` เป็น `v1.50.3` (PATCH)
+
 ## [2026-12-10 08:15] - v1.50.2
 - **Files Modified:** `package.json`, `package-lock.json`, `CHANGELOG.md`
 - **Changes:**
